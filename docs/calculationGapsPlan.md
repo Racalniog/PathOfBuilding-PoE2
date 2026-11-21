@@ -544,7 +544,7 @@ setup. Everything below that is marked done is only calculated with Use approxim
 every numeric main output value before and after, on a build with each skill as the main skill).
 
 Second round (same month): 20 of the skills that stopped with no damage were run again on the merged code (level 95, roll 0.6, item level 75, `--assume
-sustained`, approximations on, 2 rounds, tree skills rares only). 13 scored: Apocalypse 31.0M (see item 5: not a per-second figure), Elemental Storm
+sustained`, approximations on, 2 rounds, tree skills rares only). 13 scored: Apocalypse 31.0M (89% of it Ignite DPS, see item 7), Elemental Storm
 5.25M, Cast on Block 3.60M, The Stars Answer 2.75M, Void Illusion 2.20M, Valako's Charge 0.96M, Elemental Expression 0.88M, Archon of Chayula 0.60M,
 Runic Tempering 0.55M, Mist Raven 0.22M, Volatile Dead 0.21M, Spiraling Conspiracy 43k, Harbinger of Madness 37k. Still no damage: Midnight Zenith,
 Inevitable Agony (no hit of its own), Feast of Flesh, Sigil of Power, Time Freeze, Time Snap, Navira (all utility). These are quick-run scores, not
@@ -646,8 +646,15 @@ Orb, Volatile Dead, Icestorm, Walking Calamity, the grenades, the slams and stri
 others. For them the engine's Combined DPS is the average damage per use (plus the ailment damage per use), not per second. poe2db shows that only some of
 them are single-use skills (Comet and Flameblast have a cooldown or channel; Ice Nova and Firestorm have none and are cast on cast time), for those per
 second is the fair comparison. `--per-second` (`perSecond`) scores them x TotalDPS / AverageDamage (the cast rate, cooldown or trigger rate); the default
-stays what the program shows. The Comet and Firestorm results in docs/buildOptimizerRuns.md are per cast, and the Apocalypse score above (31.0M, with 3.3M
-hit DPS) is a per-use figure: none of them has been run again per second.
+stays what the program shows (a main skill that is not a show-average skill, such as Apocalypse's Fire disaster, is unaffected). The Comet and Firestorm
+results in docs/buildOptimizerRuns.md are per cast and have not been run again per second.
+
+**7. A score dominated by Ignite DPS: Apocalypse.** The Apocalypse build of the second round (Druid / Shaman, Fire disaster, Eternal Flame I, Xoph's Pyre,
+Scouring Flame, Fire Attunement) shows Combined DPS 31.0M: Total DPS 3.26M (an average Hit of 8.3M x 0.39 triggers per second) plus Ignite DPS 27.7M
+(one Ignite deals 258M over 9.3 s, 31 times the Hit that causes it). The trigger approximations are not the cause (the Hit DPS is in line with the other
+skills), the Ignite scaling of that support set is; it was not examined whether PoB's own Ignite model gives that figure for this build, or an interaction
+with the trigger rate or the hits per cast inflates it. Until it is checked, a score that is mostly Ignite DPS from a triggered skill should be read as an
+upper bound.
 
 **6. Checked against public sources (poe2db, November 2026; the wiki refused automated access)**
 
