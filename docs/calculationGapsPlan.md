@@ -544,11 +544,14 @@ setup. Everything below that is marked done is only calculated with Use approxim
 every numeric main output value before and after, on a build with each skill as the main skill).
 
 Second round (same month): 20 of the skills that stopped with no damage were run again on the merged code (level 95, roll 0.6, item level 75, `--assume
-sustained`, approximations on, 2 rounds, tree skills rares only). 13 scored: Apocalypse 31.0M (89% of it Ignite DPS, see item 7), Elemental Storm
-5.25M, Cast on Block 3.60M, The Stars Answer 2.75M, Void Illusion 2.20M, Valako's Charge 0.96M, Elemental Expression 0.88M, Archon of Chayula 0.60M,
-Runic Tempering 0.55M, Mist Raven 0.22M, Volatile Dead 0.21M, Spiraling Conspiracy 43k, Harbinger of Madness 37k. Still no damage: Midnight Zenith,
-Inevitable Agony (no hit of its own), Feast of Flesh, Sigil of Power, Time Freeze, Time Snap, Navira (all utility). These are quick-run scores, not
-verified builds.
+sustained`, approximations on, 2 rounds, tree skills rares only), first on the code of the first round and again after the rule corrections, the hits
+per cast, the Mad Flight and Large Star approximations, the Archon uptime and the Midnight Zenith source (second figure): Apocalypse 31.0M / 31.0M (89% of it
+Ignite DPS, see item 7), Archon of Chayula 0.60M / 19.7M, Elemental Storm 5.25M / 9.74M, The Stars Answer 2.75M / 4.17M, Cast on Block 3.60M / 3.60M, Mist
+Raven 0.22M / 2.33M, Void Illusion 2.20M, Elemental Expression 0.88M / 1.38M, Valako's Charge 0.96M, Runic Tempering 0.55M, Volatile Dead 0.21M (1.14M with
+`--per-second`), Spiraling Conspiracy 43k, Harbinger of Madness 37k, Midnight Zenith none / 10k: 14 of 20 score. Still no damage: Inevitable Agony (no hit of
+its own), Feast of Flesh, Sigil of Power, Time Freeze, Time Snap, Navira (all utility). These are quick-run scores, not verified builds; the jumps of Archon
+(33 times) and Mist Raven (10 times) come from the new approximations and their assumed defaults (all Hits of the tornado land, 25% of Mad Flight's duration),
+and the Archon figure has not been examined for the kind of Ignite share that Apocalypse's has.
 
 **1. Calculation gaps with a direct fix**
 
@@ -564,24 +567,28 @@ verified builds.
   reads as 0 in Total DPS because it is no Hit (regression test in `TestRavenMinions_spec.lua`). **Mist Raven: done:** the summon skill had no minion list
   (the Export text lacked `#minionList MistRaven`), so no minion existed; now `minionList` and a new `minionSkillList` (Mad Flight only: the flock's swarm
   aura belongs to Spiraling Conspiracy) are set, with a `#minionSkillList` exporter directive (edited by hand, the exporter was not run). Its Command skill
-  has no damage of its own, as Kelari's. Open: Mad Flight's hits per use (the data says the flock hits every 0.12 s for 5 s, the engine counts one Hit of
-  17 per use, which may be about 40 times too low), the ravens it spends, and `companionReservation` (Spirit).
+  has no damage of its own, as Kelari's. **Mad Flight's hits per use: done as an approximation** (Use approximations on): the data says the flock hits every
+  0.12 s (`tangmazu_mad_flight_damage_tick_delay_ms`) for the 5 s the mirrors last, the engine counts one Hit; hits per use = duration / tick x the new input
+  *Mad Flight: enemy between the mirrors (%)* (default 25, conservative: 100% counts about 41 Hits and raises the damage about 40 times), at least one. A quick
+  run of Mist Raven goes from 626 to 6,541. Open: community sources call the Auspex raven's command "Mirror Breaker", a dive with an explosion (one Hit and an
+  explosion, not a Hit train): unreconciled; the ravens it spends; `companionReservation` (Spirit).
 
 **2. Damage that depends on an event rate PoB has no model of: approximations (Use approximations on)**
 
 Same method as the support triggers (Phase 2): a rate from the numbers of the build's own skills or from the approximation inputs, capped by the skill's
 cooldown, with a message in the calculation. Every assumed default is a `ponytail:` comment in the code.
 
-- *Elemental Storm* (Stormweaver node): **done, with an open part.** The two node lines are one parsed modifier (ModParser.lua, ModCache entry written by
-  the parser) that grants and marks the skill. Rate = Critical Hits per second of the Spell of the build with the most (any socket group: `sourceCandidates` /
-  `eventSource`, shared with the meta Energy), capped by the 3 s cooldown with one stored use (the alignment simulation). The skill has one stat set per
-  element, the optimiser selects the best one (`chooseStatSet`). Its damage follows the trigger rate: storms alive = min(`number_of_tornados_allowed`, triggers
-  per second x duration) times a Hit every 250 ms (`ObjectsAlive`, CalcOffence.lua, only for a skill that states an object limit and has a duration).
-  The optimiser adds the trigger source (`optimizeTriggerSource`): a socket group "Trigger source" with the Spell that raises the trigger rate and the
-  main score, supports found for it; generic for any rule with a `source`. Ceiling: the average count of storms (a Poisson count capped at the limit is a
-  little lower near the cap), and **the rule is wrong in one respect:** poe2db and the skill's own description say a Hit that deals no Elemental damage
-  doesn't trigger it, and the code counts any Spell Critical Hit (the source record has `dealsElemental` now: the rule's source filter should use it, and
-  the storm's element should follow the Hit's biggest type). Duration 5 s, radius 1.8 m, no Critical Hits (poe2db).
+- *Elemental Storm* (Stormweaver node): **done.** The two node lines are one parsed modifier (ModParser.lua, ModCache entry written by the parser) that grants
+  and marks the skill. Rate = Critical Hits per second of the Spell of the build with the most **that deals Elemental damage** (poe2db and the skill's own
+  description: a Hit without Elemental damage doesn't trigger it; `eventSource` takes a filter on the source's calculated record, `record.dealsElemental`, and
+  the breakdown names the Hit's highest element), any socket group (`sourceCandidates` / `eventSource`, shared with the meta Energy), capped by the 3 s
+  cooldown with one stored use (the alignment simulation). A source without Elemental damage gives 0 triggers with a message. The skill has one stat set per
+  element, the optimiser selects the best one (`chooseStatSet`; the storm's element still is the selected set's: upgrade = `chooseStatSet` following
+  `record.element`). Its damage follows the trigger rate: storms alive = min(`number_of_tornados_allowed`, triggers per second x duration) times a Hit every
+  250 ms (`ObjectsAlive`, CalcOffence.lua, only for a skill that states an object limit and has a duration). The optimiser adds the trigger source
+  (`optimizeTriggerSource`): a socket group "Trigger source" with a Fire, Cold or Lightning Spell that raises the trigger rate and the main score, supports
+  found for it; generic for any rule with a `source`. Ceiling: the average count of storms (a Poisson count capped at the limit is a little lower near the
+  cap). Duration 5 s, radius 1.8 m, no Critical Hits (poe2db).
 - *Elemental Expression* (Invoker node, "Trigger Elemental Expression on Melee Critical Hit"): **done.** Source = the Melee Attack of the build with the most
   Critical Hits per second; each stat set gets its attribute's share of Strength + Dexterity + Intelligence (explosion Strength, wave Intelligence, bolt
   Dexterity; the first set, the roll, takes the whole rate); the data has 100 in every set, so "proportional" is read as a plain share. Open: the game's
@@ -595,41 +602,58 @@ cooldown, with a message in the calculation. Every assumed default is a `ponytai
 - *Void Illusion* (node): **done.** The hidden skill `VoidIllusionSpawnPlayer` is the explosion; rate = min(dodge rolls per second (new option, default
   0.2), enemy Hits on you per second), then the 4 s cooldown with 3 stored uses. Every Hit is taken to land on a copy while copies exist.
 - *The Stars Answer* (item): **done.** Starfall every `walking_calamity_spawn_meteor_every_ms` (300 ms), +50% per enemy in the radius after the first, at
-  most +200%; enemies around you is a new input, default 1 (no bonus). Every 15th meteor is a large star: the selected stat set gets its share (14/15 or
-  1/15). The damage is the group's selected skill (`chooseGroupSkill`). Open: the other stat set's damage isn't added (Small Star alone is about 85% of
-  the total at one enemy).
-- *Apocalypse* and *Archon of Chayula* (nodes): **done for the Glory, duration and trigger part.** Glory per second = Hits per second of the build's skill
-  with the most Elemental (Chaos) Hits x `active_skill_generates_mp_%_glory_per_..._hit` x the enemy's Power (20 with the boss options, 5 Rare, else 1: the
-  "mp" is read as Monster Power, unverified), time to fill = 100 / that, uptime = duration (12 s; Archon 10 s) / (duration + time to fill), one trigger per
-  750 ms (Archon: Chayula's Will every 3 s) during the buff, the disaster picked at random (a third each). Open: Archon's "while affected by an Archon
-  Buff" parts; CalcPerform's Archon Buff approximation has its own uptime (`approxArchonRecovery`), two models of one buff to reconcile; each skill's damage
-  is the one PoB shows per cast (Hailstorm's bolts, Crash Lightning's pulses, the tornado's about 40 Hits aren't multiplied).
-- *Midnight Zenith* (Eventide Petals): **engine done, the optimiser run still shows no damage.** Arctic Petals per second = Critical Hits per second x
-  seeds per Critical Hit on a Rare or Unique enemy, plus Critical kills (kills per second x the crit share); 10 Petals make 5 Ice Crystals, capped by the
-  crystal limit over its duration; damage in stat set 2 ("Crystal"). Open: why the optimiser run shows no damage (not diagnosed: the likely cause is that
-  its rule takes the build's best Critical Hit skill and no source group is added for it, as its rule isn't a `source` rule), and the reading of the
-  crystals per consumption is unverified.
+  most +200%; enemies around you is a new input, default 1 (no bonus). Every 15th meteor is a large star. The damage is the group's selected skill
+  (`chooseGroupSkill`); the other stat set's damage is added in its own environment (`statSetAverageDamage`, one extra calculation per Starfall
+  calculation) at its share, so the total is the rate x (14/15 x Small Star + 1/15 x Large Star) whichever set is selected (the Small Star alone was 84% at
+  one enemy). Ceiling: the large star's 5 s duration isn't multiplied (each star is one Hit of its stat set).
+- *Apocalypse* and *Archon of Chayula* (nodes): **done.** Glory per second = Hits per second of the build's skill with the most Elemental (Chaos) Hits x
+  `active_skill_generates_mp_%_glory_per_..._hit` x the enemy's Power (`enemyPower`: 20 with the boss options, 5 Rare, 2 Magic, else 1; the "mp" is read as
+  Monster Power, unverified), time to fill = 100 / that, uptime = duration (12 s; Archon 10 s) / (duration + time to fill), one trigger per 750 ms (Archon:
+  Chayula's Will every 3 s) during the buff, the disaster picked at random (a third each). **Hits per cast** (a `dpsMultiplier` where the rate is set,
+  numbers from the data): Hailstorm 9 bolts (`unleash_blizzard_number_of_bolts`), Crash Lightning 3 pulses (`unleash_static_field_number_of_pluses`),
+  Chayula's Will 40 Hits (8 s tornado / 200 ms); Meteor (one impact) and Crash Lightning's Final Strike set stay one Hit. Example (Spark 20, Druid): Hailstorm
+  Total DPS 50 to 454, Crash Lightning 61 to 183, Chayula's Will 2.4 to 104. **One Archon uptime:** with Chayula's Will as the main skill the Glory uptime
+  (`calcs.chayulaGlory`) is also the uptime of CalcPerform's Archon Buff approximation (`doActorMisc`), so the buff's effects, the "also grant" parts and the
+  tornado's rate share it; a configured Archon Buff wins; with no Chaos Hits nothing changes. Ceilings: all Hits land on the one enemy (a Hailstorm's bolts
+  are 8 wide in a radius of 20: an upper bound), the tornado is assumed to hit for its whole duration, the Final Strike's damage includes the pulse range.
+  Open: a build whose main skill is not Chayula's Will gets no Glory-fed Archon Buff, the tornado's own damage is scaled by the uptime of the buff it only
+  exists inside (an undercount), Glory building during the buff is ignored.
+- *Midnight Zenith* (Eventide Petals): **done.** Arctic Petals per second = Critical Hits per second x seeds per Critical Hit on a Rare or Unique enemy, plus
+  Critical kills (kills per second x the crit share); 10 Petals make 5 Ice Crystals, capped by the crystal limit over its duration; damage in stat set 2
+  ("Crystal"). The optimiser run showed no damage because both stat sets scored 0 without a source (so `chooseStatSet` selected nothing) and
+  `optimizeTriggerSource` only read the `supportTriggerEvents` rules with a `source`: it now also reads `calcs.intervalSourceRules` (one entry for this
+  skill: any skill that hits), selects the Crystal set once the source exists and gives the source its supports. A quick run scores 549 (the batch run
+  10,096), with Ball Lightning as the source. The same rule was tried for Apocalypse and Archon and removed (the auxiliary step already finds a Hit skill,
+  scores did not improve). Open: the crystals per consumption reading is unverified, the source is chosen after the weapon step.
 - *Inevitable Agony* (node): **done as a modifier, no hit of its own.** A `DamageTaken` MORE mod on Hits goes on the enemy: the recorded share (25%) x the new
   input *Debuff duration the enemy survives (%)* (default 100). The engine rounds MORE modifiers to whole percent. It raises the score of every other skill
   once the node is allocated; the optimiser's auxiliary search doesn't take node skills as candidates, so a run with it as the main skill has nothing to
   score.
 - *Meta skills*: **Spell sockets done.** `optimizeMetaSpell` tries every Triggerable Spell gem in the group (the engine scores the ones a meta skill can't
   trigger 0), keeps the best and selects it; `addSpells` then adds Spells while the group's Full DPS rises (score = the group's Full DPS, `addGroupTotal`),
-  at most `maxMetaSpells` = 3 (the number of Spell sockets of a meta gem isn't in the data); a group whose summed Energy exceeds the maximum triggers nothing, so
-  such a Spell scores 0. Spell supports apply to every Spell of the group. Cast on Block (Svalinn) and Cast on Critical build with it. **Spirit Vessel: open:** the
-  engine doesn't calculate the companion (no minion definition, no copies of the socketed Bear / Werewolf / Wyvern skills, the 20% per socketed skill
-  unmapped); with those gems socketed the group scores 0.
+  at most `maxMetaSpells` = 3; a group whose summed Energy exceeds the maximum triggers nothing, so such a Spell scores 0. Spell supports apply to every Spell
+  of the group. Cast on Block (Svalinn) and Cast on Critical build with it. The cap is an assumption (poe2db only says "one or more Skill Gems") **and it is
+  binding:** a quick probe gave Cast on Critical 294k at 3 Spells, 605k at 4 and 633k at 6, Cast on Block 108k at 3 and 284k at 4; the jump comes from a curse
+  (Elemental Weakness) counted as a Spell that raises the other Spells' Full DPS, so a higher cap would inflate scores wherever a curse is among them.
+  **Spirit Vessel: open, blocked by data:** the engine calculates nothing for the companion (the socketed skills appear as separate player skills, disabled
+  without a Talisman weapon). Missing: the Spirit Vessel monster in `Export/Minions/Minions.txt` (its Metadata path isn't in the repo) and the exporter run, a
+  `minionList`, a minion skill list built from the socketed Bear / Werewolf / Wyvern gems (`minionSkillList` is static), and the 20% per socketed skill
+  mapping; using the player's own damage x 1.2 per skill was judged not a clean approximation. The optimiser step would follow `optimizeMetaSpell` (19 gems
+  with those skill types, Pounce and Ferocious Roar are Meta and excluded).
 
 **3. Correct as they are: no hit of their own (not gaps)**
 
 Auras and buffs, whose effect on the other skills is what counts, and utility: Align Fate, Azmerian Wolf (it is Discipline), Blood Boil, Demon Form,
 Discipline, Encase in Jade, Feast of Flesh (recovery), Future-Past, Heart of Ice, Impurity, Into the Breach, Life Remnants, Malice, Mana Drain, Meditate,
 Mirror of Refraction, Primal Bounty, Purity of Fire / Ice / Lightning, Rite of Restoration, Ritual Sacrifice, Sanguine Revelry, Sorcery Ward, Temporal Rift,
-Time Freeze, Time Snap (resets the cooldowns of the other skills), Navira (restorative), Virtuous Barrier, Wildwood's Gifts, Unbound Avatar, Mirage
-Deadeye, Temper Weapon. Three of them matter for damage and are worth a look: *Sigil of Power* (a Spell damage buff for you while standing in it),
-*Unbound Avatar* and *Temper Weapon* ("Empowers subsequent Attacks to Combust"). Their effect on the main skill isn't an optimiser result, because they
-aren't the main skill; they belong to the auxiliary skill search (an item that grants one is a candidate there, as for any aura). Whether the engine
-applies their buff to the main skill when the group is enabled has not been checked.
+Time Freeze, Time Snap (resets the cooldowns of the other skills), Navira (restorative), Virtuous Barrier, Wildwood's Gifts, Mirage Deadeye. Four are buffs
+that matter for damage; checked: *Sigil of Power* is applied (its skill statMap; 4 stages give about x1.40 Spell damage, the default of 1 stage x1.10; the stage
+count is the manual "Stages" option, the mana-spent rule isn't modelled); *Unbound Avatar* was not applied and is now (three stats mapped as a buff gated on
+the "Are you Unbound?" option: 40% more Elemental damage, 80% more Ignite and Shock chance, 40% more Freeze and Electrocute buildup; an Ice Strike probe went
+37.4 to 51.1 Total DPS; how long you are Unbound isn't modelled); *Temper Weapon* is not applied (it channels to make Attacks trigger a hidden Combust Hit,
+`TemperWeaponCombustionPlayer`: it needs a trigger rule like Elemental Expression's); *Archon of Chayula's buff* only applies through the manual option or
+the Glory rule above. An item or node granted group is never removed by the optimiser ("no longer contributes" only touches auxiliary groups); the granting
+item is only removed when the full calculation shows no contribution, and the buff counts there.
 
 **4. Limits of the screen and of the setup**
 
@@ -660,9 +684,11 @@ upper bound.
 
 Confirmed: Living Lightning (limits 5 / 8, 30 s, cooldown 0.2 s with 5 / 8 stored uses, 3 attacks 0.14 s apart), the Mana Flare, Coursing Current, Static
 Shocks, Volcanic Eruption and Fiery Death triggers and cooldowns, Cast on Critical's 1 Energy per Power, Cast on Block's 25, Invocation's 500, Monster Power
-Rare 5 and Unique 20. To change: Elemental Storm needs Elemental damage on the Hit (above); Magic monsters have Power 2 (the code takes 1 and can't select
-2); Spellslinger gains 2 Energy per 0.1 s of base cast time (check `energyPer10msCastTime`); Impending Doom shows "(3-4) Times" stored uses where the data
-has 7 (check which is right); "Hit" versus "damage" for Living Lightning's trigger, the per-target cooldown and the stored uses of Mana Flare, Volcanic Eruption
+Rare 5 and Unique 20. To change: Elemental Storm needs Elemental damage on the Hit (above); Magic monsters have Power 2 (done: the option "Is the enemy Magic?" and one `enemyPower()`; "Is the enemy Rare?" is now also shown with approximations);
+Spellslinger gains 2 Energy per 0.1 s of base cast time (checked: the data is 20 centienergy per 10 ms and the code uses it); Impending Doom's "(3-4) Times" is
+the stored uses by gem level (3 at levels 1-9, 4 at 10-20, 7 at 40; the code uses the per-level value); **Cast on Melee Kill gave 3 Energy per kill where the
+game gives 300** (the stat description has no divisor and `SkillStatMap` divided by 100; fixed, with approximations on it now triggers once per kill; whether
+the 300 is scaled by Monster Power is not settled); "Hit" versus "damage" for Living Lightning's trigger, the per-target cooldown and the stored uses of Mana Flare, Volcanic Eruption
 and Elemental Storm are not stated. Unverifiable without the game, and the riskiest: the Ailment Threshold factor of the Critical Hit and Ignite Energy
 ("a percentage as a number", it scales every Cast on Critical rate; Phase 6), and every default input above.
 
