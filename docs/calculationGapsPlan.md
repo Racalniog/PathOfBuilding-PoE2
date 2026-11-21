@@ -673,12 +673,16 @@ second is the fair comparison. `--per-second` (`perSecond`) scores them x TotalD
 stays what the program shows (a main skill that is not a show-average skill, such as Apocalypse's Fire disaster, is unaffected). The Comet and Firestorm
 results in docs/buildOptimizerRuns.md are per cast and have not been run again per second.
 
-**7. A score dominated by Ignite DPS: Apocalypse.** The Apocalypse build of the second round (Druid / Shaman, Fire disaster, Eternal Flame I, Xoph's Pyre,
-Scouring Flame, Fire Attunement) shows Combined DPS 31.0M: Total DPS 3.26M (an average Hit of 8.3M x 0.39 triggers per second) plus Ignite DPS 27.7M
-(one Ignite deals 258M over 9.3 s, 31 times the Hit that causes it). The trigger approximations are not the cause (the Hit DPS is in line with the other
-skills), the Ignite scaling of that support set is; it was not examined whether PoB's own Ignite model gives that figure for this build, or an interaction
-with the trigger rate or the hits per cast inflates it. Until it is checked, a score that is mostly Ignite DPS from a triggered skill should be read as an
-upper bound.
+**7. Scores dominated by ailment DPS: Apocalypse and Void Illusion.** Hit DPS and ailment DPS of the second-round builds (Combined DPS minus Total DPS is the
+ailment and damage over time part): Apocalypse 31.0M = 3.26M Hits + 27.7M Ignite (89%), Void Illusion 2.20M = 0.30M + 0.80M Bleed + 0.99M Poison (86%), The
+Stars Answer 4.17M (31% Bleed), Valako's Charge 0.96M (19%), Midnight Zenith 10k (15%), Cast on Block 12%; Archon of Chayula 19.7M, Elemental Storm 9.74M,
+Elemental Expression 1.38M and Runic Tempering 0.55M are 95% Hits. The Apocalypse Ignite is PoB's own Ignite model on that build, not the trigger
+approximations: the Ignite magnitude effect is 6.5 (66% from six jewels, 30 + 12 + 12% from the tree, the rest from modifiers I did not trace to a
+source), the Ignite effect multiplier 2.26, a single Ignite (the stack limit is 1) deals 258M over 9.3 s from the Critical Hit average (16.2M Fire), 31 times
+the 8.3M average Hit; Eternal Flame I ("Ignites inflicted less often but last longer") sets the 9.3 s. Whether PoB's model gives the right figure for such a
+build is not checked, and no check was made that a triggered skill's Ignite uptime (one Ignite per 2.5 s trigger, 9.3 s long) is right; read an Ignite- or
+ailment-dominated score as an upper bound, and compare triggered skills by `--metric TotalDPS` (Hits only). The Archon figure is instead the hits per cast
+(40 Tornado Hits) and the Glory uptime at their defaults: the 33 times jump from 0.60M comes from there.
 
 **6. Checked against public sources (poe2db, November 2026; the wiki refused automated access)**
 
