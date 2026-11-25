@@ -602,6 +602,38 @@ Wolf 0.82M, Bleeding Concoction 0.77M, Crushing Fear 0.74M, and 23 below that.
 None of them comes near the gem builds above (Blood Mage Hexblast 164M with uniques): the best skill from an item or a node is Supporting Fire at
 9.9M. The skills with a trigger the engine can't count yet (Elemental Storm, Valako's Charge, the meta skills, ...) are not in these numbers.
 
+## Skills from the never-tried screen
+
+The 157 skills no earlier run had tried were screened (level 95, one class each, rares only): 123 scored, 34 failed with "the skill deals no damage in
+this setup" (except the three grenades, which hit the watchdog). The best-scoring skills were Meta skills - Pounce 42.2M, Lightning Warp 35.1M,
+Blasphemy 30.0M, Spell Totem 27.7M, Animus Splinters 23.4M, Mortar Cannon 22.1M, the Invocations and others - built around the same Detonate Dead, Hexblast
+and Profane Ritual Spells and saying nothing about the skill; Lightning Warp in particular is suspect (see the [calculation gaps plan](calculationGapsPlan.md)).
+None of them is built at full depth. The 10 genuine non-meta skills that scored are built below.
+
+Screen numbers (rares only, one round, kept separate from the full runs): Skyfall 21.08M, Snap 20.96M, Oil Barrage 16.30M, Bone Cage 16.29M, Flame
+Breath 13.03M, Flicker Strike 11.81M, Rapid Shot 11.40M, Coiling Bolts 10.44M, Walking Calamity 10.20M, Devour 8.93M.
+
+Level 95 (not 92), `--roll 0.6`, `--item-level 75`, `--assume sustained`, `--approx`, `--per-second`, `--unique-variants`, default search, three runs each. All
+three runs of every skill scored exactly the same.
+
+| # | Skill | Class / ascendancy | Rares only | With uniques |
+|---:|---|---|---:|---:|
+| 1 | Skyfall | Witch / Infernalist | 61.74M | 81.23M |
+| 2 | Bone Cage | Witch / Blood Mage | 30.69M | 55.68M |
+| 3 | Snap | Sorceress / Chronomancer | 21.86M | 25.81M |
+| 4 | Rapid Shot | Mercenary / Gemling Legionnaire | 20.49M | 33.81M |
+| 5 | Oil Barrage | Druid / Oracle | 20.33M | 32.59M |
+| 6 | Coiling Bolts | Witch / Blood Mage | 20.30M | 42.03M |
+| 7 | Flicker Strike | Monk / Invoker | 18.18M | 33.43M |
+| 8 | Flame Breath | Druid / Oracle | 16.99M | 32.24M |
+| 9 | Devour | Druid / Shaman | 13.93M | 22.75M |
+| 10 | Walking Calamity | Druid / Oracle | 12.04M | 22.48M |
+
+By with-uniques score the order is 1 Skyfall 81.2M, 2 Bone Cage 55.7M, 3 Coiling Bolts 42.0M, 4 Rapid Shot 33.8M, 5 Flicker Strike 33.4M, 6 Oil Barrage
+32.6M, 7 Flame Breath 32.2M, 8 Snap 25.8M, 9 Devour 22.8M, 10 Walking Calamity 22.5M. Snap is where uniques add least (+3.9M); Skyfall, which the screen
+gave 21.1M, jumps most with the full search, to 61.7M rares-only and 81.2M with uniques. Even the best of the ten stays well short of the gem builds
+above (Blood Mage Hexblast 164M with uniques). The 34-failed-skills cause is in the [calculation gaps plan](calculationGapsPlan.md).
+
 ## Caveats
 
 - Scores are what Path of Building calculates. Some modifiers on the chosen runes and uniques are marked

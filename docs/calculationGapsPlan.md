@@ -696,6 +696,38 @@ the 300 is scaled by Monster Power is not settled); "Hit" versus "damage" for Li
 and Elemental Storm are not stated. Unverifiable without the game, and the riskiest: the Ailment Threshold factor of the Critical Hit and Ignite Energy
 ("a percentage as a number", it scales every Cast on Critical rate; Phase 6), and every default input above.
 
+### Skills that failed in the never-tried screen (November 2026)
+
+A screen of 157 skills never run before (level 95, one class each, rares only) gave 123 scores and 34 failures. All 34 stopped with "The skill deals no damage in
+this setup" except the three grenades, which hit the watchdog. Sorted by cause:
+
+- **Skills without damage of their own (expected, 25):** curses and marks (Despair, Enfeeble, Temporal Chains, Vulnerability, Elemental Weakness), offerings
+  (Bone, Pain, Soul), Arctic Armour, Refutation, Repulsion, Runic Reprieve, Sacrifice, the empowering buffs Barrage (empowers the next Bow or Spear
+  Attack), Mana Tempest (empowers Mana-costing Spells), Triskelion Cascade (empowers the next Cascadable Spell), and ward/life-utility and summon skills
+  the default search cannot exercise as an attacker: Animus Exchange (spend Life, recover Runic Ward), Eternal March (Revive Minions with Runic Ward),
+  Grim Feast (Reviving Minions store Life in a Grim Remnant), Hollow Shell (Runic Ward pulse grants Allies Guard), Skeletal Cleric (heals and revives Minions),
+  Summon Spectre, Tamed Companion (summon a Reviving Beast Companion), Tame Beast (engulf and capture a rare beast), Verisium Manifestations (Runic Ward
+  summons a short-lived Minion). Their effect belongs to the skill they empower or the Minion they summon; the optimiser does not yet put them next to a
+  damage skill as an auxiliary for a chosen main skill (it does for curses and marks), and the Minion/Companion effect has no default-search path.
+- **Persistent buffs that make another skill deal damage (open, calculation gap):** Mirage Archer (a Meta skill: a dodge roll creates a Mirage that uses
+  the socketed ranged Attacks), Trail of Caltrops (caltrops on dodge), Briarpatch (stores Physical Attack damage, a Spell turns it into Thorny Ground).
+  Approximation, same pattern as the dodge-roll input: Mirage Archer = the group's Attack Full DPS x Mirage uptime from *Dodge rolls per second*; Caltrops =
+  hits per dodge x the dodge input; Briarpatch = stored share of Physical Attack damage x Spell casts per second.
+- **Grenades (bug, 3 skills):** Cluster, Explosive and Voltaic Grenade score 731, 2,810 and 1,300 with a Crossbow in the weapon step and then run into the
+  optimiser's watchdog (Lua memory 309 to 441 MB, 900 s without progress) after the first ascendancy test, always at the same place (CalcOffence.lua:695 via
+  CalcPerform.lua:4096, Cluster Grenade: 52,615 after the ascendancy step, then stuck). A calculation that stops terminating or grows without bound for a
+  Grenade-type Attack with a Cooldown and a fuse: to be root-caused (not yet analysed beyond the stack).
+- **Ballistas (2, cause open):** Artillery and Siege Ballista require a Crossbow in the data, yet the weapon step offers a Bow, Staff or Flail and no Crossbow
+  (the grenades, also Crossbow skills, got one), and every candidate scores 0. Suspect: the weapon candidate choice for a totem skill (`SummonsAttackTotem`)
+  or the skill's `skillTotemId`; to be checked in `BuildOptimizer.lua`'s weapon step.
+- **Elemental Sundering (1, calculation gap):** the pulse deals no damage, each Consumed Freeze, Shock or Ignite makes an explosion of that element. Needs a
+  Consume model: explosions per use = ailments on nearby enemies x the share of enemies that carry one (an approximation input).
+
+The top of the screen needs a caution: of the 16 best-scoring Meta skills (Pounce 42.2M, Blasphemy, Spell Totem, Animus Splinters, Mortar Cannon, the
+Invocations and others) all use the same Detonate Dead, Hexblast and Profane Ritual Spells, so their score is the Spells' and says nothing about the
+skill; Lightning Warp (35.1M) scores more than its own Combined DPS (5.5M) under `--per-second` and is suspect (the cull explosion is probably counted
+per use and scaled by a wrong TotalDPS/AverageDamage ratio).
+
 ### Optimizer and performance follow-ups
 
 - **Search variance:** with more mechanics the optimizer's greedy search sometimes ends in a clearly
