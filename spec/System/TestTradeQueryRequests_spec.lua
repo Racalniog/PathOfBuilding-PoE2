@@ -47,7 +47,7 @@ describe("TradeQueryRequests", function()
 		it("processes search queue item", function()
 			local orig_launch = launch
 			launch = {
-				DownloadPage = function(url, onComplete, opts)
+				DownloadPage = function(self, url, onComplete, opts)
 					onComplete({ body = "{}", header = "HTTP/1.1 200 OK" }, nil)
 				end
 			}
@@ -80,9 +80,10 @@ Cache-Control: no-store
 Strict-Transport-Security: max-age=63115200; includeSubDomains; preload]]
 		local orig_launch = launch
 			launch = {
-				DownloadPage = function(url, onComplete, opts)
-					onComplete({ body = json, header = header }, nil)
-				end
+				DownloadPage = function(self, url, onComplete, opts)
+					onComplete({ body = json, header = header }, "Response code: 401")
+				end,
+				ShowErrMsg = function() end
 			}
 			table.insert(requests.requestQueue.search, {
 				url = "test",
