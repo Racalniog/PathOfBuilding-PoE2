@@ -1045,7 +1045,7 @@ return {
 				type = "SoulCore",
 				localMod = false,
 				"15% reduced Slowing Potency of Debuffs on You",
-				statOrder = { 4746 },
+				statOrder = { 4770 },
 				tradeHashes = { [924253255] = { "15% reduced Slowing Potency of Debuffs on You" },  },
 				canSocketInUniqueItems = true,
 				canSocketInJewellery = true,
@@ -7514,7 +7514,7 @@ return {
 				localMod = false,
 				"50% chance to inflict Bleeding on Hit",
 				"50% reduced Slowing Potency of Debuffs on You",
-				statOrder = { 4671, 4746 },
+				statOrder = { 4671, 4770 },
 				tradeHashes = { [2174054121] = { "50% chance to inflict Bleeding on Hit" }, [924253255] = { "50% reduced Slowing Potency of Debuffs on You" },  },
 				bonded = {
 					"35% increased Thorns damage",
@@ -7695,7 +7695,7 @@ return {
 				tradeHashes = { [1683578560] = { "Unwavering Stance" }, [280731498] = { "15% increased Area of Effect" },  },
 				bonded = {
 					"50% reduced Slowing Potency of Debuffs on You",
-					statOrder = { 4746 },
+					statOrder = { 4770 },
 				},
 				canSocketInChakraSlots = true,
 				canSocketInUniqueItems = true,
@@ -8930,7 +8930,7 @@ return {
 				tradeHashes = { [681332047] = { "8% increased Attack Speed" },  },
 				bonded = {
 					"20% reduced Slowing Potency of Debuffs on You",
-					statOrder = { 4746 },
+					statOrder = { 4770 },
 				},
 				canSocketInUniqueItems = true,
 				canSocketInJewellery = true,

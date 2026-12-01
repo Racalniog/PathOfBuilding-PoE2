@@ -898,9 +898,11 @@ nothing at all.
   of Debuffs on You`, and the negate form `{0}% increased Slowing Potency of Debuffs on You`). The
   engine consumes no slowing-potency mechanic at all (`grep -i slow_potency` across `src/` finds the
   stat description, the corrupted upgrade line, the niche `Data/Misc.lua` per-player value, and nothing
-  in a consumption path), so the mis-tag cannot be closed by a parser entry. Fixing the data's
-  `statOrder` would make the item-panel summary honest but would still leave the modifier inert — it is
-  recorded here as a known data bug, not a gap to close.
+  in a consumption path), so the mis-tag cannot be closed by a parser entry. **Fixed (November 2026):**
+  the `statOrder` mis-tag was corrected to `4770` in all 15 data entries (`ModCorrupted`, `ModItem`,
+  `ModItemExclusive`, `ModJewel`, `ModRunes`, `ModVeiled`). The item-panel summary is now honest, but the
+  modifier is still inert — closing it needs a player-side slow model in `CalcDefence`/`CalcOffence`,
+  which is Phase 3 engine work, not a parser entry.
 - **250% / 1000% of Melee Physical Damage taken reflected to Attacker** (5 lines): same shape — data
   tags `statOrder = { 2241 }` (wrong; correct is `[2265] melee_physical_damage_taken_%_to_deal_to_attacker`).
   `grep -i reflected` in `Modules/Classes` finds no reflection mechanic; no parser path exists.
