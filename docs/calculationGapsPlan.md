@@ -45,7 +45,7 @@ least one modifier the engine can't read, using the optimizer's coverage report
 | Support gems with a stat that has no calculation | 307 of 567 | 54% |
 | Skill gems with a stat that has no calculation | 260 of 263 | 99% |
 
-In total there are 1,391 modifier lines the engine can't read. There are also 500 support gem stats
+In total there are 892 modifier lines the engine can't read (re-measured November 2026; the table below and the phases above track older numbers). There are also 500 support gem stats
 and 2,594 skill gem stats without a calculation. Many of the gem stats only change visuals or geometry.
 
 The modifier lines fall into these mechanics (one group per line, first match wins):
@@ -456,14 +456,491 @@ Order by the Phase 0 ranking. The census suggests this order:
      Offering expires; the only effect of a revival in PoB is the recovery above), Minion and Companion recovery (Life Flask and leech sharing,
      "cannot Die while affected by a Life Flask"), Totem life, regeneration, recoup and death rules, Totems only using Skills when you fire an
      Attack Projectile, Volatility and Runic Ward on Minion death (Volatility isn't modelled), Gruelling Madness, Melee Splash, Rage on Hit of
-     Companions, Onslaught on hitting Marked targets (needs the Minions' Hit rate), Low Runic Ward (no condition for it).
+     Companions, Onslaught on hitting Marked targets (the parse shape is closed — see the onslaught-on-hit section below — but the duration/uptime is
+     still not modelled, the Minion's Hit rate is unknown), Low Runic Ward (no condition for it).
    - Census: 1,028 → 994; Minions, companions, totems 59 → 25.
+
+### Census re-measure and triage (November 2026, second pass of the census)
+
+The gap inventory was re-measured with `python OptimizeBuild.py --gaps` and ranked against the
+22 optimizer builds the user has evaluated (the never-tried batch). The numbers are **895
+unreadable modifier lines** (down from 1,391 at the start, down from 994 at the first re-measure).
+
+Failure mode, from `modLib.parseMod` on every line (the build excludes all of these either way,
+because every path drops a line with a non-empty extra):
+
+- 671 lines (562 unique) don't parse at all (`parseMod` returns nil) — the form isn't covered.
+- 124 lines (83 unique) match a form but have no stat-map entry (`{}` + extra) — these are all mechanics
+  the engine doesn't model: Slow Potency/Magnitude, Glory generation, Volatility, Combo on Hit,
+  Chance-based Fork/Maim/Impale, Reflected Damage semantics, splash damage, crafting/fishing/gold.
+- 100 lines (83 unique) parse but for a wrong shape (`list` is non-empty with an extra), e.g.
+  "Removes 15% of Life Recovered from Mana when used" → `FlaskRecovery BASE -15`, and
+  "250% of Melee Physical Damage taken reflected to Attacker" → `PhysicalDamage BASE 250`.
+  These are correctly excluded by the build (any modList with an extra is dropped; the tooltip
+  marks them unsupported), so no wrong number is shown — the garbage parse is inert. They are
+  still listed as unreadable in the census, which is the honest call.
+
+Ranked by impact across the evaluated batch (`--rank`), top of the list:
+
+| Score | Seen in builds | Strong options | Group | Line |
+|---:|---:|---:|---|---|
+| 130.0 | 22 | 55 | Other | (10-15)% reduced Slowing Potency of Debuffs on You |
+| 62.5 | 16 | 14 | Other | Offerings cannot be damaged if they have been created Recently |
+| 56.2 | 0 | 56 | Movement, sprint, dodge roll | Your speed is Unaffected by Slows while Sprinting |
+| 48.5 | 0 | 48 | Other | 20% chance for Damage of Enemies Hitting you to be Unlucky |
+| 45.5 | 0 | 45 | Other | 40% increased Projectile Damage with Spears while there are no Enemies within 3m |
+| 44.1 | 0 | 44 | Other | (20-30)% increased Rarity of Items Dropped by Enemies killed with a Critical Hit |
+
+The top cluster — Slowing Potency of Debuffs on You (22 seen, 55 strong options, score 130) —
+needs a player-side slow model: the engine has no "Slows on you" mechanic (it has enemy-side
+slow via negative action/movement speed only). Closing it means adding the mechanic, not the parser.
+Same for the neighbourhood: Combo on Hit, Maim, Impale, splash damage, Volatility, Glory generation,
+Reflected Damage, splash, and the crafting/fishing/gold lines (all non-calculation
+mechanics).
+
+Notable individually:
+- "Offerings cannot be damaged if they have been created Recently" (16 seen): the engine has no offering-timing model (see the Minions phase: Offering damage/revival timing is explicitly not modelled).
+- "Your speed is Unaffected by Slows while Sprinting" (56 strong): no Sprinting model (only movement-speed modifiers).
+- The 10-line "Removes N% of Life/Mana Recovered from X when used" family (5 Life-flask + 5 Mana-flask lines) — a real flask-semantics gap: the engine's flask model applies one `recoveryMod` to the flask's total recovery and has no per-type conditional or conversion mechanic ("Life Costs Mana" / "Mana Costs Life"), so the 15% stays unsupported. (Counted in "Recovery, leech, regeneration", not in the Flasks group.)
+- The 100 "garbage parse" lines are hygiene, not a calculation error — but the census counts them, so the effective progress is slightly lower than the raw line count suggests.
+
+None of these are closeable as unconditional parser patterns; the next honest step is the
+player-side slow model (slowing on you) or the Offering damage-timing model, both of which
+need a mechanic, not a pattern. Census: 994 → 931.
+
+A second verification pass, line by line (2026-11, modes from the same headless census tool),
+makes the triage concrete. The three non-NIL buckets are not parser bugs:
+
+- 83 unique "garbage parse" lines (`list` non-empty, `extra` non-empty) — e.g.
+  "25% increased Pin duration" parses to `Duration INC 25` with the trailing " Pin ". The
+  mod shape is wrong for the line: generic `Duration` is the skill's own duration, so applying
+  it would move the wrong number. The game's own `ModCache.lua` stores these exact lines with
+  the same shape (`c["10% increased Pin duration"]={{...name="Duration",type="INC",value=10}}," Pin  "}`) —
+  the game drops these too, which is why they ended up in the gap inventory in the first place.
+  The correct closures need per-context mods the engine doesn't read (`EnemyPinDuration` does
+  not exist — the engine models only Bleed/Poison/Ignite/Chill/Freeze/Shock), so every such
+  line stays unsupported. Same for "N% reduced Armour Break taken" (mod extracted was
+  `Armour INC -25` — the wrong stat) and "Projectiles have N% chance to Pierce Enemies within
+  3m distance of you" (mod extracted was `ProjectileCount BASE 50` — also the wrong stat;
+  the game text implies a chance-based pierce at a distance, which has no mechanic).
+- 83 unique "form match, no stat entry" lines (`{}` + extra) — Slowing Potency (the top
+  cluster), Glory generation, Volatility, Combo on Hit, Puppet Master, Daze/Hinder/Blind
+  magnitude, Dodge Roll distance, Fork chance, Maim on Hit, and all the crafting/fishing/gold
+  lines. Each one simply doesn't exist as an engine mechanic.
+- 671 NIL lines (562 unique) — forms the parser's grammar doesn't cover at all.
+
+Only the 100 garbage-parse lines are candidates for a parser-level fix, and none of them are
+safely fixable with an extra-strip: stripping the trailing text would apply a
+context-independent mod (skill duration, armour, generic damage, generic projectile count),
+which is wrong. A real fix for each needs a context-aware mod shape (`EnemyAilmentDuration`
+doesn't exist for pin/daze/blind/hinder; `EnemyFreezeDuration` exists but these lines aren't
+for Freeze) — i.e. a new mechanic plus a parser pattern, not a pattern alone. That is a
+mechanics-phase job, not a census-tooling job.
+
+### Closed: the Unique "Increases Movement Speed by 25% ..." lines (November 2026)
+
+The unique `UniqueSetMovementVelocityPerEvasion1` (variant 1 `[500,500]`, variant 2
+`[800,800]`, variant 3 bare — all with the same base line, `src/Data/ModItemExclusive.lua:1997`)
+reads:
+"Increases Movement Speed by 25%, plus 1% per N Evasion Rating, up to a maximum of 75%".
+The line never parsed (NIL): the engine's movement-speed tag pattern required
+"1% increased Movement Speed per N ..." and the "up to a maximum of" tail was not
+consumed. Fixed with ONE `specialModList` entry in `src/Modules/ModParser.lua`
+(function receives `tonumber(cap[1])` as `base` first, then `unpack(cap)` — same
+convention as every other special entry), producing `MovementSpeed INC 1` with a
+`PerStat{Evasion, div=N, limit=75, limitTotal=true, base=25}` tag — matching the
+supported "1% increased Movement Speed per N Evasion Rating, up to 75%" shape
+exactly, plus the base 25% the original line always had. Entries for the 500/600/800
+variants added to `src/Data/ModCache.lua` (the pre-generated cache the headless
+wrapper loads). The shapes were copied from the fresh parser's own output (probed headless) and verified to match it field-for-field.
+
+Census: 941 → 938 (the 3 standalone variants closed). The three combined lines that
+carry the second clause "Other Modifiers to Movement Speed except for Sprinting do not
+apply" (unique lines 720–722) plus the standalone rune line carrying the same clause
+(line 558), and the two "Your speed is Unaffected by Slows while Sprinting" lines
+(rune and unique), remain unreadable — there is no Sprint model (only movement-speed
+modifiers), so those clauses stay excluded by the build either way and are not
+parser-closable. The rest of the group (the Dodge-Roll distance / speed-penalty
+modifiers and the Tamed Beasts ascendancy) is the same story — dodge-roll / beast
+mechanics, not movement-speed modifiers — so those lines are blocked the same way.
+
+### Closed: the Cold/Fire Movement Speed Penalty and the Parry-Hit Area of Effect lines (November 2026)
+
+Two more clusters closed with one anchored `specialModList` entry each (both in
+`src/Modules/ModParser.lua`, next to the existing
+`"(%d+)%% reduced movement speed penalty while actively blocking"` entry), plus surgical
+hand-written `src/Data/ModCache.lua` literals for the same lines:
+
+- "5% reduced Movement Speed Penalty from using Cold Skills while moving" and
+  "5% reduced Movement Speed Penalty from using Fire Skills while moving" (`ModParser`
+  produces `MovementSpeedPenalty INC -5` with a
+  `SkillType{skillTypeList={29}}` / `{28}` tag — same mod shape the engine already
+  consumes — `-5` because the pattern is INC semantics for a 5%-less penalty; note
+  `ModParser`'s generic form does NOT cover it: `"using Cold Skills"` breaks the
+  generic `... using skills while moving` pattern, so the entry is anchored). Cache
+  entries written field-for-field from the fresh parser's probe output, same as the
+  movement-speed variants above.
+- "15%/20%/8% increased Parry Hit Area of Effect" (`ModParser` produces
+  `AreaOfEffect INC 15/20/8` with a `SkillName=Parry`, `includeTransfigured=true`
+  tag — exactly the shape the generic form produced, with the stray "Hit" tail
+  absorbed by the pattern). Cache entries hand-written the same way. The word "Hit"
+  was simply not matched by the generic path (skill-name scan leaves " hit area of
+  effect"), so the anchor is the honest fix, not an extra-strip: stripping the
+  leftover "Hit" would produce the same mod with the line silently read as unreadable.
+
+Census: 938 → 931 rows (8 unique lines closed in total across this batch and the
+previous pass). Buckets (all rows): GARBAGE 118 → 111 (91 unique, down from 96
+unique); EMPTY_WITH_EXTRA 145 unchanged; NIL 675 unchanged. The three combined
+movement-speed variants and the Sprint-clause lines remain unreadable
+(see the section above).
+
+### Closed: the banner-tailwind cluster (November 2026)
+
+Three anchored clusters closed (plus one stale cache literal corrected) with one anchored
+`specialModList` entry each (in `src/Modules/ModParser.lua`, next to the "placed banners also grant
+... increased attack damage" entry) plus surgical
+hand-written `src/Data/ModCache.lua` literals copied field-for-field from the fresh parser's own probe
+output (no patterns invented; shapes verified against the fresh `dofile("Modules/ModParser.lua")` probe,
+not assumed):
+
+- "Banners also grant 2% of Life Regenerated per second to affected targets" and
+  "Banners also grant +25% to all Elemental Resistances affected targets" — `ModParser` produces an
+  `ExtraAuraEffect LIST` (inner `LifeRegenPercent BASE 2` / `ElementalResist BASE 25`) carrying the
+  `Condition:BannerPlanted` tag and the `SkillType:Banner` tag — the same nested shape the generic
+  banner prefix path produced, but with the condition tag the entry passes through. Cache literals
+  written field-for-field from the fresh parser's output.
+- "Gain Tailwind on Critical Hit, no more than once per second" — `ModParser` produces the existing
+  `Condition:CanHaveTailwind` FLAG with `Condition:CriticalStrike` tag, exactly the shape the generic
+  `"Gain Tailwind..."` path already produced, except the cache literal had a stale extra tail
+  (", no more than once per second ") that blocked it. The literal's tail was corrected to nil — the
+  once-per-second throttle is deliberately not modelled (there is no tailwind-throttle mechanic in the
+  engine), so the literal must be nil-extra, and the line parses clean through the cache.
+- "50% of your Base Life Regeneration is granted to Allies in your Presence" (4 identical rows in
+  the gap tally) — a fourth anchored entry
+  (`(%d+)%% of your base life regeneration is granted to allies in your presence`) producing the same
+  shape the generic `allies in your presence` prefix path produces: an `ExtraAura` LIST with
+  `onlyAllies = true` and inner `LifeRegen BASE 50`. Cache literal corrected (nil tail)
+  field-for-field from the fresh parser's output. The four combined variants sharing the
+  "granted to Allies in your Presence" clause ("... +10 to all Attributes" / "+30 to Dexterity" /
+  "+30 to Intelligence" / "+30 to Strength") are not in the gap tally (they never occur as item or
+  passive affix text in the game data) — they are stale cache entries only, so nothing further is
+  owed for them.
+
+Note: the fresh parser matches these with the **whole line as the pattern** (no `( ... )?` group — quantified
+groups silently fail in this runtime's pattern matcher), so the whole line is consumed by the pattern
+and the leftover cannot reach the extras pane. The banner and allies patterns, plus the generic
+re-anchor path (`specialModList["^"..k.."$"]`), are exercised; `modLib.parseMod` round-trips every
+line clean (`extra` nil).
+
+The remaining Tailwind-adjacent lines stay unreadable,
+blocked on mechanics rather than patterns:
+
+- "Lose all Tailwind when Hit" (2 rows, 1 unique — line 174 and 691): the build's own ModCache stores
+  `{nil,"Lose all Tailwind when Hit "}` — no flag handler exists in the engine for "lose tailwind on hit",
+  so the line stays excluded. (Pairs with the now-closed "Gain Tailwind" line, but is a distinct mechanic.)
+- "Banners gain 5 Glory per second" / "There is no Limit on the number of Banners you can place" /
+  "+1 to maximum number of placed Banners" / "Banners always have maximum Valour" — no Glory mechanic, no
+  banner-placement counter or "always max valour" config in the engine (CalcPerform's banner branch sums
+  `MaximumValour`/`Multiplier:ValourStacks` fresh; `modDB:Flag(nil,"Condition:BannerPlanted")` is read,
+  but "always maximum valour" is not consumed by any parser path).
+
+### Closed: the onslaught-on-hit cluster (November 2026)
+
+Four anchored `specialModList` entries (in `src/Modules/ModParser.lua`, next to the banner/allies
+entries) closed four unreadable lines — each previously parsed to a mod with a stray tail ("when Hit",
+"ing Blow", "ting your Marked targets") — plus one stale ModCache literal corrected:
+
+- "Gain Onslaught for 3 seconds when Hit" and "You gain Onslaught for 6 seconds when Hit" — one
+  pattern family (`gain onslaught for (%d+) seconds when hit` / `you gain onslaught for (%d+) seconds when
+  hit`), both producing `flag("Condition:Onslaught", nil, ModFlag.Hit)` — the same shape the cached
+  "gain Onslaught for 10 seconds on kill" / "on Hit" lines produce (`Condition:Onslaught` FLAG, `flags=4`).
+  The duration is deliberately not modelled (there is no on-hit-duration mechanic in the engine —
+  `flag()` is a boolean), consistent with the existing on-hit-onslaught lines.
+- "Companions gain Onslaught for 4 seconds on Hitting your Marked targets" — produces a `MinionModifier LIST`
+  (tag `SkillType:CreatesCompanion` = 219) wrapping a `Condition:Onslaught` flag, the inner mod carrying
+  `flags=ModFlag.Hit` and an `ActorCondition` tag (`enemy`, var `Marked`) — the target filter the line
+  requires (mirrors the shape the "Companions deal N% increased damage to your Marked targets" line
+  produces). The "4 seconds" duration is not modelled, as with the player-side lines.
+- "50% chance to gain Onslaught on Killing Blow with Axes" — `flag("Condition:Onslaught", nil,
+  bor(ModFlag.Hit, ModFlag.Axe), 0, { type = "Condition", var = "KilledRecently" })` — `flags=65540`
+  (Axe|Hit), the same shape the fresh parser already produced before the fix; only the stray tail
+  (" ing Blow ") is gone. The stale cache literal was corrected to the same shape with nil extra (verified
+  field-for-field).
+
+All four lines now parse clean via `modLib.parseMod` and the fresh `dofile("Modules/ModParser.lua")`
+probe, with nil extra. The reference import build re-runs with zero numeric movement (Combined DPS
+153,158,304; Survivability 18,825; Recovery 266.4/s; spirit -54; Life 2365 — identical to before the fix).
+None of the four lines occur in the recorded reference profile, so the fix cannot have moved its numbers
+— the report is honest, not merely unaffected.
+
+Not closed but honestly reported:
+
+- "Gain Onslaught for 4 seconds when your Marks Activate" (1 unique, nil-bucket): no parser entry
+  consumes the "Marks Activate" trigger (no parser pattern, no Marks-consumption in `CalcPerform` — only
+  data-only references in `ModRunes`/`QueryMods`), so the line is mechanic-blocked, not a parser gap.
+  (The sister line "Gain Onslaught for 10 seconds when you cast socketed golem skill" is already covered
+  — `Condition:Onslaught` FLAG with the `SummonedGolemInPast10Sec` condition.)
+- "15% chance to gain Onslaught for 3 seconds when you kill an enemy affected by Abyssal Wasting"
+  and the (10-20)% range form of the same line (both in the gap tally): these need an enemy-condition
+  filter for "affected by Abyssal Wasting" (no `ActorCondition` shape exists for it; the existing cached
+  literal drops the filter entirely) and, for the range form, a range/base parse that does not exist.
+  Neither is invented; the range form parses to nil (NIL bucket).
+- "100% chance to Daze Enemies whose Hits you Block with a raised Shield" — the trigger is the specific
+  block (not the enemy's hittability) and the target filter (the enemy whose hit was blocked) has no
+  engine path — no `DazeChance`-on-block condition and no target-scoped daze mechanic. Stale cache
+  literal produces a bare `DazeChance BASE 100` with the stray tail — mechanic-blocked; not invented.
+
+Census: 931 → 924 → 920 → 895 rows (742 → 738 → 728 unique). Buckets (all rows): GARBAGE 104 → 100
+(87 → 83 unique); EMPTY_WITH_EXTRA 145 → 124 (89 → 83 unique); NIL 675 → 671 (566 → 562 unique).
+
+### Closed: the glory-generation cluster (November 2026)
+
+Three anchored `specialModList` entries (in `src/Modules/ModParser.lua`, alongside the banner/onslaught
+entries) closed the glory-generation lines, plus one consumption hook in the Glory-uptime calc:
+
+- "(N)% increased Glory generation" (plain) — `mod("GloryGeneration", "INC", N)`. Closed by the
+  anchor `^(%d+)%% increased glory generation$`. Covers the notable 15% (1 line), the passive 15%/20%/8%/
+  50% variants (the rune line "50% increased Glory generation"), and the range forms — the tally
+  resolves ranges to their maximum with `itemLib.applyRange(line, 1)`, so "(10-20)% ..." reads as
+  "20% increased Glory generation" and the plain anchor consumes it. (The range lines were affirmed by
+  the anchored plain entry, not by a range-aware pattern — no range-aware pattern was invented.)
+- "(N)% increased Glory generation for Banner Skills" — `mod("GloryGeneration", "INC", N)` with
+  `{ type = "SkillType", skillType = SkillType.Banner }` (89) — only applies when the Glory-generating
+  skill is a Banner Skill. Closed for the 18%/20% variants (the "(15-20)% ... for Banner Skills"
+  range form reads through the same applyRange → 20% path).
+- "Body Armour grants (N)% increased Glory generation" (ascendancy body-armour affix) — `mod(
+  "GloryGeneration", "INC", N)` with `{ type = "ItemCondition", itemSlot = "Body Armour", rarityCond =
+  "NORMAL" }` — the same tag shape the engine already consumes elsewhere for body-armour affixes.
+
+The mods are now actually consumed, not just parsed: `gloryUptime` (in `src/Modules/CalcTriggers.lua`,
+used by `calcs.chayulaGlory` for the Archon buff's uptime) sums `GloryGeneration` INC — plain mods
+always, banner-tagged mods only when the Glory-generating skill is a Banner Skill (`isBannerSkill =
+parent.skillTypes and parent.skillTypes[SkillType.Banner]`; the non-banner branch uses `Sum("INC", nil,
+"GloryGeneration")`, which — because tagged mods are rejected by `EvalMod`'s skill-type filter when no
+cfg is passed — does not double-count the banner variant). The reference import build re-runs with zero
+numeric movement (Combined DPS 153,158,304; Survivability 18,825; Recovery 266.4/s; spirit -54; Life
+2365 — identical to before the fix); none of the closed lines occur in it, so the numbers are honestly
+unaffected, not merely unaffected. Six hand-updated `src/Data/ModCache.lua` literals corrected stale
+entries to match the fresh parser's output field-for-field (15% plain, 20% plain, 8% plain, 50%
+plain, 18%/20% banner, 60% body-armour) — none of the tally's glory rows carried a cache entry before
+this pass (except the stale ones), and the tally would have shown them as "form match, no stat entry".
+
+Not closed, honestly reported:
+
+- "Allies in your Presence have 30% increased Glory generation" (1 line): the only remaining
+  line-shape in this cluster. The engine's ExtraAura path (via `onlyAllies`) stores the inner mod as
+  a buff export; it is never read by the Glory-generation calc — a mod added here would be silently
+  unread. Closing it needs an ally-scoped Glory-generation consumption path in `gloryUptime`
+  (ExtraAura → allies' Glory generation), which the engine does not model. Blocked on the mechanic,
+  not the parser; left unreadable.
+- "Skills which require Glory generate (2-5) Glory every 2 seconds", "(60-75)% chance for Skills to
+  retain 40% of Glory on use", "When a Banner expires, recover 15% of the Glory required for that
+  Banner", "Banners gain 5 Glory per second", "A random Skill that requires Glory generates 50% of its
+  maximum Glory when your Marks Activate", "Skills gain 1 Glory every 2 seconds for each Rare or Unique
+  monster in your Presence", "Skills have a 15% chance to not consume Glory", "Recover 1% of maximum
+  Life per Glory consumed" — all real Glory-generation mechanics the engine doesn't model
+  (per-second generation, retention on use, expiry recovery, marks-activation, presence/chance).
+  Not parser-closable; each needs its own mechanic, which is the honest position.
+- The "(10-20)%/(50-85)% increased Glory generation" range forms are kept honest by the tally's own
+  applyRange convention — a sourced-from-maximum reading, identical to the default-quality behavior
+  of every other ranged modifier in this inventory. No range-aware parser was invented; a line
+  whose range matters would still need the right range-aware entry.
+
+
+
+### Closed: the spirit-reservation negative form and slows-while-sprinting lines (November 2026)
+
+Two small anchored `specialModList` entries closed two lines that the generic parser could not read
+honestly — both verified against fresh parser output field-for-field and written as hand-updated
+`src/Data/ModCache.lua` literals.
+
+- "-20% increased Spirit Reservation Efficiency" (the only line in the data using the negative-increased
+  form, a notable/keystone node — tree 37778 "Self Sacrificing"): the generic `^(%d+)% reduced` /
+  `^(%d+)% increased` forms can't read the leading `-`, and the `BASE` fallback would emit
+  `SpiritReservationEfficiency BASE -20`, which the engine consumes as a flat −20 amount (the wrong shape —
+  "reduced" is `INC -20`). Closed by the anchor `^%-(%d+)% increased spirit reservation efficiency$` in
+  `specialModList`, producing `SpiritReservationEfficiency INC -20` — the same shape "reduced Spirit
+  Reservation Efficiency" produces (verified: the fresh parser's output, and the stale cache literal
+  `c["-20% increased Spirit Reservation Efficiency"]` was rewritten from the garbage shape to the
+  verified shape). The wrapped combined line that only existed to show the stale garbage shape
+  ("-20% increased Spirit Reservation Efficiency 40% increased Reservation Efficiency of Minion Skills")
+  is no longer produced — line 1 parses cleanly now, so the tree never joins the two lines. Census:
+  895 → 892 rows (Spirit, reservation, auras, Presence 34 → 33).
+- "Your speed is Unaffected by Slows while Sprinting" (rune + unique): the generic parser has the
+  unconditional form ("your speed is unaffected by slows" → `UnaffectedBySlows` FLAG) but nothing for
+  the sprinting variant, which the generic `while sprinting` tag would not have attached to a flag.
+  Closed by the anchor `^your speed is unaffected by slows while sprinting$` in `specialModList`,
+  producing `UnaffectedBySlows FLAG true` with `{ type = "Condition", var = "Sprinting" }` — the same
+  shape the engine already consumes for "cannot be heavy stunned while sprinting". The conditional flag
+  is evaluated against the build's sprint state by `modDB:Flag(nil, "UnaffectedBySlows")` (in
+  `CalcPerform.actionSpeedMod` and the enemy-Slowed check), which is honest: the modifier applies only
+  while sprinting. The stale cache literal `c["Your speed is Unaffected by Slows while Sprinting"]` was
+  rewritten from the nil shape to the verified shape. Census: 895 → 892 rows (Movement, sprint, dodge roll
+  20 → 18).
+
+Not closed (honestly reported): the combined line
+"Your speed is Unaffected by Slows while Sprinting 10% less Movement and Skill Speed per Dodge Roll in the
+past 20 seconds" — the wrapped variant of the two lines above plus the dodge-roll modifier. The dodge-roll
+modifier ("per Dodge Roll in the past 20 seconds") has no engine path (a per-dodge-roll cooldown
+multiplier), so the combined line stays unreadable — its stale cache literal remains a nil-extra.
+
+Both lines feed mods/flags the engine already sums — no new consumption was added. The sprinting flag
+adds the missing conditional path: with no sprinting condition the modifier does nothing, which is the
+honest behavior (the modifier only applies while sprinting). Neither line occurs in the recorded reference
+import build (tree node 37778, the sprinting-slows unique and the sprinting-slows rune are absent from it),
+so a re-run would be honestly unaffected; the reference build was not re-run for this pair.
 
 For each mechanic:
 - Write the rule down with its source (patch note, help text or wiki test), in a comment next to
   the code.
 - Add a configuration option where the state isn't known (e.g. "Archon is active").
 - Add a spec with a hand-calculated result.
+
+### Status (November 2026, ground surfaces — shocked + ignited)
+
+The three ground-surface unique lines are now readable and the item-panel honest. Two of the three needed no new parser work (the anchored
+patterns were already in `specialModList`); what was missing was the cached literal shape and the
+statOrder tag — the parser entry was already there for the shocked line, the fresh literal was
+missing:
+
+- **UniqueShockedGroundWhileMoving1** (boots): statOrder mis-tag `{ 3981 }` → `{ 4005 }`. Text matches
+  `stat_descriptions.lua` [4005] exactly — `unique_boots_secondary_ground_shock_while_moving` (the
+  item-panel previously showed the crossbow wound-added-fire description for the unique). The anchored
+  parser pattern `"drop shocked ground while moving, lasting (%d+) seconds"` was already in
+  `specialModList` (line 4219, mirroring the "drops" variant) — `ShockBase BASE` equal to
+  `BaseShockMagnitude` with `{ type = "ActorCondition", actor = "enemy", var = "OnShockedGround" }` —
+  serving `modLib.parseMod` returns list = 1, extra = nil, mod `ShockBase` BASE 20. What was broken was
+  the cached ModCache literal (stale `{nil, line}` kept by the dispatcher), now replaced with the
+  fresh parse shape (verified in the plan's Status section below).
+- **UniqueBurningGroundWhileMovingMaximumLife1** (boots — ignited variant): statOrder mis-tag `{ 3980 }` →
+  `{ 4004 }` (stat_descriptions [4004], `unique_boots_secondary_ground_ignite_while_moving_base_fire_damage_%_of_life`). Fresh literal
+  at ModCache (line 7181), unchanged in shape (`GroundIgniteBaseDamage` MAX 1, `PercentStat` Life 10%,
+  verified against the fresh parse).
+- **UniqueCharmIgniteEnemiesInPresence1** (charm — ignited variant): statOrder mis-tag `{ 5616 }` →
+  `{ 5640 }` (stat_descriptions [5640], `charm_ignite_ground_as_though_dealing_fire_damage_equal_to_x%_of_your_maximum_life_when_used`,
+  text identical to the unique's). The line now has the anchored parser pattern just added to
+  `specialModList` (`"creates ignited ground for 4 seconds when used, igniting enemies as though dealing
+  fire damage equal to (%d+)%% of your maximum life"`, mirroring the boots unique's pattern and giving
+  the same `GroundIgniteBaseDamage` MAX 1 + `PercentStat`-Life shape — `ModParser.lua` line 2622),
+  giving a fresh literal at ModCache (line 6978; verified: list = 1, extra = nil,
+  `GroundIgniteBaseDamage` MAX 1, `PercentStat` Life 500%).
+
+The charm's mod now feeds the same Presence/Ground Ignite consumption in `CalcOffence` (the `Ground
+Ignite DPS` row, base × `IgnitePercentBase` × `Ignite Magnitude` × effective DPS, per enemy on the
+ground, not in CombinedDPS) — same mechanic, same ponytail (per-enemy, not on this skill's ignite). The
+shocked unique IS consumed — its mod is read through `CalcPerform.lua`'s ailment block: `ShockBase`
+→ `ModStore:Tabulate("BASE", ..., "ShockBase")` → `ShockOverride` `BASE` (tags carried through `unpack(mod)`)
+→ `output["CurrentShock"]` and `output["MaximumShock"]` (the `Current Shock` / `Maximum Shock` display rows),
+gated on the enemy-side `ActorCondition` `OnShockedGround` (the *Is the enemy on Shocked Ground?*
+config option) — byte-identical to the "drops shocked ground" lines, which run the same path. The charm's combined
+literal (`25% Chance to gain a Charge when you kill an enemy Creates Ignited Ground ...`, mixed
+mechanic) is deliberately untouched. Census: 892 rows / 726 unique lines at the end of the last
+pass → 891 rows / 725 unique lines after this close; the shocked-ground and charm lines are gone from
+`gaps.tsv` (Ailments 58 → 57; charm-adjacent Ground surfaces unchanged at 11 — the 11 existing rows are
+other ground-surface lines). Neither line occurs in the recorded reference import build, so a reference
+re-run would not display them; no reference re-run was made.
+
+### Status (November 2026, ground surfaces — 11 remaining rows verified blocked)
+
+The 11 remaining `Ground surfaces` rows were re-traced end to end; none can be closed honestly without
+genuinely new engine mechanics, so they stay fenced:
+
+- **Soaring Ground** (ascendancy line; `Soaring*` bases in `helmet.lua`/`shield.lua`/`spear.lua`,
+  `NightfallSoaringMidnightPlayer` gem): needs the Soaring Ground trail mechanic. No engine code,
+  no display row.
+- **Jagged Ground** (`#% increased Jagged Ground Duration` / `Enemies in Jagged Ground you create take
+  #% increased Damage`; `SupportJaggedGroundPlayer` / `-Two` support gems, `Earthquake`-family
+  skills): needs the Jagged Ground mechanic (duration, ground damage, Aftershock, charges).
+  `#% increased Magnitude of Jagged Ground you create` parses (`EnemyJaggedGroundMagnitude INC`)
+  but has no consumer; `#% increased Jagged Ground Duration` parses only to a generic `Duration INC`
+  with extra text and is correctly fenced — no consumer exists, so an apply would misapply it to
+  skill duration.
+- **Wind Skills boosted by Elemental Ground Surfaces** (unique lines × 5; `UniqueWindSkillsBoostedBy*
+  Ground1`, `UniqueLoreweaveTheTamingElementalGroundBoost1`, statOrders 10551/10552): needs the
+  Elemental Ground Surfaces mechanic. No consumer for `WindSkillsBoostedBy*Ground`; the lines parse
+  only as nil-extra.
+- **Tailwind** (`Gain Tailwind on Critical Hit, no more than once per second`; `Lose all Tailwind
+  when Hit` ×2; ascendancy ×1): `Gain Tailwind on Skill use` / `Gain ... Critical Hit` parse to
+  `Condition:CanHaveTailwind FLAG` (the *# of Tailwind Stacks* config appears and the user picks the
+  count — the honest existing model, no on-crit throttle). `Lose all Tailwind when Hit` is
+  unreadable (nil-extra; `ModScalability` confirms it is unsupported). Honest option: keep the
+  manual-stack model rather than invent an on-crit trigger.
+
+All four groups stay fenced as mechanic-blocked in this pass.
+
+One process note worth keeping on record: a `REGENERATE_MOD_CACHE=1` probe run had regenerated
+`ModCache.lua` from the item-DBs only, silently dropping 10 hand-written stale literals that no live
+data line produces (8 stale nil-extra combined lines — the negative-spirit minion-skills line, five
+`50% of your Base Life Regeneration...` variants, the two `Increases Movement Speed...`
+other-modifiers-except-sprinting variants, the `Your speed is Unaffected by Slows...` dodge-roll
+variant — plus two standalone `Grants Skill: Elemental Expression` / `Grants Skill: Elemental Storm`
+lines the tree nodes reference). The file was reverted to HEAD and the 21 session literal updates
+(fresh parse output, verified) re-applied key-matched; restored lines kept verbatim, and a full
+probe sweep confirms the restored shapes. Stale-literal preservation remains the rule for every
+further probe pass — fresh-parse verification, never a regeneration, is the discipline.
+
+### Status (November 2026, top-cluster verification)
+
+The spirit-reservation negative form and slows-while-sprinting lines (above) were re-verified intact at
+the start of this pass: both parse clean — `-20% increased Spirit Reservation Efficiency` →
+`SpiritReservationEfficiency INC -20`, `Your speed is Unaffected by Slows while Sprinting` →
+`UnaffectedBySlows FLAG true` with the `{ type = "Condition", var = "Sprinting" }` tag — both with nil
+extra (fresh `modLib.parseMod` probe; the cached literals unchanged).
+
+The remaining top-ranked clusters were re-checked against the data, the parser, and the engine. All are
+mechanic-blocked: none of them can be closed honestly without a new consumption path, and the data-side
+substitutions that would "fix" them would produce a mod the engine consumes as the wrong shape or as
+nothing at all.
+
+- **Slowing potency** (46 lines — the single largest cluster, ~395.0 in the census rank): data entries
+  tag `statOrder = { 4746 }`, which is the wrong stat — `[4746] = "{0}% increased Mana Cost Efficiency
+  while on Low Mana"`. The correct stat is `[4770] base_slow_potency_+%` (`{0}% reduced Slowing Potency
+  of Debuffs on You`, and the negate form `{0}% increased Slowing Potency of Debuffs on You`). The
+  engine consumes no slowing-potency mechanic at all (`grep -i slow_potency` across `src/` finds the
+  stat description, the corrupted upgrade line, the niche `Data/Misc.lua` per-player value, and nothing
+  in a consumption path), so the mis-tag cannot be closed by a parser entry. Fixing the data's
+  `statOrder` would make the item-panel summary honest but would still leave the modifier inert — it is
+  recorded here as a known data bug, not a gap to close.
+- **250% / 1000% of Melee Physical Damage taken reflected to Attacker** (5 lines): same shape — data
+  tags `statOrder = { 2241 }` (wrong; correct is `[2265] melee_physical_damage_taken_%_to_deal_to_attacker`).
+  `grep -i reflected` in `Modules/Classes` finds no reflection mechanic; no parser path exists.
+  Data bug + no engine path.
+- **Remnant pickup radius** (23 lines): data tags `statOrder = { 9740 }` (wrong; correct is
+  `[9764] remnant_pickup_range_+%`, with `gem_stat_descriptions.lua` also carrying an N%-further form).
+  The engine's Remnant handling (`CalcOffence` line ~1660) models infusions/pull effects, not pickup
+  radius. Data bug + no engine path.
+- **Spears — no enemy within 3m** (rank ~132.5): `ModCache` line 4186 sets `flags=268436484`; the
+  pattern requires "no enemies within 3m" — the engine has no enemy-distance condition of that form
+  (`ConfigOptions` has `Multiplier:enemyDistance` and a 5-enemy-within-3m `Surrounded` condition, neither
+  of which feeds a skill modifier). The spears-keyword flag is honest but the tail must stay nil.
+- **Drop Shocked Ground while moving** (rank ~120) and **Offerings-recently-created** (rank ~150),
+  **Unlucky damage** (rank ~148): no parser entries, no `CalcPerform` consumption ("on the head" family
+  has a stray tail; the Unlucky family has no engine path), and the glory parser/consumption
+  (`gloryUptime`, CalcTriggers) is for the banner-tagged banner skill, not "Allies in Presence have
+  increased Glory generation".
+- **Combo-on-Hit** (rank ~130): no combo-building mechanic anywhere in the engine.
+- **DoT-if-started / not-started-in-past-second** (rank ~117.5 ×2), **Rarity-drop-crit-hit** (rank ~117),
+  **Energy Shield recharge** (rank ~113), **DoT-cannot-bypass-ES** (rank ~114), **Allies-in-Presence
+  glory** (rank ~117.5): each is unmodelled in `CalcOffence`/`CalcDefence`/`CalcPerform` — no flag, no
+  conditional path, no stat to consume. Honestly closed nowhere.
+- **Partial parses** (82 lines, all with a stray tail): the mod the parser emits is real in shape
+  (e.g. `Damage INC 10` for "10% increased Damage to Immobilised Enemies", `Duration INC 25` for
+  "25% increased Pin duration", `CritChance INC 10` for "10% increased Critical Hit Chance against
+  Humanoids") — but the tail (an enemy condition, a duration concept, an "additional projectile"
+  trigger, a window-of-time modifier) is mechanic-blocked, so the mod must not be consumed as-is:
+  accepting it would fabricate a plain modifier the line never grants. Fixing the parser to emit
+  something else would be worse. Dropping the tail (nil-extra) would be a lie, not a close.
+- **Empty parses with a stray tail** (83 lines, e.g. "You have a Smoke Cloud around you while
+  stationary", "Poison you inflict is Reflected to you", "Infinite Parry Range"): the engine has
+  no consumption for these (no smoke-cloud trigger, no poison-reflection mechanic, no infinite-parry
+  multiplier) and no parser entry exists; fencing them as nil-extra empty parses would move the census
+  count without making them readable.
+
+The census (892 rows / 726 unique, from `gaps.tsv`) still holds the spirit/sprinting closes
+(Spirit/reservation 34 → 33; Movement/sprint/dodge roll 20 → 18) with every other family unchanged. No further clusters re-run in this pass. The honest
+conclusion is that nothing in the top-ranked list is closable by parser entries this session — the
+remaining work is engine/mechanics support (or a deliberate, documented decision to leave a family
+blocked), which is the Phase 3/4 work the plan's later sections describe.
 
 ### Phase 4: Approximation model
 

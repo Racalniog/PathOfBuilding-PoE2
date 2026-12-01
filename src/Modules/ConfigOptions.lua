@@ -2046,6 +2046,9 @@ Huge sets the radius to 11.
 		enemyModList:NewMod("Condition:Sapped", "FLAG", true, "Config", { type = "Condition", var = "Effective" })
 		enemyModList:NewMod("Condition:OnSappedGround", "FLAG", true, "Config", { type = "Condition", var = "Effective" })
 	end },
+	{ var = "conditionEnemyOnJaggedGround", type = "check", label = "Is the enemy on ^xE2C290Jagged Ground ^7?", tooltip = "Applies to effects that trigger against enemies on ^xE2C290Jagged Ground ^7you create.", ifEnemyCond = "OnJaggedGround", apply = function(val, modList, enemyModList)
+		enemyModList:NewMod("Condition:OnJaggedGround", "FLAG", true, "Config", { type = "Condition", var = "Effective" })
+	end },
 	{ var = "multiplierFreezeShockIgniteOnEnemy", type = "count", label = "# of ^x3F6DB3Freeze ^7/ ^xADAA47Shock ^7/ ^xB97123Ignite ^7on enemy:", ifMult = "FreezeShockIgniteOnEnemy", apply = function(val, modList, enemyModList)
 		modList:NewMod("Multiplier:FreezeShockIgniteOnEnemy", "BASE", val, "Config", { type = "Condition", var = "Effective" })
 	end },

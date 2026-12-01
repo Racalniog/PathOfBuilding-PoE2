@@ -1751,6 +1751,14 @@ local function gloryUptime(env, parent, percentKey, dealsKey, duration, damageNa
 	local hits = record and record[dealsKey] and record.rates.hits or 0
 	local power = enemyPower(env)
 	local glory = hits * percent / 100 * power
+	-- "increased Glory generation" mods: plain mods apply always; mods tagged to Banner Skills only when the Glory-generating skill is one
+	local isBannerSkill = parent.skillTypes and parent.skillTypes[SkillType.Banner]
+	local gloryGenInc = isBannerSkill
+		and (env.player.modDB:Sum("INC", { skillTypes = { [SkillType.Banner] = true } }, "GloryGeneration") or 0)
+		or (env.player.modDB:Sum("INC", nil, "GloryGeneration") or 0)
+	if gloryGenInc > 0 then
+		glory = glory * (1 + gloryGenInc / 100)
+	end
 	if glory <= 0 or required <= 0 then
 		return 0, nil, { s_format("No skill of the build Hits with %s damage to build Glory for %s", damageName, parent.activeEffect.grantedEffect.name) }
 	end

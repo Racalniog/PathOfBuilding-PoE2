@@ -18,6 +18,7 @@ How the optimizer works and what it cannot see is described in the [build optimi
 - [Damage builds with approximations](#damage-builds-with-approximations)
 - [Runs on the full engine](#runs-on-the-full-engine)
 - [Skills from items and the tree](#skills-from-items-and-the-tree)
+- [Skills from the never-tried screen](#skills-from-the-never-tried-screen)
 - [Caveats](#caveats)
 
 ## Settings
@@ -617,7 +618,7 @@ Level 95 (not 92), `--roll 0.6`, `--item-level 75`, `--assume sustained`, `--app
 three runs of every skill scored exactly the same.
 
 | # | Skill | Class / ascendancy | Rares only | With uniques |
-|---:|---|---|---:|---:|
+|---:|---|---:|---:|---:|
 | 1 | Skyfall | Witch / Infernalist | 61.74M | 81.23M |
 | 2 | Bone Cage | Witch / Blood Mage | 30.69M | 55.68M |
 | 3 | Snap | Sorceress / Chronomancer | 21.86M | 25.81M |
@@ -633,6 +634,221 @@ By with-uniques score the order is 1 Skyfall 81.2M, 2 Bone Cage 55.7M, 3 Coiling
 32.6M, 7 Flame Breath 32.2M, 8 Snap 25.8M, 9 Devour 22.8M, 10 Walking Calamity 22.5M. Snap is where uniques add least (+3.9M); Skyfall, which the screen
 gave 21.1M, jumps most with the full search, to 61.7M rares-only and 81.2M with uniques. Even the best of the ten stays well short of the gem builds
 above (Blood Mage Hexblast 164M with uniques). The 34-failed-skills cause is in the [calculation gaps plan](calculationGapsPlan.md).
+
+### Never-tried missing-combo batch (November 2026)
+
+A second pass over the never-tried combos - one bare class and one skill each, 96 variants, level 95, `--roll 0.6`, `--item-level 75`,
+`--assume sustained`, `--approx`, `--unique-variants`, `--per-second`. Three at a time, started November 25, 11:08 (pid 1920); the batch file
+(`untried_unrun_full.batch`, in the AIProgressFolder investigation folder) has the full list. **The user stopped the run on November 25
+at ~20:56, before it finished.** Final state: **93 of 96 variants complete (rares + uniques)**; 3 unrecoverable. The batch process is no
+longer running and no `batch-results.txt` exists.
+
+- 90 variants completed and logged (`Build with uniques` in the variant log, plus `.txt`/`.xml`/`.code.txt` artifacts on disk).
+- 3 more (Toxic Domain, Herald of Ice, Herald of Thunder) have complete artifacts - `(uniques).txt`/`.xml`/`.code.txt` from the 18:27-18:29
+  run and `(rares).txt`/`.xml` refreshed by a mid-run re-run at 20:49-20:56 - but their `.log` shows that re-run was interrupted at the
+  rares stage (round 2 jewels), so their `.log` no longer shows `Build with uniques`. The completed `.txt` artifacts remain valid and
+  are quoted below (Combined DPS 105,561 / 88,900 / 88,900).
+- 3 variants unrecoverable: Ice Tipped Arrows Ranger (`'Ice Tipped Arrows' is not an active skill gem, and no unique or passive node
+  grants it`), Flash Grenade Mercenary (optimizer watchdog kill: 474 MB Lua memory, 900 s since progress, at round 2 passive tree) and Oil
+  Grenade Mercenary (watchdog kill: 232 MB, 900 s since progress, at round 2 passive tree). These three are permanent, not "pending".
+
+Failures mid-run: six variants crashed at 16:10 with `OptimizeBuild.lua:203: attempt to call global 'newBuild' (a nil value)` - Magnetic Salvo
+Ranger, Stormblast Bolts Mercenary, Toxic Growth Ranger, Spearfield Huntress, Rhoa Mount Witch and Cackling Companies Witch. All six were
+re-run and completed (ranks 63/66/68/69/75/83 below).
+
+| Skill | Class / ascendancy | Rares only | With uniques |
+|---:|---|---:|---:|
+| Detonate Dead | Sorceress / Stormweaver | 21.34M | **30.54M** |
+| Thrashing Vines | Witch / Blood Mage | 15.38M | **29.98M** |
+| Entangle | Witch / Blood Mage | 13.11M | **28.81M** |
+| Unearth | Witch / Blood Mage | 12.93M | **27.75M** |
+| Leap Slam | Warrior / Titan | 10.17M | **25.84M** |
+| Bitter Dead | Sorceress / Stormweaver | 11.60M | **18.85M** |
+| Rend | Druid / Oracle | 6.84M | **16.55M** |
+| Rampage | Druid / Oracle | 6.50M | **16.45M** |
+| Skeletal Storm Mage | Witch / Blood Mage | 9.43M | **16.42M** |
+| Stampede | Warrior / Titan | 7.43M | **16.42M** |
+| Skeletal Brute | Witch / Infernalist | 9.58M | **16.29M** |
+| Perfect Strike | Warrior / Smith of Kitava | 7.28M | **16.13M** |
+| Blood Hunt | Huntress / Amazon | 6.46M | **14.47M** |
+| Frostflame Nova | Sorceress / Stormweaver | 10.81M | **14.24M** |
+| Orb of Storms | Sorceress / Stormweaver | 6.97M | **14.07M** |
+| Wind Serpent's Fury | Huntress / Amazon | 6.05M | **13.49M** |
+| Furious Slam | Druid / Shaman | 7.14M | **13.40M** |
+| Incinerate | Sorceress / Stormweaver | 5.85M | **12.26M** |
+| Skeletal Arsonist | Witch / Lich | 6.78M | **12.09M** |
+| Glacial Lance | Huntress / Amazon | 5.96M | **12.06M** |
+| Skeletal Reaver | Witch / Lich | 7.56M | **11.73M** |
+| Shattering Palm | Monk / Invoker | 7.56M | **11.31M** |
+| Escape Shot | Ranger / Deadeye | 5.37M | **11.30M** |
+| Cull The Weak | Huntress / Amazon | 4.70M | **11.26M** |
+| Staggering Palm | Monk / Invoker | 6.76M | **11.24M** |
+| Rolling Magma | Druid / Oracle | 6.47M | **10.84M** |
+| Armour Breaker | Warrior / Smith of Kitava | 3.80M | **10.27M** |
+| Poisonburst Arrow | Ranger / Deadeye | 5.34M | **9.96M** |
+| Siphoning Strike | Monk / Invoker | 6.44M | **9.88M** |
+| Cross Slash | Druid / Oracle | 4.84M | **9.62M** |
+| Thunderous Leap | Huntress / Amazon | 3.67M | **9.22M** |
+| Molten Blast | Warrior / Smith of Kitava | 5.39M | **9.15M** |
+| Flame Wall | Sorceress / Stormweaver | 5.59M | **9.14M** |
+| Vaulting Impact | Monk / Invoker | 4.28M | **9.07M** |
+| Wind Blast | Monk / Invoker | 4.95M | **8.92M** |
+| Shockburst Rounds | Mercenary / Gemling Legionnaire | 5.19M | **8.79M** |
+| Detonating Arrow | Ranger / Deadeye | 5.60M | **8.78M** |
+| Electrocuting Arrow | Ranger / Deadeye | 5.48M | **8.51M** |
+| Primal Strikes | Huntress / Amazon | 3.94M | **8.37M** |
+| Vine Arrow | Ranger / Deadeye | 4.31M | **8.19M** |
+| Whirling Slash | Huntress / Amazon | 4.01M | **8.19M** |
+| Lunar Assault | Druid / Oracle | 4.53M | **7.26M** |
+| Flameblast | Sorceress / Chronomancer | 4.02M | **7.07M** |
+| Solar Orb | Sorceress / Stormweaver | 3.72M | **7.03M** |
+| Wave of Frost | Monk / Invoker | 4.33M | **6.93M** |
+| Frost Bomb | Sorceress / Stormweaver | 4.33M | **6.69M** |
+| Freezing Salvo | Ranger / Deadeye | 4.22M | **6.63M** |
+| Snipe | Ranger / Deadeye | 3.07M | **6.58M** |
+| Gathering Storm | Monk / Invoker | 3.08M | **6.24M** |
+| Disengage | Huntress / Amazon | 2.80M | **5.93M** |
+| Fragments Of The Past | Ranger / Pathfinder | 2.70M | **5.83M** |
+| Rain of Blades | Warrior / Smith of Kitava | 2.71M | **5.70M** |
+| Shield Wall | Warrior / Smith of Kitava | 1.56M | **5.63M** |
+| Lightning Rod | Ranger / Deadeye | 3.42M | **5.47M** |
+| Rake | Huntress / Amazon | 2.22M | **5.10M** |
+| Frost Wall | Sorceress / Chronomancer | 2.52M | **4.98M** |
+| Gas Arrow | Ranger / Deadeye | 2.77M | **4.83M** |
+| Ice Shards | Mercenary / Gemling Legionnaire | 2.80M | **4.66M** |
+| Whirling Assault | Monk / Invoker | 2.04M | **4.35M** |
+| Glacial Cascade | Monk / Invoker | 2.74M | **4.06M** |
+| Wardbound Minions | Witch / Lich | 2.57M | **3.92M** |
+| Glacial Bolt | Mercenary / Gemling Legionnaire | 2.27M | **3.69M** |
+| Spearfield | Huntress / Amazon | 1.51M | **3.68M** |
+| Frost Darts | Sorceress / Stormweaver | 2.31M | **3.10M** |
+| Gas Grenade | Mercenary / Gemling Legionnaire | 1.88M | **2.85M** |
+| Toxic Growth | Ranger / Deadeye | 1.27M | **2.70M** |
+| Siege Cascade | Mercenary / Gemling Legionnaire | 1.51M | **2.57M** |
+| Stormblast Bolts | Mercenary / Gemling Legionnaire | 1.52M | **2.49M** |
+| Magnetic Salvo | Ranger / Deadeye | 1.56M | **2.41M** |
+| Resonating Shield | Warrior / Smith of Kitava | 666,741 | **2.36M** |
+| Detonate Living | Witch / Blood Mage | 1.09M | **2.33M** |
+| Charged Staff | Monk / Invoker | 1.38M | **1.98M** |
+| Rapid Assault | Huntress / Amazon | 744,438 | **1.97M** |
+| Profane Ritual | Witch / Blood Mage | 1.42M | **1.84M** |
+| Cackling Companions | Witch / Blood Mage | 1.14M | **1.67M** |
+| Voltaic Barrier | Warrior / Smith of Kitava | 795,287 | **1.59M** |
+| Ravenous Swarm | Witch / Blood Mage | 1.06M | **1.32M** |
+| Conductive Runes | Warrior / Smith of Kitava | 687,791 | **1.19M** |
+| Wolf Pack | Witch / Blood Mage | 671,503 | **1.01M** |
+| Incendiary Shot | Mercenary / Gemling Legionnaire | 660,749 | **989,869** |
+| Eye of Winter | Sorceress / Chronomancer | 259,552 | **910,663** |
+| Shockwave Totem | Warrior / Smith of Kitava | 420,844 | **903,216** |
+| Rhoa Mount | Witch / Blood Mage | 699,723 | **901,421** |
+| Raise Zombie | Witch / Blood Mage | 397,153 | **535,377** |
+| Detonate Minion | Warrior / Smith of Kitava | 125,937 | **265,971** |
+| Frozen Locus | Monk / Invoker | 106,527 | **177,083** |
+| Contagion | Witch / Blood Mage | 135,652 | **168,729** |
+| Arctic Howl | Druid / Oracle | 43,098 | **153,352** |
+| Herald of Blood | Warrior / Smith of Kitava | 58,177 | **146,039** |
+| Toxic Domain | Ranger / Deadeye | 36,225 | **105,561** |
+| Herald of Ice | Warrior / Smith of Kitava | 18,772 | **88,900** |
+| Herald of Thunder | Warrior / Smith of Kitava | 18,772 | **88,900** |
+| Seismic Cry | Witch / Blood Mage | 36,633 | **88,886** |
+
+These are the optimizer's own scores (the `Rare-only build` / `Build with uniques` lines in the variant logs, i.e. the `--per-second` ranking
+basis the batch uses). For Rampage, Bitter Dead, Frostflame Nova, Staggering Palm and Shattering Palm the skill reports average damage rather
+than DPS, and the score the batch ranks is that value at the skill's rate: the `.txt`'s displayed "Combined DPS" is the per-use average, not
+the per-second score. Skeletal Storm Mage, Skeletal Brute, Skeletal Arsonist, Skeletal Reaver and Unearth total their own Combined DPS plus
+their minions (the `.txt` shows the per-minion hit DPS); their totals include the minion count (28 minions for Storm Mage, 25 rares / 31
+uniques for Arsonist, 34 rares / 45 uniques for Reaver, 1 gem for Unearth). The three file-only variants (Toxic Domain, Herald of Ice, Herald
+of Thunder) report the `.txt`'s displayed Combined DPS from the original (18:27-18:29) run.
+
+- Top 10 with uniques: Detonate Dead 30.54M, Thrashing Vines 29.98M, Entangle 28.81M, Unearth 27.75M, Leap Slam 25.84M, Bitter Dead 18.85M, Rend 16.55M, Rampage 16.45M, Skeletal Storm Mage 16.42M, Stampede 16.42M.
+- The bottom of the list (ranks 85-93) drops to 266k-89k - Detonate Minion 265,971, Frozen Locus 177,083, Contagion 168,729, Arctic Howl 153,352, Herald of Blood 146,039, Toxic Domain 105,561, Herald of Ice/Thunder 88,900 each, Seismic Cry 88,886.
+- The 93 completed combos stay in the same low-tens-of-millions band as the rest of the non-meta skills (Skyfall 81.2M with uniques remains the best of the group) - the gem builds above (Blood Mage Hexblast 164M with uniques) stay the outlier. Against the poe.ninja reference profile this investigation looked at (level 100, hand-crafted gear): Detonate Dead 9.6M on the page vs 30.54M here, Entangle 162k on the page vs 28.81M here - different calculators, levels and gear, not like-for-like, and the numbers in either direction remain the honest ones to quote.
+
+**Live poe.ninja capture (Nov 25, 13:35) - a DIFFERENT profile, not the recorded reference.**
+Starting from the user-opened live page (dekkakza#4456, character ตอกตูด, FORBIDDEN RITES), saved to PDF
+from the real Firefox window (`Path of Exile2-poe.ninja.pdf`, 7 pages). Level 100 Shaman, Skyfall flagship
+(0.7/s, 100% / 2695% crit, 2.1m radius, 21.4s duration, AVG 1.2B; Lightning 38M / Cold 4.0M / Physical 1.1M /
+Fire 233k, Gem 40, 0.67/s, 21.42s), plus Comet 553M, Snap AVG 410M, Lightning Warp AVG 183M, Arc 130M,
+Fireball 111M, Spark 77M, Frost Bomb AVG 57M, Maul 2.9k, Cackling Companions 0.2k — ≈2.72B listed.
+Keystones Eldritch Battery, Mind Over Matter, Pain Attunement; Ascendancies Sacred Flow, Turning of the
+Seasons, Wisdom of the Maji; all main-skill gems ~level 40 with Minion Pact II; Life 2,365, mana 19,023,
+Spirit 256, max hit 22k/19k/19k/19k/29k, mana regen 789/s. This is not the recorded reference profile
+(NikaTheHighGod / TheBeaterZz#4427 / Dark Consequences, 2.1B): different builder, different character,
+different build, different league lineage. It shows the same ≥2.5B band with a Skyfall kit instead of
+Dark Consequences - the band is broad, not Dark-Consequences-specific. Full parse in
+`AIProgressFolder/PathOfBuilding-PoE2/poe_ninja_investigate/pickup-notes.md`.
+
+**Import code pasted from that page and loaded headless (Nov 25, 13:47).**
+The user pasted the page's poe.ninja import code directly. Decoded with urllib/base64/zlib (not the Lua
+stub, whose Deflate/Inflate are unimplemented) to a 69.6 KB `build.xml` - same account and character as
+the live capture above: Level 100, `className="Druid"` / `ascendClassName="Shaman"`, 121 / 102 / 786,
+Life 2,365, Spirit 256, resistances -15/-15/-15/+22%, keystones Eldritch Battery, Mind Over Matter,
+Pain Attunement, ascendancies Sacred Flow / Turning of the Seasons / Wisdom of the Maji, 22 skills,
+`targetVersion="0_1"`, `mainSocketGroup="14"`. Loaded into the repo headless (`loadBuildFromXML` + the
+repo's own `optimizer.Describe`): Combined DPS 153,158,304 for the main group, **hit DPS 722,907,193**
+(78.0% crit, 2695% crit multiplier, 4.72/s), Life 2,365, survivability 18,825 EHP, max hit
+20,386 / 17,727 / 17,727 / 17,727 / 26,135, recovery 266.4/s, spirit -54 of 256 unreserved,
+UNMET Dex requirement 102/157. The XML's own stored site stats (not the repo's recomputation):
+183,413,164 AverageHit / 865,710,135 TotalDPS / 82.94% crit / 4.72/s / 2.1m - about 19% higher than the
+repo's recomputation of the same group. The page's headline (Skyfall AVG 1.2B, ~2.72B across the listed
+main skills) is a different skill than the repo's main group: the repo treats group 14 - Cast on
+Elemental Ailment, Snap + Lightning Warp - as the main skill, while the page showcases Skyfall (group 15).
+The full report is in `AIProgressFolder/PathOfBuilding-PoE2/poe_ninja_investigate/report.txt`.
+All of the page's prints must be read as poe.ninja's own values (different engine version, different
+tree data, gem-level display convention); nothing about this is a like-for-like like-for-like check.
+
+## Ground surfaces - shocked and ignited close-out (November 2026)
+
+The proxy run that this pass was built on - `OptimizeBuild.py
+--selftest` and the `--gaps` census - now reads the Ground surfaces family correctly:
+
+- The **Drop Shocked Ground** boots unique (`UniqueShockedGroundWhileMoving1`) was a data + cache
+  bug pair, not a parser bug. Two parts of the fix: statOrder re-tag `{ 3981 }` (the wrong stat
+  `[3981]` - the crossbow wound-added-fire description) to `{ 4005 }`
+  (`unique_boots_secondary_ground_shock_while_moving`, `stat_descriptions.lua` [4005]) in
+  `src/Data/ModItemExclusive.lua`; and ModCache's stale literal `{nil, line}` (kept by the
+  cache dispatcher) replaced with the fresh parse shape (`ShockBase BASE 20` with the
+  `ActorCondition enemy OnShockedGround` tag). The anchored parser pattern was already in place in
+  `specialModList` (`"drop shocked ground while moving, lasting (%d+) seconds"`) and is now served
+  for real.
+- The **Drop Ignited Ground** boots unique (`UniqueBurningGroundWhileMovingMaximumLife1`) was a
+  statOrder mis-tag `{ 3980 }` (crossbow wound-added-fire) → `{ 4004 }` (the ignited text,
+  `unique_boots_secondary_ground_ignite_while_moving_base_fire_damage_%_of_life`,
+  `stat_descriptions.lua` [4004]); its fresh literal is unchanged in shape (`GroundIgniteBaseDamage`
+  MAX 1 with `PercentStat` Life). Note the internal name says "BurningGround" - the data line is
+  IGNITED Ground (the name/text mismatch is a known quirk, not a second mechanic; no standalone
+  "Drop Burning Ground" line exists in the data).
+- The **Creates Ignited Ground** charm unique (`UniqueCharmIgniteEnemiesInPresence1`) was a
+  statOrder mis-tag `{ 5616 }` (the chaos-damage-resisted-by-lowest-resistance text) → `{ 5640 }`
+  (`charm_ignite_ground_as_though_dealing_fire_damage_equal_to_x%_of_your_maximum_life_when_used`,
+  `stat_descriptions.lua` [5640]), plus an anchored `specialModList` pattern mirroring the boots
+  unique at `ModParser.lua` (same `GroundIgniteBaseDamage` MAX 1 + `PercentStat`-Life shape);
+  ModCache literal updated to the fresh parse (`PercentStat` Life 500%).
+- `-20% increased Spirit Reservation Efficiency` (the charm/spirit form) had the same dual closed
+  pair earlier: parser pattern for the negative form + the cached literal fixed from
+  `BASE -20` to `INC -20` (the fresh parse shape; verified).
+
+Verification: fresh headless probes through `modLib.parseMod` (both through the cache dispatcher
+and, for the two boots lines, via a fresh parse) confirm `ShockBase BASE 20` (tag
+`OnShockedGround`, list = 1, extra = nil) for the shocked line; `GroundIgniteBaseDamage MAX 1`
++ `PercentStat` Life 500% for the charm line; `GroundIgniteBaseDamage MAX 1` + `PercentStat` Life
+10% for the boots ignited line; all with nil extra. The census `--gaps` table drops the shocked-ground
+and charm lines (891 rows / 725 unique lines, down from 892 / 726); the shocked-ground unique is gone
+from `gaps.tsv`, the charm line is gone from the Ailments group (58 → 57). Neither the shocked nor
+the charm line occurs in the recorded reference import build, so a reference re-run would not
+display them; no reference re-run was made.
+
+Regenerate discipline note: the ModCache file was edited in place (fresh parse output, literal —
+byte-for-byte). An earlier `REGENERATE_MOD_CACHE=1` pass over the repo had silently dropped 10
+hand-written stale literals that no live data line produces (the 8 stale nil-extra combined lines
+- `-20% increased Spirit Reservation Efficiency 40% increased Reservation Efficiency of Minion Skills`,
+  five `50% of your Base Life Regeneration...` variants, the two `Increases Movement Speed...`
+  other-modifiers-except-sprinting variants, the `Your speed is Unaffected by Slows...` dodge-roll
+  variant - plus two standalone `Grants Skill: Elemental Expression` / `Grants Skill: Elemental Storm`
+  lines, which the tree nodes reference); the regeneration was reverted to HEAD and the 21 session
+  literal updates re-applied key-matched (the stale lines kept verbatim). The current ModCache is
+  HEAD + the 21 fresh literals, verified by a full probe sweep (shocked/ignited/sprinting/evasion/
+  negative-spirit/Grants-Skill standalone lines all parse to the intended shapes).
 
 ## Caveats
 

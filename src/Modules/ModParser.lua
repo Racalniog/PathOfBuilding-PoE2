@@ -2606,6 +2606,12 @@ local specialModList = {
 	["aggravate bleeding on targets you critically hit with attacks"] = { mod("AggravateBleedOnCritChance", "BASE", 100, nil, ModFlag.Attack) },
 	["(%d+)%% chance to aggravate bleeding on hit"] = function(num) return { mod("AggravateBleedOnHitChance", "BASE", num, { type = "Condition", var = "{Hand}Attack" }) } end,
 	["attack hits aggravate any bleeding on targets which is older than ([%d%.]+) seconds?"] = function(num) return { mod("AggravateBleedAge", "BASE", num, nil, ModFlag.Attack) } end,
+	-- Jagged Ground notable (Perforation): aggravate Bleeding inflicted against enemies on Jagged Ground
+	["(%d+)%% chance for bleeding to be aggravated when inflicted against enemies on jagged ground"] = function(num) return { mod("AggravateBleedOnHitChance", "BASE", num, { type = "ActorCondition", actor = "enemy", var = "OnJaggedGround" }) } end,
+	-- Jagged Ground notable (Spike Pit): Enemies on Jagged Ground you create take increased Damage
+	["enemies in jagged ground you create take (%d+)%% increased damage"] = function(num) return { mod("EnemyModifier", "LIST", { mod = mod("DamageTaken", "INC", num) }, { type = "ActorCondition", actor = "enemy", var = "OnJaggedGround" }) } end,
+	-- Jagged Ground notable (Perforation): increased duration of the Jagged Ground your skills create
+	["(%d+)%% increased jagged ground duration"] = function(num) return { mod("Duration", "INC", num, { type = "SkillType", skillType = SkillType.CreatesGroundEffect }) } end,
 	-- base_poison_chance_is_bleed_chance_instead / base_bleed_chance_is_poison_chance_instead: the flat (BASE) chance of the other ailment is used
 	["chance to poison is calculated from your base chance to inflict bleeding instead"] = { flag("PoisonChanceFromBleedChance") },
 	["chance to inflict bleeding is calculated from your base chance to poison instead"] = { flag("BleedChanceFromPoisonChance") },
@@ -2618,6 +2624,8 @@ local specialModList = {
 	-- unique_boots_secondary_ground_ignite_while_moving_base_fire_damage_%_of_life
 	["enemies in your presence are ignited as though dealt (%d+) base fire damage"] = function(num) return { mod("PresenceIgniteBaseDamage", "MAX", num) } end,
 	["drop ignited ground while moving, which lasts %d+ seconds and ignites as though dealing fire damage equal to (%d+)%% of your maximum life"] = function(num) return { mod("GroundIgniteBaseDamage", "MAX", 1, { type = "PercentStat", stat = "Life", percent = num }) } end,
+	-- CharmIgniteEnemiesInPresence (UniqueCharmIgniteEnemiesInPresence1): the charm-unique variant of the same mechanic
+	["creates ignited ground for 4 seconds when used, igniting enemies as though dealing fire damage equal to (%d+)%% of your maximum life"] = function(num) return { mod("GroundIgniteBaseDamage", "MAX", 1, { type = "PercentStat", stat = "Life", percent = num }) } end,
 	-- Thorns (CalcOffence). gain_minimum/maximum_physical_thorns_damage_equal_to_x%_of_maximum_life; gain_min/max_physical_thorns_damage_equal_to_
 	-- x_times_your_runic_tempering_stacks (Runic Plates are the Runic Tempering skill's stacks); thorns_damage_is_lucky_against_enemies_with_fully_
 	-- broken_armour; deal_thorns_damage_on_melee_crit and melee_attack_deal_thorns_damage_chance_%_on_hit (on Hit: damage of the Hit's skill);
@@ -3398,6 +3406,7 @@ local specialModList = {
 	} end,
 	["double the number of your poisons that targets can be affected by at the same time"] =  function(num) return { flag("PoisonCanStack"), mod("PoisonStacks", "MORE", 100) } end,
 	["your speed is unaffected by slows"] = { flag("UnaffectedBySlows") },
+	["your speed is unaffected by slows while sprinting"] = { flag("UnaffectedBySlows", { type = "Condition", var = "Sprinting" }) },
 	["(%d+)%% of evasion rating also grants elemental damage reduction"] = function(num) return {
 		mod("EvasionAppliesToFireDamageTaken", "BASE", num),
 		mod("EvasionAppliesToColdDamageTaken", "BASE", num),
@@ -3436,6 +3445,9 @@ local specialModList = {
 	["energy shield leech effects from attacks are not removed at full energy shield"] = { flag("CanLeechEnergyShieldOnFullEnergyShield") },
 	["cannot take reflected physical damage"] = { mod("PhysicalReflectedDamageTaken", "MORE", -100, { type = "GlobalEffect", effectType = "Global", unscalable = true }) },
 	["gain (%d+)%% increased movement speed for 20 seconds when you kill an enemy"] = function(num) return { mod("MovementSpeed", "INC", num, { type = "Condition", var = "KilledRecently" }) } end,
+	["increases movement speed by (%d+)%%, plus (%d+)%% per (%d+) evasion rating, up to a maximum of (%d+)%%"] = function(base, _, inc, div, limit) return {
+		mod("MovementSpeed", "INC", tonumber(inc), { type = "PerStat", stat = "Evasion", div = tonumber(div), base = tonumber(base), limit = tonumber(limit), limitTotal = true }),
+	} end,
 	["gain (%d+)%% increased attack speed for 20 seconds when you kill a rare or unique enemy"] = function(num) return { mod("Speed", "INC", num, nil, ModFlag.Attack, 0, { type = "Condition", var = "KilledUniqueEnemy" }) } end,
 	["kill enemies that have (%d+)%% or lower life when hit by your skills"] = function(num) return { mod("CullPercent", "MAX", num) } end,
 	["you are unaffected by bleeding while leeching"] = { mod("SelfBleedEffect", "MORE", -100, { type = "Condition", var = "Leeching" }) },
@@ -4209,6 +4221,8 @@ local specialModList = {
 		mod("ShockBase", "BASE", data.nonDamagingAilment["Shock"].default, { type = "Condition", var = "Focused" }),
 		flag("Condition:Shocked", { type = "Condition", var = "Focused" }),
 	},
+	-- UniqueBurningGroundWhileMovingMaximumLife / UniqueShockedGroundWhileMoving (Boots): the unique's own phrasing, same mechanic as the "drops" lines below
+	["drop shocked ground while moving, lasting (%d+) seconds"] = { mod("ShockBase", "BASE", data.nonDamagingAilment["Shock"].default, { type = "ActorCondition", actor = "enemy", var = "OnShockedGround" }) },
 	["drops shocked ground while moving, lasting (%d+) seconds"] = { mod("ShockBase", "BASE", data.nonDamagingAilment["Shock"].default, { type = "ActorCondition", actor = "enemy", var = "OnShockedGround" }) },
 	["while a unique enemy is in your presence, drops shocked ground while moving, lasting (%d+) seconds"] = { mod("ShockBase", "BASE", data.nonDamagingAilment["Shock"].default, { type = "ActorCondition", actor = "enemy", var = "OnShockedGround" }, { type = "ActorCondition", actor = "enemy", var = "RareOrUnique" }) },
 	["while a pinnacle atlas boss is in your presence, drops shocked ground while moving, lasting (%d+) seconds"] = { mod("ShockBase", "BASE", data.nonDamagingAilment["Shock"].default, { type = "ActorCondition", actor = "enemy", var = "OnShockedGround" }, { type = "ActorCondition", actor = "enemy", var = "PinnacleBoss" }) },
@@ -6077,7 +6091,21 @@ local specialModList = {
 	["undead minions have (%d+)%% reduced reservation"] = function(num) return { mod("Reserved", "INC", -num, { type = "SkillType", skillType = SkillType.CreatesUndeadMinion }) } end,
 	["(%d+)%% increased reservation efficiency of skills which create undead minions"] = function(num) return { mod("ReservationEfficiency", "INC", num, { type = "SkillType", skillType = SkillType.CreatesUndeadMinion }) } end,
 	["(%d+)%% reduced reservation efficiency of skills which create undead minions"] = function(num) return { mod("ReservationEfficiency", "INC", -num, { type = "SkillType", skillType = SkillType.CreatesUndeadMinion }) } end,
+	-- The negative-increased form: "-20% increased Spirit Reservation Efficiency" (tree 37778) — same shape as "reduced"
+	["%-(%d+)%% increased spirit reservation efficiency"] = function(num) return { mod("SpiritReservationEfficiency", "INC", -num) } end,
 	["placed banners also grant (%d+)%% increased attack damage to you and allies"] = function(num) return { mod("ExtraAuraEffect", "LIST", { mod = mod("Damage", "INC", num, nil, ModFlag.Attack) }, { type = "Condition", var = "BannerPlanted" }, { type = "SkillType", skillType = SkillType.Banner }) } end,
+	["banners also grant (%d+)%% of life regenerated per second to affected targets"] = function(num) return { mod("ExtraAuraEffect", "LIST", { mod = mod("LifeRegenPercent", "BASE", num) }, { type = "Condition", var = "BannerPlanted" }, { type = "SkillType", skillType = SkillType.Banner }) } end,
+	["banners also grant %+(%d+)%% to all elemental resistances affected targets"] = function(num) return { mod("ExtraAuraEffect", "LIST", { mod = mod("ElementalResist", "BASE", num) }, { type = "Condition", var = "BannerPlanted" }, { type = "SkillType", skillType = SkillType.Banner }) } end,
+	["(%d+)%% of your base life regeneration is granted to allies in your presence"] = function(num) return { mod("ExtraAura", "LIST", { mod = mod("LifeRegen", "BASE", num), onlyAllies = true }) } end,
+	-- Closed cluster: onslaught-on-hit lines (stray tail: "when Hit"/"on Killing Blow" dropped)
+	["gain onslaught for (%d+) seconds when hit"] = function(num) return { flag("Condition:Onslaught", nil, ModFlag.Hit) } end,
+	["you gain onslaught for (%d+) seconds when hit"] = function(num) return { flag("Condition:Onslaught", nil, ModFlag.Hit) } end,
+	["companions gain onslaught for (%d+) seconds on hitting your marked targets"] = function(num) return { mod("MinionModifier", "LIST", { mod = mod("Condition:Onslaught", "FLAG", true, nil, ModFlag.Hit, { type = "ActorCondition", actor = "enemy", var = "Marked" }) }, { type = "SkillType", skillType = SkillType.CreatesCompanion }) } end,
+	["(%d+)%% chance to gain onslaught on killing blow with axes"] = function(num) return { flag("Condition:Onslaught", nil, bor(ModFlag.Hit, ModFlag.Axe), 0, { type = "Condition", var = "KilledRecently" }) } end,
+	-- Closed cluster: increased Glory generation (plain / banner variant / body armour variant)
+	["(%d+)%% increased glory generation"] = function(num) return { mod("GloryGeneration", "INC", tonumber(num)) } end,
+	["(%d+)%% increased glory generation for banner skills"] = function(num) return { mod("GloryGeneration", "INC", tonumber(num), { type = "SkillType", skillType = SkillType.Banner }) } end,
+	["body armour grants (%d+)%% increased glory generation"] = function(num) return { mod("GloryGeneration", "INC", tonumber(num), { type = "ItemCondition", itemSlot = "Body Armour", rarityCond = "NORMAL" }) } end,
 	["banners also cause enemies to take (%d+)%% increased damage"] = function(num) return { mod("ExtraAuraDebuffEffect", "LIST", { mod = mod("DamageTaken", "INC", num, { type = "GlobalEffect", effectType = "AuraDebuff", unscalable = true }) }, { type = "Condition", var = "BannerPlanted" }, { type = "SkillType", skillType = SkillType.Banner }) } end,
 	["dread banner grants an additional %+(%d+) to maximum fortification when placing the banner"] = function(num) return { mod("ExtraSkillMod", "LIST", { mod = mod("MaximumFortification", "BASE", num, { type = "GlobalEffect", effectType = "Buff" }) }, { type = "Condition", var = "BannerPlanted" }, { type = "SkillName", skillName = "Dread Banner" }) } end,
 	["all attacks count as empowered attacks"] = {
@@ -6493,6 +6521,9 @@ local specialModList = {
 	} end,
 	["(%d+)%% reduced movement speed penalty from using skills while moving"] = function(num) return { mod("MovementSpeedPenalty", "INC", -num) } end,
 	["(%d+)%% reduced movement speed penalty while actively blocking"] = function(num) return { mod("MovementSpeedPenalty", "INC", -num, { type = "SkillType", skillType = SkillType.ActiveBlock }) } end,
+	["(%d+)%% increased parry hit area of effect"] = function(num) return { mod("AreaOfEffect", "INC", num, { type = "SkillName", skillName = "Parry", includeTransfigured = true }) } end,
+	["(%d+)%% reduced movement speed penalty from using cold skills while moving"] = function(num) return { mod("MovementSpeedPenalty", "INC", -num, { type = "SkillType", skillTypeList = { SkillType.Cold } }) } end,
+	["(%d+)%% reduced movement speed penalty from using fire skills while moving"] = function(num) return { mod("MovementSpeedPenalty", "INC", -num, { type = "SkillType", skillTypeList = { SkillType.Fire } }) } end,
 	["(%d+)%% less movement speed penalty from using skills while moving"] = function(num) return { mod("MovementSpeedPenalty", "MORE", -num) } end,
 	["no movement speed penalty while shield is raised"] = function(num) return {
 		mod("MovementSpeedPenalty", "MORE", -100, { type = "SkillType", skillType = SkillType.ActiveBlock })

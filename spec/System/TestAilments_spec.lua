@@ -7,13 +7,27 @@ describe("TestAilments", function()
 		-- newBuild() takes care of resetting everything in setup()
 	end)
 
-	--TODO: Shock not supported currently
-	--it("maximum shock value", function()
-	--end)
+	it("shocked-ground unique applies its magnitude when the enemy is on Shocked Ground", function()
+		-- the unique parses to ShockBase 20; only the OnShockedGround config gates it
+		local customMods = "Drop Shocked Ground while moving, lasting 8 seconds"
 
-	--TODO: Shock not supported currently
-	--it("bleed is buffed by bleed chance", function()
-	--end)
+		build.configTab.input.customMods = customMods
+		build.configTab.input.conditionEnemyOnShockedGround = true
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+
+		assert.are.equals(20, build.calcsTab.mainOutput.CurrentShock)
+
+		newBuild()
+		build.configTab.input.customMods = customMods
+		build.configTab.input.conditionEnemyOnShockedGround = false
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+
+		assert.are.equals(0, build.calcsTab.mainOutput.CurrentShock)
+	end)
+
+	--TODO: Bleed is buffed by bleed chance
 
 	it("does not double count chaos damage taken for chaos poison", function()
 		build.skillsTab:PasteSocketGroup("Chaos Bolt 1/0  1\nPoison I 1/0  1\n")
