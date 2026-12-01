@@ -2248,6 +2248,13 @@ local function growTree(ctx, ascendancy)
 			end
 		end
 		steps = steps + 1
+		log(ctx, "  tree step %d: remaining=%d score=%.1f", steps, remaining, base)
+		local remainingAfter = remainingPoints(ctx, ascendancy)
+		if remainingAfter >= remaining then
+			-- No progress: the best candidate was a multiple-choice option (or otherwise
+			-- non-budget node) that did not reduce the remaining points. Stop.
+			break
+		end
 	end
 	return steps
 end
