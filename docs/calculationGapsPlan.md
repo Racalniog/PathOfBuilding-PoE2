@@ -1192,10 +1192,13 @@ this setup" except the three grenades, which hit the watchdog. Sorted by cause:
   the socketed ranged Attacks), Trail of Caltrops (caltrops on dodge), Briarpatch (stores Physical Attack damage, a Spell turns it into Thorny Ground).
   Approximation, same pattern as the dodge-roll input: Mirage Archer = the group's Attack Full DPS x Mirage uptime from *Dodge rolls per second*; Caltrops =
   hits per dodge x the dodge input; Briarpatch = stored share of Physical Attack damage x Spell casts per second.
-- **Grenades (bug, 3 skills):** Cluster, Explosive and Voltaic Grenade score 731, 2,810 and 1,300 with a Crossbow in the weapon step and then run into the
-  optimiser's watchdog (Lua memory 309 to 441 MB, 900 s without progress) after the first ascendancy test, always at the same place (CalcOffence.lua:695 via
-  CalcPerform.lua:4096, Cluster Grenade: 52,615 after the ascendancy step, then stuck). A calculation that stops terminating or grows without bound for a
-  Grenade-type Attack with a Cooldown and a fuse: to be root-caused (not yet analysed beyond the stack).
+- **Grenades (fixed, 3 skills):** Cluster, Explosive and Voltaic Grenade scored 731, 2,810 and 1,300 with a Crossbow in the weapon step and then
+  ran into the optimiser's watchdog (Lua memory 309 to 441 MB, 900 s without progress) after the first ascendancy test. The cause was not the
+  calculation: the ascendancy phase of the passive tree loop could not terminate (the best candidate was a multiple-choice option node, e.g. Motoric
+  Implants or Bolstering Implants under the Gemling Legionnaire ascendancy, which is not counted by CountAllocNodes, so the loop kept alternating
+  between the two mutually exclusive options forever). Fixed in ac2529cf5 (stop when remaining points do not decrease, log each step): Cluster Grenade
+  1.38M, Explosive Grenade 5.11M, Voltaic Grenade 2.33M. The Flash and Oil Grenade runs then completed the rares-only build and hit the watchdog in
+  the one-time coverage report (no progress logged for 30+ s); the report now logs progress and the runs complete.
 - **Ballistas (2, cause open):** Artillery and Siege Ballista require a Crossbow in the data, yet the weapon step offers a Bow, Staff or Flail and no Crossbow
   (the grenades, also Crossbow skills, got one), and every candidate scores 0. Suspect: the weapon candidate choice for a totem skill (`SummonsAttackTotem`)
   or the skill's `skillTotemId`; to be checked in `BuildOptimizer.lua`'s weapon step.

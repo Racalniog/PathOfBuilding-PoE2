@@ -348,10 +348,12 @@ local function save(variant)
 	local xmlText = build:SaveDB(name)
 	local summary = optimizer.Describe(build, options)
 	-- The extra reports must never cost the user the build that was just found
-	for _, report in ipairs({ optimizer.ConfigReport, optimizer.BlindSpotReport, optimizer.CoverageReport }) do
-		local ok, text = pcall(report, build, options)
-		summary = summary .. "\n\n" .. (ok and text or ("(report failed: " .. tostring(text) .. ")"))
-	end
+	local ok, text = pcall(optimizer.ConfigReport, build, options)
+	summary = summary .. "\n\n" .. (ok and text or ("(report failed: " .. tostring(text) .. ")"))
+	ok, text = pcall(optimizer.BlindSpotReport, build, options)
+	summary = summary .. "\n\n" .. (ok and text or ("(report failed: " .. tostring(text) .. ")"))
+	ok, text = pcall(optimizer.CoverageReport, build, say)
+	summary = summary .. "\n\n" .. (ok and text or ("(report failed: " .. tostring(text) .. ")"))
 	local written = { }
 	for extension, text in pairs({ xml = xmlText, txt = summary }) do
 		local fileName = outDir .. name .. "." .. extension

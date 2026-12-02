@@ -651,6 +651,8 @@ longer running and no `batch-results.txt` exists.
 - 3 variants unrecoverable: Ice Tipped Arrows Ranger (`'Ice Tipped Arrows' is not an active skill gem, and no unique or passive node
   grants it`), Flash Grenade Mercenary (optimizer watchdog kill: 474 MB Lua memory, 900 s since progress, at round 2 passive tree) and Oil
   Grenade Mercenary (watchdog kill: 232 MB, 900 s since progress, at round 2 passive tree). These three are permanent, not "pending".
+  (Update, December 2026: the tree-loop fix in ac2529cf5 resolved the grenade watchdog kills - Cluster Grenade 1.38M, Explosive Grenade 5.11M,
+  Voltaic Grenade 2.33M - and the coverage report now logs progress, so the Flash and Oil Grenade Mercenary runs complete the full pipeline.)
 
 Failures mid-run: six variants crashed at 16:10 with `OptimizeBuild.lua:203: attempt to call global 'newBuild' (a nil value)` - Magnetic Salvo
 Ranger, Stormblast Bolts Mercenary, Toxic Growth Ranger, Spearfield Huntress, Rhoa Mount Witch and Cackling Companies Witch. All six were

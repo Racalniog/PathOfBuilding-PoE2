@@ -3190,10 +3190,13 @@ end
 -- Text report of the modifiers in the program's data that the calculation engine can't read, i.e.
 -- that are worth nothing to the optimizer no matter how strong they are in the game. With a build,
 -- the unsupported parts of that build are listed first
-function optimizer.CoverageReport(build)
+function optimizer.CoverageReport(build, log)
 	local lines = { }
 	local function add(fmt, ...)
 		t_insert(lines, s_format(fmt, ...))
+	end
+	local function progress(text)
+		if log then log("  coverage: " .. text) end
 	end
 	if build and build.spec then
 		add("== Parts of this build the engine does not calculate ==")
@@ -3283,8 +3286,10 @@ function optimizer.CoverageReport(build)
 	end
 	for _, entry in ipairs({ { "Item", "Item affixes" }, { "Jewel", "Jewel affixes" }, { "Flask", "Flask affixes" }, { "Charm", "Charm affixes" }, { "Desecrated", "Desecrated affixes" }, { "Corruption", "Corruption modifiers" } }) do
 		local total, bad = 0, 0
+		progress("scanning " .. entry[2])
 		for _, mod in pairs(data.itemMods[entry[1]] or { }) do
 			total = total + 1
+			if total % 500 == 1 then progress(entry[2] .. ": " .. total .. " scanned") end
 			for _, line in ipairs(mod) do
 				local list, extra = modLib.parseMod(itemLib.applyRange(line, 1))
 				if not list or extra then
@@ -3299,6 +3304,7 @@ function optimizer.CoverageReport(build)
 	end
 	do
 		local total, bad = 0, 0
+		progress("scanning rune / soul core effects")
 		for _, rune in pairs(data.itemMods.Runes or { }) do
 			for _, mod in pairs(rune) do
 				total = total + 1
@@ -3315,6 +3321,7 @@ function optimizer.CoverageReport(build)
 	end
 	do
 		local skills, skillsBad, supports, supportsBad = 0, 0, 0, 0
+		progress("scanning gems")
 		for _, gemData in pairs(data.gems) do
 			local grantedEffect = gemData.grantedEffect
 			if not grantedEffect.fromItem and not grantedEffect.fromTree then
