@@ -3836,7 +3836,8 @@ end
 -- A skill that deals no damage itself but triggers the skills granted with it (The Stars Answer: Starfall, Apocalypse: three disasters,
 -- Archon of Chayula: Chayula's Will, with Use approximations on the engine gives them a rate) has its damage in the group's other active
 -- skills. When the selected skill deals nothing, select the group's best one; if none deals damage yet (an Attack without a weapon),
--- the first triggered one, so that the weapon step has something to compare. A skill that deals damage stays selected
+-- fall back to the group's first Triggered skill, then its first Attack-type skill with weapon requirements (so the weapon step
+-- has something to compare). A skill that deals damage stays selected
 local function chooseGroupSkill(ctx)
 	local group = ctx.group
 	local list = group.displaySkillList
@@ -3845,18 +3846,24 @@ local function chooseGroupSkill(ctx)
 		return
 	end
 	local first = group.mainActiveSkill or 1
-	local best, bestScore, triggered = first, 0, nil
+	local best, bestScore, triggered, sword = first, 0, nil, nil
 	for index, skill in ipairs(list) do
 		if index ~= first then
+			local grantedEffect = skill.activeEffect.grantedEffect
 			group.mainActiveSkill, group.mainActiveSkillCalcs = index, index
 			local score = eval(ctx)
 			if score > bestScore then
 				best, bestScore = index, score
 			end
-			triggered = triggered or skill.activeEffect.grantedEffect.skillTypes[SkillType.Triggered] and index or nil
+			triggered = triggered or grantedEffect.skillTypes[SkillType.Triggered] and index or nil
+			-- The weapon step exists to enable an Attack; a deploy skill's internal projectile is that
+			-- Attack, so it is the skill to compare the weapons with even before one is equipped
+			if not sword and grantedEffect.skillTypes[SkillType.Attack] and next(grantedEffect.weaponTypes or { }) then
+				sword = index
+			end
 		end
 	end
-	best = bestScore > 0 and best or triggered or first
+	best = bestScore > 0 and best or triggered or sword or first
 	group.mainActiveSkill, group.mainActiveSkillCalcs = best, best
 	if best ~= first then
 		log(ctx, "  %s: %.1f (the selected skill dealt nothing)", list[best].activeEffect.grantedEffect.name, bestScore)

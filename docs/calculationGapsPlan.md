@@ -1199,9 +1199,13 @@ this setup" except the three grenades, which hit the watchdog. Sorted by cause:
   between the two mutually exclusive options forever). Fixed in ac2529cf5 (stop when remaining points do not decrease, log each step): Cluster Grenade
   1.38M, Explosive Grenade 5.11M, Voltaic Grenade 2.33M. The Flash and Oil Grenade runs then completed the rares-only build and hit the watchdog in
   the one-time coverage report (no progress logged for 30+ s); the report now logs progress and the runs complete.
-- **Ballistas (2, cause open):** Artillery and Siege Ballista require a Crossbow in the data, yet the weapon step offers a Bow, Staff or Flail and no Crossbow
-  (the grenades, also Crossbow skills, got one), and every candidate scores 0. Suspect: the weapon candidate choice for a totem skill (`SummonsAttackTotem`)
-  or the skill's `skillTotemId`; to be checked in `BuildOptimizer.lua`'s weapon step.
+- **Ballistas (2, fixed; totem-damage model open):** Artillery and Siege Ballista require a Crossbow in the data, yet the weapon step offered a Bow, Staff
+  or Flail and no Crossbow (the grenades, also Crossbow skills, got one), and every candidate scored 0. The cause was in `chooseGroupSkill`: the deploy
+  skill's group contains an Attack-type internal projectile (Ballista Bolt) with no weapon types of its own to score, so when nothing scored the weapon step
+  compared Bows. Fixed by making `chooseGroupSkill` fall back to the group's first Attack-type skill with weapon requirements (the internal projectile),
+  so the weapon step compares Crossbows and the skill scores 0 only as long as no weapon is equipped. Known approximation: the engine calculates the bolt as the
+  player's skill against the player's stats, so the Totem's actual behaviour (deploying, firing repeatedly over time, relocking the Totem's base stats) is
+  not modelled; the number is the bolt's damage, scaled by the engine's own defaults.
 - **Elemental Sundering (1, calculation gap):** the pulse deals no damage, each Consumed Freeze, Shock or Ignite makes an explosion of that element. Needs a
   Consume model: explosions per use = ailments on nearby enemies x the share of enemies that carry one (an approximation input).
 
