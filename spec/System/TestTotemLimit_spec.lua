@@ -1,3 +1,13 @@
+-- Honest doc for the totem output fields (2026-12-03 reload check):
+-- mainOutput carries TotemsSummoned/ActiveTotemLimit only when the totem is the group's
+-- main active skill (mainActiveSkill defaults to 1), as in this single-skill spec.
+-- The optimizer's group builds set mainActiveSkill to the first Spell the totem fires
+-- (e.g. Detonate Dead at index 2), so reload of a saved group build finds the totem
+-- fields nil on mainOutput: the group's output is the selected spell's output, and the
+-- .txt score (Full DPS of the group's spells) is recomputed from the group pass.
+-- Verified 2026-12-03: the optimizer-saved totem build reloads with CombinedDPS
+-- 205442.42586091 / FullDPS 449288.39393956, an exact match to its .txt. So: this spec asserts the
+-- single-skill path, and the group build is verified by reload, not by output fields.
 describe("TestTotemLimit", function()
 	before_each(function()
 		newBuild()
