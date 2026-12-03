@@ -2803,6 +2803,7 @@ skills["FreezingSalvoPlayer"] = {
 				"can_perform_skill_while_moving",
 				"is_area_damage",
 				"base_modifiers_to_number_of_projectiles_instead_apply_to_repeats",
+				"base_skill_is_sealed_skill",
 			},
 			notMinionStat = {
 				"base_skill_seal_gain_interval_ms",
