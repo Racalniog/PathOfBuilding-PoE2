@@ -1,0 +1,21 @@
+describe("TestEnergyGenerated", function()
+	before_each(function()
+		newBuild()
+	end)
+
+	it("active_skill_energy_generated_+%_final applies through the skill stat map", function()
+		build.skillsTab:PasteSocketGroup("Flame Wall 20/0  1")
+		build.buildFlag = true
+		runCallback("OnFrame")
+
+		local found
+		for _, activeSkill in ipairs(build.calcsTab.calcsEnv.player.activeSkillList) do
+			if activeSkill.activeEffect.grantedEffect.id == "FlameWallPlayer" then
+				found = activeSkill
+			end
+		end
+		assert.is_not_nil(found)
+		-- Flame Wall: active_skill_energy_generated_+%_final = -50 (from constantStats)
+		assert.are.same(-50, found.skillModList:Sum("INC", nil, "EnergyGenerated"))
+	end)
+end)

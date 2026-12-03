@@ -207,6 +207,9 @@ return function(mod, flag, skill)
 ["generic_ongoing_trigger_maximum_energy"] = {
 	skill("maximumEnergy", nil),
 },
+["active_skill_energy_generated_+%_final"] = {
+	mod("EnergyGenerated", "INC", nil),
+},
 ["energy_generated_+%"] = {
 	mod("EnergyGenerated", "INC", nil),
 },
