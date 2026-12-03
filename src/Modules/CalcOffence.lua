@@ -1135,7 +1135,23 @@ function calcs.offence(env, actor, activeSkill)
 		end
 		return not skillModList:Flag(nil, "CannotRepeat") and ((activeSkillTypes[SkillType.Attack] or activeSkillTypes[SkillType.Spell]))
 	end
-	output.Repeats = 1 + (repeatSkillTypesCheck(activeSkill.skillTypes) and skillModList:Sum("BASE", skillCfg, "RepeatCount") or 0)
+	local canRepeat = repeatSkillTypesCheck(activeSkill.skillTypes)
+	output.Repeats = 1 + (canRepeat and skillModList:Sum("BASE", skillCfg, "RepeatCount") or 0)
+	if canRepeat and skillModList:Flag(nil, "HasSeals") and not skillModList:Flag(nil, "NoRepeatBonuses") and not skillModList:Flag(nil, "DamageSeal") then
+		-- Self-sealing skill (Freezing Salvo family): each broken Seal repeats the skill. The DamageSeal family
+		-- (Unleash/Zarokh's Revolt) already models repeats via the burst path, so it is excluded here.
+		local sealRepeats = skillModList:Sum("BASE", skillCfg, "SealCount") * skillModList:Sum("BASE", skillCfg, "RapidFireRepeatsPerBrokenSeal")
+		if sealRepeats > 0 then
+			output.Repeats = output.Repeats + sealRepeats
+		end
+	end
+	if skillModList:Flag(skillCfg, "AdditionalProjectilesAddRepeatsInstead") then
+		-- Modifiers to number of projectiles instead apply to repeats (Freezing Salvo).
+		local additionalProjectiles = (skillModList:Sum("BASE", skillCfg, "ProjectileCount") + 2 * skillModList:Sum("BASE", skillCfg, "TwoAdditionalProjectilesChance") / 100 + skillModList:Sum("BASE", skillCfg, "SurpassingProjectileChance") / 100 - 1) * skillModList:More(skillCfg, "ProjectileCount")
+		if additionalProjectiles > 0 then
+			output.Repeats = output.Repeats + additionalProjectiles
+		end
+	end
 	if output.Repeats > 1 then
 		output.RepeatCount = output.Repeats
 		-- handle all the multipliers from Repeats
@@ -1467,6 +1483,11 @@ function calcs.offence(env, actor, activeSkill)
 		else
 			local projBase = skillModList:Sum("BASE", skillCfg, "ProjectileCount") + 2 * skillModList:Sum("BASE", skillCfg, "TwoAdditionalProjectilesChance") / 100 + skillModList:Sum("BASE", skillCfg, "SurpassingProjectileChance") / 100
 			local projMore = skillModList:More(skillCfg, "ProjectileCount")
+			-- Seal-based additional projectiles (Salvo family): seals broken on use fire extra projectiles.
+			local sealAdditionalProjectiles = skillModList:Sum("BASE", skillCfg, "AdditionalProjectilesPerBrokenSeal")
+			if sealAdditionalProjectiles > 0 and (output.SealMax or 0) > 0 then
+				projBase = projBase + output.SealMax * sealAdditionalProjectiles
+			end
 			output.ProjectileCount = projBase * projMore
 		end
 		if skillModList:Flag(skillCfg, "AdditionalProjectilesAddBouncesInstead") then

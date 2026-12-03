@@ -1,0 +1,64 @@
+describe("TestSeals", function()
+	before_each(function()
+		newBuild()
+	end)
+
+	it("Freezing Salvo repeats the skill per broken Seal", function()
+		build.itemsTab:CreateDisplayItemFromRaw([[
+New Item
+Crude Bow
+Quality: 0
+Adds 1 to 1 Physical Damage to Attacks
+]])
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab:PasteSocketGroup("Freezing Salvo 20/0  1")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+
+		local output = build.calcsTab.mainOutput
+		-- Freezing Salvo: 10 max seals x 1 repeat per broken seal = 10 extra repeats
+		assert.are.equals(11, output.Repeats)
+		assert.are.equals(11, output.RepeatCount)
+		assert.are.equals(1, output.ProjectileCount)
+		assert.are.equals(10, output.SealMax)
+	end)
+
+	it("Freezing Salvo applies number-of-projectiles modifiers to repeats instead", function()
+		build.itemsTab:CreateDisplayItemFromRaw([[
+New Item
+Crude Bow
+Quality: 0
+Adds 1 to 1 Physical Damage to Attacks
+]])
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab:PasteSocketGroup("Freezing Salvo 20/0  1")
+		build.configTab.input.customMods = "Bow attacks fire 2 additional arrows"
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+
+		local output = build.calcsTab.mainOutput
+		-- 10 seal-broken repeats + 2 additional arrows (applied to repeats) = 12 extra repeats
+		assert.are.equals(13, output.Repeats)
+		assert.are.equals(1, output.ProjectileCount)
+	end)
+
+	it("Salvo fires additional projectiles per broken Seal", function()
+		build.itemsTab:CreateDisplayItemFromRaw([[
+New Item
+Crude Bow
+Quality: 0
+Adds 1 to 1 Physical Damage to Attacks
+]])
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab:PasteSocketGroup("Ice Shot 20/0  1\nSalvo 1/0  1\n")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+
+		local output = build.calcsTab.mainOutput
+		-- Ice Shot: 1 base projectile + 6 max seals x 1 projectile per broken seal
+		assert.are.equals(7, output.ProjectileCount)
+		assert.are.equals(6, output.SealMax)
+		-- no seal-broken repeats from Salvo
+		assert.are.equals(1, output.Repeats)
+	end)
+end)
