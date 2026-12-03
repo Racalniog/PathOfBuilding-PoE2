@@ -207,9 +207,6 @@ return function(mod, flag, skill)
 ["generic_ongoing_trigger_maximum_energy"] = {
 	skill("maximumEnergy", nil),
 },
-["active_skill_energy_generated_+%_final"] = {
-	mod("EnergyGenerated", "INC", nil),
-},
 ["energy_generated_+%"] = {
 	mod("EnergyGenerated", "INC", nil),
 },
@@ -1234,9 +1231,6 @@ return function(mod, flag, skill)
 },
 ["active_skill_main_hand_weapon_damage_+%_final"] = {
 	mod("Damage", "MORE", nil, 0, 0, { type = "Condition", var = "MainHandAttack" }),
-},
-["main_hand_weapon_range_+"] = {
-	mod("MeleeWeaponRange", "BASE", nil, 0, 0, { type = "Condition", var = "MainHandAttack" }),
 },
 ["physical_weapon_damage_+%_per_10_str"] = {
 	mod("PhysicalDamage", "INC", nil, ModFlag.Weapon, 0, { type = "PerStat", stat = "Str", div = 10 }),
