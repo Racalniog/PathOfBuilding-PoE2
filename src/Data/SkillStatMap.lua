@@ -915,6 +915,10 @@ return function(mod, flag, skill)
 ["skill_effect_duration_+%"] = {
 	mod("Duration", "INC", nil),
 },
+-- Ground-effect duration: Lasting/Persistent Ground supports (already restricted to CreatesGroundEffect via requireSkillTypes)
+["ground_effect_duration_+%"] = {
+	mod("Duration", "INC", nil),
+},
 ["secondary_skill_effect_duration_+%"] = {
 	mod("SecondaryDuration", "INC", nil),
 },
