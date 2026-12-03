@@ -2513,6 +2513,20 @@ return function(mod, flag, skill)
 ["base_skill_is_sealed_skill"] = {
 	flag("HasSeals"),
 },
+["skill_rapid_fire_repeats_per_broken_seal"] = {
+	-- Self-sealing repeat model (Freezing Salvo family): each broken Seal repeats the skill.
+	-- Consumed in CalcOffence.lua (Repeats); DamageSeal skills use the burst path instead.
+	mod("RapidFireRepeatsPerBrokenSeal", "BASE", nil),
+},
+["skill_additional_projectiles_per_seal_broken"] = {
+	-- Seal-based projectiles (Salvo family): seals broken on use fire extra projectiles.
+	-- Consumed in CalcOffence.lua (ProjectileCount).
+	mod("AdditionalProjectilesPerBrokenSeal", "BASE", nil),
+},
+["base_modifiers_to_number_of_projectiles_instead_apply_to_repeats"] = {
+	flag("NoAdditionalProjectiles"),
+	flag("AdditionalProjectilesAddRepeatsInstead"),
+},
 
 --
 -- Skill type modifier
