@@ -32,4 +32,19 @@ Razor Quarterstaff
 		local boosted = build.calcsTab.mainOutput.Duration
 		assert.is_true(boosted >= 14.7 and boosted <= 15.5, "duration="..tostring(boosted))
 	end)
+
+	it("Persistent Ground III covers the same 50% via the shared mapping", function()
+		build.itemsTab:CreateDisplayItemFromRaw([[
+New Item
+Razor Quarterstaff
+]])
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab:PasteSocketGroup("Frozen Locus 20/0  1\nPersistent Ground III 1/0  1\n")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+
+		-- same +50% as Persistent Ground I -> 10.0s x 1.5 = 15.0s
+		local boosted = build.calcsTab.mainOutput.Duration
+		assert.is_true(boosted >= 14.7 and boosted <= 15.5, "duration="..tostring(boosted))
+	end)
 end)

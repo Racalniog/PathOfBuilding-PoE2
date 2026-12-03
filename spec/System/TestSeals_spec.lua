@@ -21,6 +21,9 @@ Adds 1 to 1 Physical Damage to Attacks
 		assert.are.equals(11, output.RepeatCount)
 		assert.are.equals(1, output.ProjectileCount)
 		assert.are.equals(10, output.SealMax)
+		-- base interval 750 ms (level 20) with no SealGainFrequency mods
+		assert.are.equals(0.75, output.SealCooldown)
+		assert.are.equals(7.5, output.TimeMaxSeals)
 	end)
 
 	it("Freezing Salvo applies number-of-projectiles modifiers to repeats instead", function()

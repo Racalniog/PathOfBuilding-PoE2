@@ -3,6 +3,12 @@ describe("TestMainHandWeaponRange", function()
 		newBuild()
 	end)
 
+	-- Inert position (verified 2026-12-03): all 9 carriers of main_hand_weapon_range_+ are projectile spears (Glacial Lance, Lightning Spear, Twister,
+	-- Whirlwind Lance, Spear Throw). The calc only reads the main-hand MeleeWeaponRange inside
+	-- `if skillFlags.melee` (CalcOffence.lua, the weaponRange1/2 path) and only surfaces it via
+	-- output.WeaponRange (MeleeSingleTarget) or an area radius via radiusIsWeaponRange, which no
+	-- spear carrier flags. So the wiring is faithful but inert for every current carrier. This
+	-- probe asserts the wiring lands on the main-hand cfg; no output-level assertion is possible.
 	it("applies +105 main-hand weapon range through the main-hand cfg", function()
 		build.itemsTab:CreateDisplayItemFromRaw([[
 New Item
