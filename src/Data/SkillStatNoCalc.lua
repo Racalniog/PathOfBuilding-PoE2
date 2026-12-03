@@ -126,6 +126,7 @@ return {
 	["support_scouring_flame_ignite_art_variation"] = true,
 	["tornado_pushiness"] = true,
 	["total_projectile_spread_angle_override"] = true,
+	["base_totem_range"] = true,
 	["totem_targets_ignoring_action_distance"] = true,
 	["totemified_rolling_slam_attack_maximum_action_distance_+"] = true,
 	["use_scaled_contact_offset"] = true,
