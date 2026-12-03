@@ -667,6 +667,26 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 		local totemBase = getTotemBaseStats(activeSkill)
 		if totemBase.grantedEffect and totemBase.gemData then
 			activeSkill.skillData.totemBase = totemBase
+			-- Tag ballistified totems so totem placement time uses the Ballista branch.
+			-- (skillFlags.ballista is previously never set, so all totems took the
+			-- generic TotemPlacementTime branch.)
+			if totemBase.grantedEffect.skillTypes and totemBase.grantedEffect.skillTypes[SkillType.TotemsAreBallistae] then
+				skillFlags.ballista = true
+			end
+			-- Inherit the deploy skill's totem base stats (duration, limit) so the internal
+			-- projectile reads them through the totem machinery instead of the player's own gem.
+			if totemBase.grantedEffect ~= activeGrantedEffect then
+				local deploySet = totemBase.grantedEffect.statSets and totemBase.grantedEffect.statSets[1]
+				if deploySet and deploySet.constantStats then
+					for _, cs in ipairs(deploySet.constantStats) do
+						if cs[1] == "base_number_of_totems_allowed" then
+							skillModList:NewMod("ActiveTotemLimit", "BASE", cs[2] or 0, "Base")
+						elseif cs[1] == "base_totem_duration" then
+							skillModList:NewMod("TotemDuration", "BASE", (cs[2] or 0) / 1000, "Base")
+						end
+					end
+				end
+			end
 		end
 		activeSkill.skillData.totemLevel = data.minionLevelTable[totemBase.skillLevel] or 1
 
