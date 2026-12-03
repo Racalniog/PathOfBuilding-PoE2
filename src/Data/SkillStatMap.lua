@@ -1749,6 +1749,9 @@ return function(mod, flag, skill)
 ["cannot_break_armour"] = {
 	flag("CannotArmourBreak"),
 },
+["base_deal_no_damage"] = {
+	flag("DealNoDamage"),
+},
 ["deal_no_elemental_damage"] = {
 	flag("DealNoFire"),
 	flag("DealNoCold"),
