@@ -2518,6 +2518,11 @@ return function(mod, flag, skill)
 	-- Consumed in CalcOffence.lua (Repeats); DamageSeal skills use the burst path instead.
 	mod("RapidFireRepeatsPerBrokenSeal", "BASE", nil),
 },
+["skill_echoes_per_seal_broken"] = {
+	-- Seal-echo model (Tul's Avalanche family): each broken Seal makes the supported Spell echo.
+	-- Same consumer as the rapid-fire per-seal repeats in CalcOffence.lua (Repeats).
+	mod("RapidFireRepeatsPerBrokenSeal", "BASE", nil),
+},
 ["skill_additional_projectiles_per_seal_broken"] = {
 	-- Seal-based projectiles (Salvo family): seals broken on use fire extra projectiles.
 	-- Consumed in CalcOffence.lua (ProjectileCount).
