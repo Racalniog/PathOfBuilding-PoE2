@@ -42,6 +42,28 @@ Adds 1 to 1 Physical Damage to Attacks
 		assert.are.equals(1, output.ProjectileCount)
 	end)
 
+	it("Tul's Avalanche echoes the supported Cascadable spell per broken Seal", function()
+		build.itemsTab:CreateDisplayItemFromRaw([[
+New Item
+Crude Bow
+Quality: 0
+Adds 1 to 1 Physical Damage to Attacks
+]])
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab:PasteSocketGroup("Bone Blast 20/0  1\nTul's Avalanche 1/0  1\n")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+
+		local output = build.calcsTab.mainOutput
+		-- 4 max seals x 1 echo per broken seal = 4 extra repeats
+		assert.are.equals(5, output.Repeats)
+		assert.are.equals(5, output.RepeatCount)
+		assert.are.equals(4, output.SealMax)
+		-- block-gained seals: no time interval, so SealCooldown/TimeMaxSeals stay unset
+		assert.is_nil(output.SealCooldown)
+		assert.is_nil(output.TimeMaxSeals)
+	end)
+
 	it("Salvo fires additional projectiles per broken Seal", function()
 		build.itemsTab:CreateDisplayItemFromRaw([[
 New Item

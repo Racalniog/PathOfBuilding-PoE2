@@ -1311,13 +1311,20 @@ function calcs.offence(env, actor, activeSkill)
 		-- increased/reduced gain frequency mods), not as a % of cast time. Falls back to the %-of-cast-time
 		-- model (Unleash family) when no absolute interval is present.
 		local sealIntervalMs = skillModList:Sum("BASE", skillCfg, "SealGainIntervalMs")
+		local sealGainFrequency = skillModList:Sum("BASE", skillCfg, "SealGainFrequency")
 		if sealIntervalMs > 0 then
 			output.SealCooldown = sealIntervalMs / 1000 / calcLib.mod(skillModList, skillCfg, "SealGainFrequency")
-		else
-			output.SealCooldown = activeSkill.activeEffect.grantedEffect.castTime * skillModList:Sum("BASE", skillCfg, "SealGainFrequency") / calcLib.mod(skillModList, skillCfg, "SealGainFrequency") / 100
+		elseif sealGainFrequency > 0 then
+			output.SealCooldown = activeSkill.activeEffect.grantedEffect.castTime * sealGainFrequency / calcLib.mod(skillModList, skillCfg, "SealGainFrequency") / 100
 		end
+		-- Block-gained seals (Tul's Avalanche): no time interval — seals are gained every N blocks, which the calc
+		-- cannot model. SealCooldown/TimeMaxSeals stay unset; only SealMax and the repeats wiring apply.
+		-- ponytail: DamageSeal/AreaSeal families always carry a time-based interval, so the SealCooldown-dependent
+		-- paths below are unreachable for block-gained seals; revisit if a block-gained DamageSeal is added.
 		output.SealMax = skillModList:Sum("BASE", skillCfg, "SealCount")
-		output.TimeMaxSeals = output.SealCooldown * output.SealMax
+		if output.SealCooldown then
+			output.TimeMaxSeals = output.SealCooldown * output.SealMax
+		end
 
 		if skillModList:Flag(nil, "DamageSeal") then
 			output.AverageBurstHits = output.SealMax
@@ -1346,7 +1353,7 @@ function calcs.offence(env, actor, activeSkill)
 			end
 		end
 
-		if breakdown then
+		if breakdown and output.SealCooldown then
 			breakdown.SealGainTime = { }
 			if sealIntervalMs > 0 then
 				breakdown.multiChain(breakdown.SealGainTime, {

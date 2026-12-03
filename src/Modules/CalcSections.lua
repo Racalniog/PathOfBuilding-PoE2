@@ -897,7 +897,7 @@ return {
 		{ label = "Area of Effect modifiers", modName = "TrapTriggerAreaOfEffect", cfg = "skill" },
 	}, },
 	-- Seal (Unleash)
-	{ label = "Seal Gain Rate", haveOutput = "SealMax", { format = "{2:output:SealCooldown}s",
+	{ label = "Seal Gain Rate", haveOutput = "SealCooldown", { format = "{2:output:SealCooldown}s",
 		{ breakdown = "SealGainTime" },
 		{ modName = "SealGainFrequency", cfg = "skill" },
 	}, },
