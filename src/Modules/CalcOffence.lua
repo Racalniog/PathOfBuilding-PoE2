@@ -3193,6 +3193,11 @@ function calcs.offence(env, actor, activeSkill)
 			end
 		end
 	end
+	-- Surface the per-pass totem action speed on the top-level output (a dual-wield totem like the
+	-- Ballista sets it per-pass; a single-pass skill already sets it directly on output).
+	if not output.TotemActionSpeed and output.MainHand then
+		output.TotemActionSpeed = output.MainHand.TotemActionSpeed or output.OffHand and output.OffHand.TotemActionSpeed
+	end
 	-- Other Misc DPS multipliers (like custom source)
 	if env.configInput.repeatMode == "FINAL" or skillModList:Flag(nil, "OnlyFinalRepeat") then
 		skillModList:NewMod("DPS", "MORE", -100 / (output.Repeats or 1), "Only Final Repeat")
