@@ -31,6 +31,8 @@ return {
 	["blood_boil_explosion_delay_ms"] = true,
 	["bone_cone_angle"] = true,
 	["broken_armour_consume_art_variation"] = true,
+	["called_shot_aiming_delay_ms"] = true,
+	["called_shot_angle_allowance_degs"] = true,
 	["can_be_used_instantly_in_any_set"] = true,
 	["channel_skill_end_animation_duration_multiplier_permyriad"] = true,
 	["channel_skill_end_animation_duration_override_ms"] = true,
@@ -40,6 +42,7 @@ return {
 	["companion_tangmazu_thurible_visual_effect"] = true,
 	["console_cast_on_self_custom_range"] = true,
 	["console_do_not_cancel_from_turn_angle"] = true,
+	["curse_apply_as_curse_zone"] = true,
 	["damage_hit_effect_index"] = true,
 	["disable_quadruped_head_control"] = true,
 	["disable_quadruped_head_movement_when_turning"] = true,
@@ -145,4 +148,5 @@ return {
 	["visual_hit_effect_physical_is_green"] = true,
 	["visual_hit_effect_physical_is_plant"] = true,
 	["visual_hit_effect_physical_is_wind"] = true,
+	["wall_maximum_length_+%"] = true,
 }
