@@ -1291,7 +1291,15 @@ function calcs.offence(env, actor, activeSkill)
 	if skillModList:Flag(nil, "HasSeals") and not skillModList:Flag(nil, "NoRepeatBonuses") then
 		-- Applies seal bonuses based on seal count
 		local totalCastSpeed = 1 / activeSkill.activeEffect.grantedEffect.castTime * calcLib.mod(skillModList, skillCfg, "Speed")
-		output.SealCooldown = activeSkill.activeEffect.grantedEffect.castTime * skillModList:Sum("BASE", skillCfg, "SealGainFrequency") / calcLib.mod(skillModList, skillCfg, "SealGainFrequency") / 100
+		-- Absolute-ms interval ("Gains a Seal every {0} second(s)"): consumed as-is (scaled by the same
+		-- increased/reduced gain frequency mods), not as a % of cast time. Falls back to the %-of-cast-time
+		-- model (Unleash family) when no absolute interval is present.
+		local sealIntervalMs = skillModList:Sum("BASE", skillCfg, "SealGainIntervalMs")
+		if sealIntervalMs > 0 then
+			output.SealCooldown = sealIntervalMs / 1000 / calcLib.mod(skillModList, skillCfg, "SealGainFrequency")
+		else
+			output.SealCooldown = activeSkill.activeEffect.grantedEffect.castTime * skillModList:Sum("BASE", skillCfg, "SealGainFrequency") / calcLib.mod(skillModList, skillCfg, "SealGainFrequency") / 100
+		end
 		output.SealMax = skillModList:Sum("BASE", skillCfg, "SealCount")
 		output.TimeMaxSeals = output.SealCooldown * output.SealMax
 
@@ -1324,14 +1332,23 @@ function calcs.offence(env, actor, activeSkill)
 
 		if breakdown then
 			breakdown.SealGainTime = { }
-			breakdown.multiChain(breakdown.SealGainTime, {
-				label = "Gain frequency:",
-				base = { "%.2fs ^8(base cast time)", activeSkill.activeEffect.grantedEffect.castTime },
-				{ "%.2f ^8(increased/reduced gain frequency)", 1 + skillModList:Sum("INC", skillCfg, "SealGainFrequency") / 100 },
-				{ "%d%% ^8(of cast time)", skillModList:Sum("BASE", skillCfg, "SealGainFrequency") },
-				{ "%.2f ^8(increased/reduced cast speed)", 1 / calcLib.mod(skillModList, skillCfg, "Speed") },
-				total = s_format("= %.2fs ^8per Seal", output.SealCooldown),
-			})
+			if sealIntervalMs > 0 then
+				breakdown.multiChain(breakdown.SealGainTime, {
+					label = "Gain frequency:",
+					base = { "%.2fs ^8(base interval)", sealIntervalMs / 1000 },
+					{ "%.2f ^8(increased/reduced gain frequency)", 1 + skillModList:Sum("INC", skillCfg, "SealGainFrequency") / 100 },
+					total = s_format("= %.2fs ^8per Seal", output.SealCooldown),
+				})
+			else
+				breakdown.multiChain(breakdown.SealGainTime, {
+					label = "Gain frequency:",
+					base = { "%.2fs ^8(base cast time)", activeSkill.activeEffect.grantedEffect.castTime },
+					{ "%.2f ^8(increased/reduced gain frequency)", 1 + skillModList:Sum("INC", skillCfg, "SealGainFrequency") / 100 },
+					{ "%d%% ^8(of cast time)", skillModList:Sum("BASE", skillCfg, "SealGainFrequency") },
+					{ "%.2f ^8(increased/reduced cast speed)", 1 / calcLib.mod(skillModList, skillCfg, "Speed") },
+					total = s_format("= %.2fs ^8per Seal", output.SealCooldown),
+				})
+			end
 		end
 	end
 	if skillModList:Sum("BASE", skillCfg, "PhysicalDamageGainAsRandom", "PhysicalDamageConvertToRandom", "PhysicalDamageGainAsColdOrLightning", "DamageGainAsRandom") > 0 then

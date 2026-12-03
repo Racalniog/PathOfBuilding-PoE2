@@ -2493,6 +2493,11 @@ return function(mod, flag, skill)
 ["base_maximum_seals_for_skill"] = {
 	mod("SealCount", "BASE", nil),
 },
+["base_skill_seal_gain_interval_ms"] = {
+	-- Absolute ms interval ("Gains a Seal every {0} second(s)"), kept as ms and consumed in the seal block
+	-- in CalcOffence.lua (the %-of-cast-time model is a different semantic).
+	mod("SealGainIntervalMs", "BASE", nil),
+},
 ["unleash_support_seal_gain_frequency_as_%_of_total_cast_time"] = {
 	mod("SealGainFrequency", "BASE", nil),
 },
