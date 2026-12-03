@@ -2645,6 +2645,10 @@ return function(mod, flag, skill)
 ["non_modifiable_totem_limit"] = {
 	mod("ActiveTotemLimit", "OVERRIDE", nil),
 },
+-- Supports (Cirel's Cultivation / Splinter Totem I-II) cap the supported totem skill to one active totem
+["number_of_totems_allowed_is_1"] = {
+	mod("ActiveTotemLimit", "OVERRIDE", nil),
+},
 ["summon_totem_cast_speed_+%"] = {
 	mod("TotemPlacementSpeed", "INC", nil),
 },
