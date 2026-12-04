@@ -2336,6 +2336,9 @@ return function(mod, flag, skill)
 ["melee_weapon_range_+"] = {
 	mod("MeleeWeaponRange", "BASE", nil),
 },
+["main_hand_weapon_range_+"] = {
+	mod("MeleeWeaponRange", "BASE", nil),
+},
 ["melee_range_+"] = {
 	mod("MeleeWeaponRange", "BASE", nil),
 	mod("UnarmedRange", "BASE", nil),
