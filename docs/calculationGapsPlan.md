@@ -1350,3 +1350,68 @@ assumption, so they can be upgraded later.
 - Defences (Guard, block, recovery) only help once the optimizer scores survivability as well as
   damage. That's a separate optimizer feature.
 - Can poe2wiki's Cargo data be used (license and access)? Ask the wiki before building on it.
+
+## Remaining tasks (consolidated 2026-12-04)
+
+The active phase is **Phase 2 gem-stat wiring**: mapping census stats onto existing engine channels,
+report-only stats stay report-only, inert wirings get reverted. Every increment is verified by the
+triple: spec suite green, `reload_check_driver.py` bit-identical (FAILURES 0), census delta exactly
+equals the stats wired. Commits stay local until the user reviews (branch was 41 ahead of
+`origin/build-optimizer` at this writing; **never push without the user**).
+
+### 1. Rebuild the working tooling (lost 2026-12-04)
+
+The `AIProgressFolder/PathOfBuilding-PoE2/` working folder was accidentally deleted (only
+`busted-toolchain` survived, restored from the git index). Needs rebuilding before the next wiring
+increment:
+
+- [ ] `gem_census/` scripts: `run.py` / `run_active.py` (thin ctypes wrappers around
+      `OptimizeBuild.run`), `unmapped_stats.lua` (support side) and `unmapped_active.lua` (active
+      side: walks `data.gems` grantedEffects, counts statSet `stats` + non-zero `constantStats`
+      absent from `statMap`, `skillStatMap` and `skillStatNoCalc`), `classify.py`.
+- [ ] `optimizer-test/reload-check/`: `reload_check_driver.py` + `reload_check.lua` + the three
+      fixture builds (Comet / Ice Shot / Freezing Salvo rares). Known-good references: seal build
+      CombinedDPS 7799.186605925.
+- [ ] Regenerate census baselines: **427 active unmapped**, **304 support unmapped** (after commits
+      `64206636c` and `4e10a8748`).
+- [ ] `classification_remaining.md` (1,043 lines) is gone; its *decisions* survive in the project
+      memory (NoCalc waves 3-6, triage framework, reverted wirings). Regenerate the tables only if
+      a future adjudication needs them.
+
+### 2. Continue gem-stat wiring (Phase 2, ongoing)
+
+Current gap: 427 active + 304 support unmapped stats. Method that is working: for each census stat,
+check whether an existing engine channel already consumes the equivalent mod (suffix-analogy sweep
+against `SkillStatMap.lua` + `grep` of `Modules/` for the mod var). Wired so far this phase:
+MetaSpellTotem charge-consumption stats (`3a696928f`), main-hand weapon range (reverted, inert),
+glory-per-ailment for SpearOfSolaris/AncestralCry (`0615c4cdc` + consumer fix `3daad5a19`),
+Second Wind cooldown uses (`64206636c`), Crazed Minions revived-recently damage (`4e10a8748`).
+
+- [ ] Finish the suffix-analogy sweep (interrupted): census stats whose suffix matches a mapped
+      stat's suffix usually share the channel.
+- [ ] Families confirmed dead (do not re-explore): ChainFrom/cursed-chain, Pierce+Shock,
+      AnimationCancel/Lockout, Heat/ConsumedHeat, GroundEffect area-per-second, WardSpent/Ward→Glory,
+      guard stats, poise, warcry minimum benefit, toxic domain, minions-ignite, knockback family
+      (unit conversion guesswork), ballistic bounce (no BounceCount consumer), energy regenerated
+      (reverted, inert), stun-immunity flags (semantics risk), ShieldCharge movement, oil movement,
+      marks-per-type, StormLance spears, projectile range, usage-condition gating.
+- [ ] Borderline lists in the (lost) classification doc survive in memory: immunity flags (A),
+      calc-path overrides (B), timing-ms family (C) — all adjudicated report-only or NoCalc; only
+      re-open if a per-skill immunity / projectile-range model is ever built.
+- [ ] `frozen_locus_crystal_display_stat` stays EXCLUDED from SkillStatNoCalc (standing user
+      decision); never NoCalc a stat referenced by a `ponytail` comment.
+
+### 3. Mechanic models named in this plan, still open
+
+- [ ] Player-side slow model ("Slowing Potency of Debuffs on You" — top ranked cluster, score 130).
+- [ ] Offering damage/revival timing model ("Offerings cannot be damaged if they have been created
+      Recently", score 62.5).
+- [ ] Mirage Archer / Trail of Caltrops / Briarpatch approximations (dodge-roll input pattern).
+- [ ] Elemental Sundering consume model (explosions per use from ailments on nearby enemies).
+- [ ] Ballista totem-damage model (deploy + fire-over-time; currently the bolt is calculated as the
+      player's skill).
+- [ ] Leech and flask overflow; Guard from sacrificed life; life-flask-based Guard.
+- [ ] ES recharge / mana / runic ward in the survivability score's recovery term.
+- [ ] Optimizer perf follow-ups: per-candidate stat-total delta, context item mods for non-weapon
+      slots (~6%), context skill mod lists for shared groups (~4-8%).
+- [ ] Phase 6 in-game measurement of approximation defaults (kill rate, enemies nearby, uptime).
