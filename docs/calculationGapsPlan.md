@@ -1379,27 +1379,45 @@ increment:
       must sort keys (`pairs` order is not stable across runs).
 - [x] Regenerate census baselines: **427 active unmapped**, **304 support unmapped** (after commits
       `64206636c` and `4e10a8748`).
-- [ ] `classification_remaining.md` (1,043 lines) is gone; its *decisions* survive in the project
-      memory (NoCalc waves 3-6, triage framework, reverted wirings). Regenerate the tables only if
-      a future adjudication needs them.
+- [x] `classification_remaining.md` regenerated 2026-12-04 (`gem_census/classify.py` rebuilt):
+      726 remaining stats (423 active + 303 support) classified into 48 families — adjudicated
+      dead-ends vs the no-engine-channel long tail (511 stats, each would need a new engine
+      mechanic model).
 
 ### 2. Continue gem-stat wiring (Phase 2, ongoing)
 
-Current gap: 427 active + 304 support unmapped stats. Method that is working: for each census stat,
+Current gap: **423 active + 303 support** unmapped stats (post-sweep; all suffix analogues triaged).
+Method that is working: for each census stat,
 check whether an existing engine channel already consumes the equivalent mod (suffix-analogy sweep
 against `SkillStatMap.lua` + `grep` of `Modules/` for the mod var). Wired so far this phase:
 MetaSpellTotem charge-consumption stats (`3a696928f`), main-hand weapon range (reverted, inert),
 glory-per-ailment for SpearOfSolaris/AncestralCry (`0615c4cdc` + consumer fix `3daad5a19`),
-Second Wind cooldown uses (`64206636c`), Crazed Minions revived-recently damage (`4e10a8748`).
+Second Wind cooldown uses (`64206636c`), Crazed Minions revived-recently damage (`4e10a8748`),
+Elemental Armament per-ailment damage (`647cfaa1e`), gain-as/convert family (`f25dcd541`).
 
-- [ ] Finish the suffix-analogy sweep (interrupted): census stats whose suffix matches a mapped
-      stat's suffix usually share the channel.
+- [x] Suffix-analogy sweep FINISHED 2026-12-04 (`gem_census/suffix_match.py`, both sides):
+      30 support + 40 active analogue candidates, every one triaged. Wired from the sweep:
+      Elemental Armament per-ailment damage (`647cfaa1e` — see §2 commits) and the gain-as/convert
+      family (`f25dcd541`: wyvern_devour ×2 → DamageGainAsLightning, walking_calamity →
+      DamageGainAsFire, shearing_bolts → SkillPhysicalDamageConvertToCold, consumer verified at
+      CalcOffence.lua:79 `processDamageConversion`). Also verified live during the sweep:
+      `SkillPhysicalDamageConvertToCold` has a consumer (not an inert wiring).
 - [ ] Families confirmed dead (do not re-explore): ChainFrom/cursed-chain, Pierce+Shock,
       AnimationCancel/Lockout, Heat/ConsumedHeat, GroundEffect area-per-second, WardSpent/Ward→Glory,
       guard stats, poise, warcry minimum benefit, toxic domain, minions-ignite, knockback family
       (unit conversion guesswork), ballistic bounce (no BounceCount consumer), energy regenerated
       (reverted, inert), stun-immunity flags (semantics risk), ShieldCharge movement, oil movement,
       marks-per-type, StormLance spears, projectile range, usage-condition gating.
+      Added 2026-12-04 (sweep triage, each with evidence): Knights-legacy heavy-stun threshold
+      (poise is enemy-only; no player defensive channel), Abiding Hex curse duration (no
+      consumption-on-use model), Dual-Cascade aftershock damage/area/speed (aftershocks = flat
+      DpsMultiplier, no per-aftershock channel), randomise family (deterministic engine), pin
+      duration/damage (no pin channel), corrupting-cry life-cost-per-trigger, uhtred/djinn
+      per-recent-skill counters, shocking-rift trigger, ward remnants (no WardGainPerRemnant),
+      tornado family (quality-scaled values; incomplete engine model), shield-wall maximum life
+      (IceCrystalLifeBase gated on SkillType.IceCrystal; Shield Wall is Wall-only), dash range,
+      charges-per-action, curse level restriction, channel lock/cancel — all confirmed to have no
+      engine channel by grep.
 - [ ] Borderline lists in the (lost) classification doc survive in memory: immunity flags (A),
       calc-path overrides (B), timing-ms family (C) — all adjudicated report-only or NoCalc; only
       re-open if a per-skill immunity / projectile-range model is ever built.
