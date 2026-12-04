@@ -1613,8 +1613,14 @@ grouped into ~35 families. Two structural facts first:
   resistance counter; no such channel.
 - per Green / Red Socket (2 + 2). Needs a per-socket-colour counter; no channel (the lines
   cache to a flat value, losing the per-socket multiplier).
-- Maces or Sceptres crit (3). `ModFlag.Mace` exists (Global.lua:254); no `Sceptre`/Cleric flag
-  surfaced. Partial — needs the flag.
+- ~~Maces or Sceptres crit (3)~~ **RESOLVED (window 9, task 5): partial-by-design, documented.**
+  The mace half already works: "with maces" → `bor(ModFlag.Mace, ModFlag.Hit)` (ModParser:1031),
+  and the 3 cache lines (CritChance/CritMultiplier/Speed) carry flags 1048580/1048581. The
+  sceptre half has no channel and needs none: Sceptres are catalyst weapons — `weaponTypeInfo`
+  (Data.lua:605) has no Sceptre entry, so `getWeaponFlags` returns nil for them by design
+  (CalcActiveSkill.lua:321-323), and sceptre-granted skills are minion skills (Skeletal Cleric
+  etc.) where crit chance does not apply. The "or Sceptres" remainder keeps the line flagged
+  as partially parsed — honest. No code change.
 - Armour Break Duration (4). `ArmourBreak` channel exists but no `BreakDuration` channel.
 - Dodge Roll distance metres (5). No dodge-roll-distance channel.
 - Additional Combo on Hit (4). A Combo channel exists (BuildOptimizer/ConfigOptions); verify
