@@ -1289,6 +1289,14 @@ return function(mod, flag, skill)
 ["non_skill_base_all_damage_%_to_gain_as_lightning"] = {
 	mod("DamageGainAsLightning", "BASE", nil),
 },
+["wyvern_devour_base_all_damage_%_to_gain_as_lightning"] = {
+	-- Wyvern Rend buff: "grants you extra Lightning damage"; same channel as the active/non_skill mirrors above
+	mod("DamageGainAsLightning", "BASE", nil),
+},
+["wyvern_devour_empowered_flame_breath_base_all_damage_%_to_gain_as_lightning"] = {
+	-- Wyvern empowered Flame Breath variant of the same gain-as buff
+	mod("DamageGainAsLightning", "BASE", nil),
+},
 ["active_skill_base_all_damage_%_to_gain_as_cold"] = {
 	mod("DamageGainAsCold", "BASE", nil),
 },
@@ -1299,6 +1307,10 @@ return function(mod, flag, skill)
 	mod("DamageGainAsFire", "BASE", nil),
 },
 ["non_skill_base_all_damage_%_to_gain_as_fire"] = {
+	mod("DamageGainAsFire", "BASE", nil),
+},
+["walking_calamity_non_skill_base_all_damage_%_to_gain_as_fire"] = {
+	-- Walking Calamity (Bear form): "you Gain Fire damage"; same-name analogue as the entry above
 	mod("DamageGainAsFire", "BASE", nil),
 },
 ["active_skill_base_all_damage_%_to_gain_as_chaos"] = {
@@ -1350,6 +1362,10 @@ return function(mod, flag, skill)
 	mod("SkillPhysicalDamageConvertToLightning", "BASE", nil),
 },
 ["active_skill_base_physical_damage_%_to_convert_to_cold"] = {
+	mod("SkillPhysicalDamageConvertToCold", "BASE", nil),
+},
+["shearing_bolts_non_skill_base_physical_damage_%_to_convert_to_cold"] = {
+	-- Ice Tipped Arrows: empowered attacks "Convert Physical Damage to Cold Damage"; same channel as the mirror above
 	mod("SkillPhysicalDamageConvertToCold", "BASE", nil),
 },
 ["active_skill_base_physical_damage_%_to_convert_to_fire"] = {
