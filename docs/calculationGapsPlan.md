@@ -494,8 +494,11 @@ Ranked by impact across the evaluated batch (`--rank`), top of the list:
 The top cluster — Slowing Potency of Debuffs on You (22 seen, 55 strong options, score 130) —
 needs a player-side slow model: the engine has no "Slows on you" mechanic (it has enemy-side
 slow via negative action/movement speed only). Closing it means adding the mechanic, not the parser.
-**(UPDATE 2026-12-04: CLOSED — player-side slow model implemented; see "Closed: player-side slow
-model" section below. Remaining open clusters: Offering timing (62.5), sprinting (56.2), etc.)**
+**(UPDATE 2026-12-04: CLOSED — player-side slow model implemented, commit `784d93272`; see "Closed:
+player-side slow model" section below. Offering timing (62.5) investigated → DEAD END, no consumer
+(§3). Sprinting (56.2) already closed Nov 2026 (ModParser:3410) and the new slow model honours that
+flag. Next ranked rows: Unlucky-hit-on-you (48.5), spear-no-enemies-nearby (45.5), crit-kill item
+rarity (44.1 — dead end, no loot model).)**
 Same for the neighbourhood: Combo on Hit, Maim, Impale, splash damage, Volatility, Glory generation,
 Reflected Damage, splash, and the crafting/fishing/gold lines (all non-calculation
 mechanics).
@@ -827,8 +830,15 @@ and no potency scalar.
 - **Census**: unchanged (423 active / 303 support) — this is an engine mechanic, not a
   SkillStatMap wiring; the affix lines were never gem stats.
 
-Next open cluster: "Offerings cannot be damaged if they have been created Recently" (62.5) — needs
-the offering damage/revival-timing model.
+- **Sprint interaction (verified 2026-12-04)**: "Your speed is unaffected by slows while Sprinting"
+  (ModParser:3410, closed November 2026) sets `UnaffectedBySlows` under a `Sprinting` condition tag.
+  This model is safe against it — the slow subtraction sits in the `else` of the existing
+  `UnaffectedBySlows` check in both `actionSpeedMod` and `MovementSpeedMod`, and
+  `ModDB:FlagInternal` honours condition-tagged flags via `context:EvalMod`, so a sprinting build
+  skips the new code. No change was needed.
+
+Next cluster — "Offerings cannot be damaged if they have been created Recently" (62.5) — was
+investigated 2026-12-04 and is a **DEAD END (no consumer)**; see the §3 item below. Do not re-explore.
 
 ### Status (November 2026, ground surfaces — shocked + ignited)
 
@@ -1460,9 +1470,19 @@ Elemental Armament per-ailment damage (`647cfaa1e`), gain-as/convert family (`f2
 
 ### 3. Mechanic models named in this plan, still open
 
-- [ ] Player-side slow model ("Slowing Potency of Debuffs on You" — top ranked cluster, score 130).
-- [ ] Offering damage/revival timing model ("Offerings cannot be damaged if they have been created
-      Recently", score 62.5).
+- [x] Player-side slow model ("Slowing Potency of Debuffs on You" — top ranked cluster, score 130)
+      — DONE 2026-12-04, commit `784d93272` (SlowOnYou/SlowPotency; see "Closed: player-side slow
+      model" section). Sprint-interaction with the Nov-2026 "unaffected by slows while Sprinting" row
+      verified safe.
+- [x] Offering damage/revival timing model ("Offerings cannot be damaged if they have been created
+      Recently", score 62.5) — INVESTIGATED 2026-12-04: **DEAD END, no consumer**. The line is passive
+      tree node 41033 "Utmost Offering". Engine offerings (Bone/Pain/Soul Offering) are modelled only
+      as BUFFS — `buffNotPlayer`/`buffMinions` who-the-buff-applies toggles (ModParser:3349/3361,
+      CalcActiveSkill:1126-1127) — never as damageable entities: no bone-spike HP/shield/damage-taken/
+      "created Recently" model exists, and `bone_offering_damage_taken_+%_final[_after_shield_loss]`
+      have zero calc consumers (grep: skill-data + descriptions only). Wiring the line would require a
+      whole new offering-entity survivability mechanic for a number the engine computes nowhere.
+      Do not re-explore.
 - [ ] Mirage Archer / Trail of Caltrops / Briarpatch approximations (dodge-roll input pattern).
 - [ ] Elemental Sundering consume model (explosions per use from ailments on nearby enemies).
 - [ ] Ballista totem-damage model (deploy + fire-over-time; currently the bolt is calculated as the
