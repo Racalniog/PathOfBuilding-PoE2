@@ -175,6 +175,10 @@ local configSettings = {
 	{ var = "approxDebuffSurvival", type = "count", label = "Debuff duration the enemy survives (%):", ifOption = "useApproximations", defaultState = 100, tooltip = "Share of a damage-recording debuff's duration (Inevitable Agony) that the enemy stays alive.\nThe damage it recorded is dealt when it ends: a MORE multiplier of the recorded share x this.\nAn enemy that dies first wastes what was recorded: set a lower value for packs.", apply = function(val, modList, enemyModList)
 		modList:NewMod("Multiplier:ApproxDebuffSurvival", "BASE", m_min(m_max(val, 0), 100), "Config", { type = "Condition", var = "UseApproximations" })
 	end },
+	-- ponytail: the uptime share is a fixed approximation; upgrade path = simulate damage taken per second (plan Phase 6)
+	{ var = "approxESRechargeUptime", type = "count", label = "ES recharge uptime (%):", ifOption = "useApproximations", defaultState = 0, tooltip = "Share of the survivability horizon that Energy Shield / Life recharge is running.\nRecharge stops whenever you are hit and the optimizer has no damage timeline, so the recovery rate\ncounts EnergyShieldRecharge and LifeRecharge x this share. 0 = recharge excluded (default).\nUpgrade path = simulate damage taken per second instead of a fixed share.", apply = function(val, modList, enemyModList)
+		modList:NewMod("ESRechargeUptimeShare", "BASE", m_min(m_max(val, 0), 100), "Config", { type = "Condition", var = "UseApproximations" })
+	end },
 	-- ponytail: infusion remnants from skills and class mechanics aren't tied to a modifier PoB can read; upgrade path = per-skill generation rules
 	{ var = "approxFireRemnantsPerSecond", type = "float", label = "^xB97123Fire ^7Infusion Remnants/s, other:", ifOption = "useApproximations", tooltip = "Fire Infusion Remnants you collect per second from sources PoB can't read,\ne.g. skills that leave a Remnant or class mechanics. Used to estimate your Fire Infusions\nwhen '# of Fire Infusions' is left empty.", apply = function(val, modList, enemyModList)
 		modList:NewMod("Multiplier:ApproxFireRemnantsPerSecond", "BASE", m_max(val, 0), "Config", { type = "Condition", var = "UseApproximations" })
@@ -1323,6 +1327,9 @@ Huge sets the radius to 11.
 	end },
 	{ var = "conditionMinionsDiedRecently", type = "check", label = "Has a Minion Died Recently?", ifCond = "MinionsDiedRecently", apply = function(val, modList, enemyModList)
 		modList:NewMod("Condition:MinionsDiedRecently", "FLAG", true, "Config", { type = "Condition", var = "Combat" })
+	end },
+	{ var = "conditionNoNearbyEnemies", type = "check", label = "Are there no Enemies within 3 m?", ifCond = "NoNearbyEnemies", apply = function(val, modList, enemyModList)
+		modList:NewMod("Condition:NoNearbyEnemies", "FLAG", true, "Config", { type = "Condition", var = "Combat" })
 	end },
 	{ var = "multiplierMinionsKilledRecently", type = "count", label = "# of Enemies Killed by Minions Recently:", ifMult = "EnemyKilledByMinionsRecently", implyCond = "MinionsKilledRecently", tooltip = "This also implies that your Minions have Killed Recently.", apply = function(val, modList, enemyModList)
 		modList:NewMod("Multiplier:EnemyKilledByMinionsRecently", "BASE", val, "Config", { type = "Condition", var = "Combat" })

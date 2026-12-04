@@ -221,9 +221,11 @@ end
 -- recoup and degeneration from enemies when the engine calculated them) and leech / gain on hit.
 -- Flask recovery is taken out: the engine counts a flask as a permanent rate, which would swamp
 -- everything else (918 per second against 70 of regeneration in a Titan build)
--- ponytail: Energy Shield recharge, mana, runic ward and flasks are left out (recharge stops when
--- hit; a flask runs while its charges last); upgrade path = flask recovery x the uptime its charge
--- generation allows, EnergyShieldRecharge x a "not recently hit" share
+-- ponytail: mana, runic ward and flasks are still left out (a flask runs only while its charges
+-- last); Energy Shield / Life recharge is counted at the configured uptime share
+-- (approxESRechargeUptime, default 0 = excluded) because recharge stops when hit and the
+-- optimizer has no damage timeline; upgrade path = flask recovery x the uptime its charge
+-- generation allows, recharge x a simulated damage-taken timeline
 local function recoveryRate(output, env)
 	local life = output.ComprehensiveNetLifeRegen or ((output.NetLifeRegen or output.LifeRegenRecovery or 0) + (output.LifeRecoupRecoveryAvg or 0) - (output.LifeLossLostAvg or 0))
 	local shield = output.ComprehensiveNetEnergyShieldRegen or ((output.NetEnergyShieldRegen or output.EnergyShieldRegenRecovery or 0) + (output.EnergyShieldRecoupRecoveryAvg or 0))
@@ -250,7 +252,20 @@ local function recoveryRate(output, env)
 			end
 		end
 	end
-	return life + shield + (output.LifeLeechRate or 0) + (output.LifeOnHitRate or 0) + (output.EnergyShieldLeechRate or 0) + (output.EnergyShieldOnHitRate or 0)
+	-- Energy Shield / Life recharge: the engine computes the per-second rate and stops it when hit.
+	-- Counted at the configured uptime share (approxESRechargeUptime; 0 by default = excluded).
+	local esShare = 0
+	local player = env and env.player
+	if player then
+		esShare = player.modDB:Sum("BASE", nil, "ESRechargeUptimeShare") / 100
+	end
+	if esShare > 0 then
+		life = life + (output.LifeRecharge or 0) * esShare
+		shield = shield + (output.EnergyShieldRecharge or 0) * esShare
+	end
+	-- Runic ward regeneration is a deterministic engine output (zero for builds without ward),
+	-- so it needs no approximation gate; mana recovery stays out — mana is not a survivability pool.
+	return life + shield + (output.LifeLeechRate or 0) + (output.LifeOnHitRate or 0) + (output.EnergyShieldLeechRate or 0) + (output.EnergyShieldOnHitRate or 0) + (output.WardRegenRecovery or 0)
 end
 
 -- The survivability of an output: its effective hit pool plus what the horizon's worth of recovery
@@ -270,7 +285,7 @@ function optimizer.Survivability(output, horizon, env)
 		return ehp, 0
 	end
 	local rate = recoveryRate(output, env)
-	local pool = m_max((output.LifeRecoverable or output.Life or 0) + (output.EnergyShieldRecoveryCap or output.EnergyShield or 0), 1)
+	local pool = m_max((output.LifeRecoverable or output.Life or 0) + (output.EnergyShieldRecoveryCap or output.EnergyShield or 0) + (output.Ward or 0), 1)
 	local x = rate * horizon / pool
 	local survivability = ehp * (1 + x / (1 + math.abs(x)))
 	return survivability >= 1 and survivability or 1, rate

@@ -4916,6 +4916,11 @@ local specialModList = {
 	["you can cast an additional brand"] = { mod("ActiveBrandLimit", "BASE", 1) },
 	["you can cast (%d+) additional brands"] = function(num) return { mod("ActiveBrandLimit", "BASE", num) } end,
 	["(%d+)%% increased damage while you are wielding a bow and have a totem"] = function(num) return { mod("Damage", "INC", num, { type = "Condition", var = "HaveTotem" }, { type = "Condition", var = "UsingBow" }) } end,
+	-- The distance is decorative: "no enemies within Xm" is modelled as the Condition:NoNearbyEnemies
+	-- check (conditionNoNearbyEnemies), which the config tab offers once this affix is socketed.
+	-- Lua patterns have no alternation, so increased and reduced are separate patterns.
+	["(%d+)%% increased projectile damage with spears while there are no enemies within (%d+)m"] = function(num, _) return { mod("Damage", "INC", num, nil, bor(ModFlag.Hit, ModFlag.Projectile, ModFlag.Spear), { type = "Condition", var = "NoNearbyEnemies" }) } end,
+	["(%d+)%% reduced projectile damage with spears while there are no enemies within (%d+)m"] = function(num, _) return { mod("Damage", "INC", -num, nil, bor(ModFlag.Hit, ModFlag.Projectile, ModFlag.Spear), { type = "Condition", var = "NoNearbyEnemies" }) } end,
 	["bow attacks consume (%d+)%% of your maximum life flask charges if possible to deal added physical damage equal to (%d+)%% of flask's life recovery amount"] = function(num, _, percent) return {
 		mod("PhysicalMin", "BASE", 1, nil, bor(ModFlag.Attack, ModFlag.Bow), { type = "PercentStat", stat = "LifeFlaskRecovery", percent = percent }),
 		mod("PhysicalMax", "BASE", 1, nil, bor(ModFlag.Attack, ModFlag.Bow), { type = "PercentStat", stat = "LifeFlaskRecovery", percent = percent }),

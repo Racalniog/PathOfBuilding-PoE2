@@ -265,7 +265,7 @@ describe("BuildOptimizer", function()
 		assert.is_true(math.abs(factor(1, 4000) - 1.001) < 1e-4)
 		assert.is_true(math.abs(factor(-1000, 1) - 0.001) < 1e-3 and factor(-1000, 1) > 0)
 		-- A flask's recovery is left out of the rate; other sources stay
-		local fakeEnv = { flasks = { [{ name = "Flask" }] = true }, player = { modDB = { Tabulate = function(_, _, _, name)
+		local fakeEnv = { flasks = { [{ name = "Flask" }] = true }, player = { modDB = { Sum = function() return 0 end, Tabulate = function(_, _, _, name)
 			return name == "LifeRecovery" and { { value = 100, mod = { source = "Flask" } }, { value = 5, mod = { source = "Other" } } } or { }
 		end } } }
 		local _, flaskRate = optimizer.Survivability({ TotalEHP = 100, LifeRecoverable = 1000, EnergyShieldRecoveryCap = 0, LifeRegenRecovery = 130, LifeRecoveryRateMod = 1 }, 10, fakeEnv)
