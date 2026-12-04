@@ -844,6 +844,17 @@ local function doActorMisc(env, actor)
 				addArchonMod(value.mod)
 			end
 		end
+		-- SpearOfSolaris/AncestralCry Glory rule: the Glory per second the build's ailment applications generate
+		-- (CalcTriggers.lua, calcs.spearOfSolarisGlory). Displayed as "Glory/s"; there is no buff to scale from it.
+		if actor == env.player then
+			local _, rate, gloryLines = calcs.spearOfSolarisGlory(env, actor.mainSkill, output)
+			if rate then
+				output.GloryGenerationRate = rate
+				if actor.breakdown then
+					actor.breakdown.GloryGenerationRate = gloryLines
+				end
+			end
+		end
 		if actor == env.player then
 			-- Elemental Infusions. The maximum is per element: each infusion buff has its own maximum stat
 			-- (virtual_maximum_<element>_infusion_stacks in BuffDefinitions), starting at the BaseMaximumInfusionCount game constant;

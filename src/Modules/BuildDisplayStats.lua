@@ -249,6 +249,7 @@ local displayStats = {
 	{ stat = "SplitCountString", label = "Proj, Split Count", fmt = "d", flag = "projectile" },
 	{ stat = "ProjectileSpeedMod", label = "Proj. Speed Mod", fmt = ".2f", flag = "projectile" },
 	{ stat = "BounceCount", label = "Bounces Count", fmt = "d", flag = "bounce" },
+	{ stat = "GloryGenerationRate", label = "Glory/s", fmt = ".2f", condFunc = function(v) return v > 0 end },
 	{ stat = "AuraEffectMod", label = "Aura Effect Mod", fmt = ".2f" },
 	{ stat = "CurseEffectMod", label = "Curse Effect Mod", fmt = ".2f" },
 	{ stat = "LootQuantity", label = "Item Quantity", fmt = "+d%%" },

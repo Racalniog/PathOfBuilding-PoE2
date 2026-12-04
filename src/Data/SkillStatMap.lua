@@ -3445,9 +3445,6 @@ return function(mod, flag, skill)
 ["active_skill_generates_mp_%_glory_per_ignite"] = {
 	skill("gloryPerIgnite", nil),
 },
-["active_skill_generates_mp_%_glory_per_heavy_stun"] = {
-	skill("gloryPerHeavyStun", nil),
-},
 ["active_skill_hundred_times_generates_glory_per_ignite"] = {
 	skill("gloryPerIgnite", nil),
 },

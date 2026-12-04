@@ -1783,76 +1783,46 @@ function calcs.chayulaGlory(env, mainSkill)
 	end
 end
 
--- SpearOfSolaris's Glory rule: Glory builds from inflicting Freeze, Shock, Ignite, or Heavy Stun. Each ailment application
--- generates a percentage of the enemy's Power as Glory. Returns Glory per second (not uptime, since there's no buff duration).
-function calcs.spearOfSolarisGlory(env, mainSkill)
-	-- Find skills that generate glory from ailments
-	local parent = groupSkillWith(env, mainSkill, "gloryPerFreeze") 
+-- SpearOfSolaris's Glory rule: Glory builds from inflicting Freeze, Shock or Ignite. Each application generates a percentage of
+-- the enemy's Power as Glory (SpearOfSolaris, AncestralCry). Returns Glory per second; there is no buff duration to make an
+-- uptime from. Heavy Stun is not covered: the calc has no per-hit Heavy Stun chance output (it runs through poise buildup).
+-- ponytail: the application rates come from the main skill's own ailment chances, not a build-wide event source like
+-- gloryUptime uses; upgrade path = eventSource over ailment applications across the build's skills
+function calcs.spearOfSolarisGlory(env, mainSkill, output)
+	-- Find skills that generate glory from ailments (the main skill itself counts - it is in activeSkillList)
+	local parent = groupSkillWith(env, mainSkill, "gloryPerFreeze")
 		or groupSkillWith(env, mainSkill, "gloryPerIgnite")
 		or groupSkillWith(env, mainSkill, "gloryPerShock")
-		or groupSkillWith(env, mainSkill, "gloryPerHeavyStun")
-	
 	if not parent then return end
-	
-	-- Get the required glory
-	local required = parent.skillData.gloryRequired or 0
-	if required <= 0 then return end
-	
-	-- Calculate ailment application rates
-	local output = env.player.mainSkill.output or {}
+
+	-- The required Glory; without it there is nothing to fill
+	if not (parent.skillData.gloryRequired or 0) > 0 then return end
+
+	-- Ailment applications per second: hits per second x hit chance x ailment chance
+	-- (same shape as the ShockSpread approximation in CalcPerform)
 	local hitSpeed = output.HitSpeed or output.Speed or 0
 	local hitChance = output.HitChance or 0
-	
-	-- Calculate rates for each ailment (applications per second)
-	local freezeRate = hitSpeed * (hitChance / 100) * m_min(output.FreezeChance or 0, 100) / 100
-	local igniteRate = hitSpeed * (hitChance / 100) * m_min(output.IgniteChance or 0, 100) / 100
-	local shockRate = hitSpeed * (hitChance / 100) * m_min(output.ShockChance or 0, 100) / 100
-	local heavyStunRate = hitSpeed * (hitChance / 100) * m_min(output.HeavyStunChance or 0, 100) / 100
-	
-	-- Calculate glory from each source
 	local power = enemyPower(env)
-	local glory = 0
-	local lines = {}
-	
-	if freezeRate > 0 and parent.skillData.gloryPerFreeze then
-		local freezeGlory = freezeRate * (parent.skillData.gloryPerFreeze / 100) * power
-		glory = glory + freezeGlory
-		t_insert(lines, s_format("%.2f x %g%% x %g ^8(Freeze applications per second x %% of Power as Glory x Power)", freezeRate, parent.skillData.gloryPerFreeze, power))
+	local glory, lines = 0, { }
+	for _, ailment in ipairs({ { "Freeze", "gloryPerFreeze" }, { "Ignite", "gloryPerIgnite" }, { "Shock", "gloryPerShock" } }) do
+		local rate = hitSpeed * (hitChance / 100) * m_min(output[ailment[1] .. "Chance"] or 0, 100) / 100
+		local percent = parent.skillData[ailment[2]]
+		if rate > 0 and percent then
+			glory = glory + rate * percent / 100 * power
+			t_insert(lines, s_format("%.2f x %g%% x %g ^8(%s applications per second x %% of the enemy's Power as Glory x Power)", rate, percent, power, ailment[1]))
+		end
 	end
-	
-	if igniteRate > 0 and parent.skillData.gloryPerIgnite then
-		local igniteGlory = igniteRate * (parent.skillData.gloryPerIgnite / 100) * power
-		glory = glory + igniteGlory
-		t_insert(lines, s_format("%.2f x %g%% x %g ^8(Ignite applications per second x %% of Power as Glory x Power)", igniteRate, parent.skillData.gloryPerIgnite, power))
-	end
-	
-	if shockRate > 0 and parent.skillData.gloryPerShock then
-		local shockGlory = shockRate * (parent.skillData.gloryPerShock / 100) * power
-		glory = glory + shockGlory
-		t_insert(lines, s_format("%.2f x %g%% x %g ^8(Shock applications per second x %% of Power as Glory x Power)", shockRate, parent.skillData.gloryPerShock, power))
-	end
-	
-	if heavyStunRate > 0 and parent.skillData.gloryPerHeavyStun then
-		local heavyStunGlory = heavyStunRate * (parent.skillData.gloryPerHeavyStun / 100) * power
-		glory = glory + heavyStunGlory
-		t_insert(lines, s_format("%.2f x %g%% x %g ^8(Heavy Stun applications per second x %% of Power as Glory x Power)", heavyStunRate, parent.skillData.gloryPerHeavyStun, power))
-	end
-	
-	-- Apply glory generation mods
+
+	-- "increased Glory generation" mods, same as the Glory rule above
 	local gloryGenInc = env.player.modDB:Sum("INC", nil, "GloryGeneration") or 0
 	if gloryGenInc > 0 then
 		glory = glory * (1 + gloryGenInc / 100)
 	end
-	
-	if glory <= 0 then
-		return 0, nil, nil, { s_format("No ailments being inflicted to build Glory for %s", parent.activeEffect.grantedEffect.name) }
-	end
-	
-	t_insert(lines, s_format("= %.2f ^8(Total Glory per second)", glory))
-	
-	-- For SpearOfSolaris, we return Glory per second as the "rate" (not uptime, since there's no buff duration)
-	-- The caller can use this to calculate time to fill Glory or display generation rate
-	return parent, nil, glory, nil, lines
+	if glory <= 0 then return end
+
+	t_insert(lines, s_format("x %.2f ^8(increased Glory generation)", 1 + gloryGenInc / 100))
+	t_insert(lines, s_format("= %.2f ^8(Glory per second, for the %g Glory the skill needs)", glory, parent.skillData.gloryRequired))
+	return parent, glory, lines
 end
 
 local function intervalTrigger(env, actor)
