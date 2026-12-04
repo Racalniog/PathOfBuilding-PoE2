@@ -1507,15 +1507,111 @@ Elemental Armament per-ailment damage (`647cfaa1e`), gain-as/convert family (`f2
       14307) has zero consumers in Modules/SkillStatMap. A correct model needs a totem-actor damage
       pipeline (new architecture). Documented, not implemented.
 - [ ] Leech and flask overflow; Guard from sacrificed life; life-flask-based Guard.
-- [~] ES recharge / mana / runic ward in the survivability score's recovery term. ES/Life
-  recharge DONE (window 7): new `approxESRechargeUptime` count option (approximations-gated,
+- [~] ES recharge / mana / runic ward / flask in the survivability score's recovery term.
+  ES/Life recharge DONE (window 7): new `approxESRechargeUptime` count option (approximations-gated,
   default 0 = excluded) feeds `recoveryRate`, which counts `LifeRecharge`/`EnergyShieldRecharge`
   at the configured share (`ESRechargeUptimeShare` BASE / 100); `spec/System/TestESRechargeUptime_spec.lua`
   3/3. Runic ward DONE (window 7, same batch): `recoveryRate` adds `output.WardRegenRecovery`
   (deterministic resource-loop output — Ward is in the CalcDefence resource list, so no
   approximation gate is needed; zero for builds without ward, reload-verified) and the
   `Survivability` pool adds `output.Ward`; `spec/System/TestWardRecovery_spec.lua` 2/2.
+  Flask recovery DONE (window 8): new `approxFlaskUptime` count option (approximations-gated,
+  default 0 = excluded) feeds `FlaskUptimeShare` BASE; `recoveryRate` scales the flask exclusion
+  by `(1 - share)`, so the optimizer counts flask recovery at an assumed uptime. A grounded
+  charge-uptime model is NOT derivable — flask base data (`Data/Bases/flask.lua`) carries
+  `duration`/`chargesUsed`/`chargesMax` but no base charges-per-second (generation is
+  modifier-only), so the share is a configured assumption, not computed; `calcLib.approxUptime`
+  (`1 - exp(-rate x duration)`) is the upgrade path once charge generation is modelled.
+  `spec/System/TestFlaskUptime_spec.lua` 4/4, reload-check FAILURES 0. Commit `b1d90841c`.
   Mana remains (not a survivability pool — deliberately excluded).
 - [ ] Optimizer perf follow-ups: per-candidate stat-total delta, context item mods for non-weapon
       slots (~6%), context skill mod lists for shared groups (~4-8%).
 - [ ] Phase 6 in-game measurement of approximation defaults (kill rate, enemies nearby, uptime).
+
+---
+
+## ModCache wrong-shape sweep triage (window 8)
+
+`src/Data/ModCache.lua` holds 552 entries whose parse left a discarded trailing "extra"
+clause (the generic patterns grabbed part of a line and dropped the rest). Enumerated with
+`AIProgressFolder/PathOfBuilding-PoE2/sweep_cache_extras.py` → 398 distinct extra shapes,
+grouped into ~35 families. Two structural facts first:
+
+1. **Ranged `(N-M)%` cache keys are generated-cache artifacts, not runtime misparses.** The
+   runtime item parser calls `parseMod(itemLib.applyRange(line, ...))` (Item.lua:1239) — it
+   queries the *range-collapsed* line, never the raw `(N-M)%` key. Those keys exist only because
+   the cache was pre-generated from raw affix lines. A `nil` mods list on a ranged key is
+   therefore NOT a production bug (the gem-census tooling that surfaced them parses raw lines).
+2. **Fixed-value misparses are the real production issues** (applyRange is identity on a fixed
+   value, so cache key == runtime query key). These are the entries below that carry a live or
+   inert wrong-shape mod.
+
+### Per-family verdicts
+
+**No engine channel — document, out of scope** (no consumer exists to wire onto):
+- Quantity of Gold Dropped (8) — no gold/loot model.
+- Quantity / Rarity of Fish Caught (3 + 3) — no fishing model.
+- Experience gain (4) — no XP model.
+- Rarity-of-Items-found suppression (5) + Rarity dropped by Crit kills (3) — no loot/rarity
+  model (confirms the crit-kill-rarity dead end already on the confirmed list).
+- Puppet Master stacks / Surpassing Chance (4 + 2) — no Puppet Master channel.
+- Pin duration (3) — confirmed dead end (pin duration/damage).
+
+**Informational — chance stats gate user-asserted check-options; no calc channel needed:**
+- Chance to Maim / Hinder / Intimidate on Hit (9 + 3 + 3). The engine's model for on-hit
+  debuff *chance* is informational: the effect is asserted by the existing check-options
+  `conditionEnemyMaimed` / `conditionEnemyHindered` / `conditionEnemyIntimidated`
+  (ConfigOptions.lua:1919/1922/2077), which apply `Condition:Maimed/Hindered/Intimidated` to
+  the enemy. There is no per-hit simulation (snapshot engine), and no `MaimChance`/`HinderChance`/
+  `IntimidateChance` stat is consumed anywhere — adding one would be display-only boilerplate.
+  The lines currently cache to an empty `{}` + extra (inert). Leave inert; the effect channel
+  (the check-options) already works.
+- "Global chance to Blind Enemies on Hit" (3) — caches to a correct `BlindChance` BASE mod with
+  cosmetic leftover extra; no action.
+
+**Needs a design decision — do not partial-wire:**
+- Magnitudes of Non-Curse Auras (5). Consumer is real (CalcOffence.lua:1590
+  `AuraEffectMod = AuraEffect x Magnitude`), but the mapping is ambiguous: "aura magnitudes"
+  (ModParser:898) maps to `AuraEffect`, while a separate `Magnitude` multiplier exists at
+  L1590. Mapping the affix to the wrong one applies it to the wrong multiplier. Needs a
+  PoE2-semantics decision before wiring.
+- % of Life Recovery to Minions (5). Caches to a wrong-shape `MinionModifier { Life BASE N,
+  {Hand}Attack }` (flat Life to minions, not a recovery share). Ties to the §3 minion-recovery
+  share item — complex, needs the recovery-share model.
+- Duration of Curses on you (5). Defensive curse duration misparses to a bare `Duration INC`
+  (live-wrong: "100% increased Duration of Curses on you" adds +100% generic Duration). The
+  effect-on-you channel is `CurseEffectOnSelf` (ModParser:431) but there is no
+  `CurseDurationOnSelf`; "curse duration" (ModParser:492) is `Duration` + `KeywordFlag.Curse`
+  (offensive). Needs a curse-duration-on-self channel.
+- Deflection Rating per N missing Energy Shield (2). `DeflectionRating` is a real BASE stat
+  (CalcDefence.lua:1575) but the "per missing ES" component needs a missing-ES value the
+  snapshot engine does not expose (ES is a recovering resource). Needs a design decision.
+
+**Live-wrong / no-channel — document:**
+- Level of Socketed [Type] Gems (11 total). No item→gem-level channel exists (gem level is
+  per-gem, CalcActiveSkill.lua:809 `GemLevel` BASE on the skill mod list). "+1 to Level of
+  Socketed Strength Gems" misparses to a live `Str BASE 1` (wrong affix applied). Correct fix
+  needs a gem-level channel; until then the misparse is minor (Str +1).
+- per Equipped Item with a [type] Resistance Modifier (12). Needs an equipped-item-with-
+  resistance counter; no such channel.
+- per Green / Red Socket (2 + 2). Needs a per-socket-colour counter; no channel (the lines
+  cache to a flat value, losing the per-socket multiplier).
+- Maces or Sceptres crit (3). `ModFlag.Mace` exists (Global.lua:254); no `Sceptre`/Cleric flag
+  surfaced. Partial — needs the flag.
+- Armour Break Duration (4). `ArmourBreak` channel exists but no `BreakDuration` channel.
+- Dodge Roll distance metres (5). No dodge-roll-distance channel.
+- Additional Combo on Hit (4). A Combo channel exists (BuildOptimizer/ConfigOptions); verify
+  before wiring.
+- Slowing Potency + Movement-Speed-Penalty concat (3). Two mods on one line; the parser needs
+  to split the concatenated line (both halves are real channels).
+- while affected by Herald of Agony (2). Condition-tagged resistance; needs the skill condition.
+- Charm reuse / Elemental Infusion gain / Life-and-Mana-per-Enemy-Hit / additional Projectile
+  when Forking per Tribute (3 + 3 + 3 + 6). Each needs its own channel (charm-reuse, infusion,
+  per-enemy-hit, Tribute/Fork) — none confirmed present.
+
+### Action taken this window
+- Flask recovery in the optimizer recovery term is now a configured uptime share (see §3
+  recovery-term item) — commit `b1d90841c`.
+- Everything above is documented, not wired: the confirmed-channel families are either
+  informational (debuff chances), ambiguous (aura magnitude), or missing their consumer
+  channel. Do not re-explore the no-channel families without a new engine mechanic.
