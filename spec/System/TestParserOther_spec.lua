@@ -81,4 +81,70 @@ describe("TestParserOther", function()
 		mod = check(parse("Unaffected by Chill during Dodge Roll")[1], "ChillImmune", "FLAG", true)
 		assert.are.equals("InDodgeRoll", mod[1].var)
 	end)
+
+	it("reads +N to Level of Socketed [Type] Gems as an item-local gem level property", function()
+		-- was misparsed as a live Str BASE 1 before the pattern existed (window-9 task 1)
+		local function gemLevel(line, keyword, value)
+			local list = parse(line)
+			assert.are.equals(1, #list, line)
+			assert.are.equals("GemProperty", list[1].name, line)
+			assert.are.equals("LIST", list[1].type, line)
+			assert.are.equals(keyword, list[1].value.keyword, line)
+			assert.are.equals("level", list[1].value.key, line)
+			assert.are.equals(value, list[1].value.value, line)
+			-- item-local: applies only to gems socketed in this item
+			assert.are.equals("SocketedIn", list[1][1].type, line)
+			assert.are.equals("{SlotName}", list[1][1].slotName, line)
+		end
+		gemLevel("+1 to Level of Socketed Strength Gems", "strength", 1)
+		gemLevel("+2 to Level of Socketed Aura Gems", "aura", 2)
+		gemLevel("+2 to Level of Socketed Elemental Gems", "elemental", 2)
+		gemLevel("+3 to Level of Socketed Curse Gems", "curse", 3)
+		gemLevel("+4 to Level of Socketed Herald Gems", "herald", 4)
+		gemLevel("-5 to Level of Socketed Non-Vaal Gems", "non-vaal", -5)
+		gemLevel("+1 to Level of Socketed Skill Gems", "skill", 1)
+		gemLevel("+1 to Level of Socketed Gems", "all", 1)
+		-- gem level mods are keyed on the item slot; no live attribute mod may leak from the line
+		local list = parse("+1 to Level of Socketed Strength Gems")
+		assert.are.equals("GemProperty", list[1].name)
+	end)
+
+	it("resolves the socketed-gem-level affix to the equipped item's slot in the mod DB", function()
+		build.itemsTab:CreateDisplayItemFromRaw([[
+			Rarity: MAGIC
+			Socketed Level Test Gloves
+			Vaal Gloves
+			Sockets: S S
+			Implicits: 0
+			+1 to Level of Socketed Strength Gems
+		]])
+		local item = build.itemsTab.displayItem
+		build.itemsTab:AddDisplayItem()
+		runCallback("OnFrame")
+
+		local modDB = build.calcsTab.mainEnv.modDB
+		local gemLevelMod
+		for _, mod in ipairs(modDB.mods.GemProperty or { }) do
+			if mod.value.value == 1 and mod.value.keyword == "strength" then
+				gemLevelMod = mod
+				break
+			end
+		end
+		assert.is_not_nil(gemLevelMod)
+		-- locality: the condition resolved to the item's slot, so the query for this slot matches
+		-- and a query for another slot does not
+		assert.are.equals("Gloves", gemLevelMod[1].slotName)
+		local here = modDB:Tabulate("LIST", { slotName = "Gloves" }, "GemProperty")
+		local elsewhere = modDB:Tabulate("LIST", { slotName = "Weapon 1" }, "GemProperty")
+		local function contains(list, mod)
+			for _, entry in ipairs(list or { }) do
+				if entry.mod == mod then return true end
+			end
+			return false
+		end
+		assert.is_true(contains(here, gemLevelMod))
+		assert.is_false(contains(elsewhere, gemLevelMod))
+		-- and the old misparse is gone: no live Str mod from this line
+		assert.are.equals(0, item.baseModList:Sum("BASE", nil, "Str"))
+	end)
 end)
