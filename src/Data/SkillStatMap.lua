@@ -2663,6 +2663,15 @@ return function(mod, flag, skill)
 	mod("TotemDuration", "BASE", nil),
 	div = 1000
 },
+["spell_totem_damage_+%_final_per_power_charge_consumed"] = {
+	mod("Damage", "MORE", nil, 0, KeywordFlag.Totem, { type = "Multiplier", var = "RemovablePowerCharge" }),
+},
+["spell_totem_maximum_life_+%_final_per_endurance_charge_consumed"] = {
+	mod("TotemLife", "MORE", nil, { type = "Multiplier", var = "RemovableEnduranceCharge" }),
+},
+["spell_totem_totem_duration_+%_final_per_endurance_charge_consumed"] = {
+	mod("TotemDuration", "MORE", nil, { type = "Multiplier", var = "RemovableEnduranceCharge" }),
+},
 ["totem_elemental_resistance_%"] = {
 	mod("TotemElementalResist", "BASE", nil)
 },
