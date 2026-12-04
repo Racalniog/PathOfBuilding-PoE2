@@ -167,4 +167,22 @@ describe("TestParserOther", function()
 		local list2 = parse("Curse Skills have 20% increased Duration")
 		check(list2[1], "Duration", "INC", 20, 0, KeywordFlag.Curse)
 	end)
+
+	it("refuses the recovery-share families instead of a live wrong-shape minion Life mod", function()
+		-- "Grants N% of Life Recovery to Minions" used to misparse to MinionModifier { Life BASE N }
+		-- (flat minion Life); no minion recovery model exists, so the family stays a gap (window-9 task 3)
+		for _, line in ipairs({
+			"Grants 54% of Life Recovery to Minions",
+			"20% of Flask Life Recovery granted to Minions",
+			"Life Recovery from Flasks is also applied to Minions in your Presence",
+			"30% of Life Recovery from Flasks is applied to nearby Allies instead of You",
+		}) do
+			modLib.parseModCache[line] = nil
+			local list = modLib.parseMod(line)
+			assert.is_nil(list, line)
+		end
+		-- unrelated flask-recovery lines still parse
+		local list2 = parse("10% increased Life Recovery from Flasks")
+		check(list2[1], "FlaskLifeRecovery", "INC", 10)
+	end)
 end)

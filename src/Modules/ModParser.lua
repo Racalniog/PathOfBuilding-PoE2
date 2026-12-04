@@ -4469,6 +4469,16 @@ local specialModList = {
 	-- live-wrong misparse (the line used to fall through to a generic Duration INC, leaking into
 	-- every skill duration). The real fix needs a player-curse-duration mechanic first.
 	[".*duration of curses on you.*"] = function() return nil end,
+	-- Recovery-share families (window 9, task 3): "% of Life Recovery to Minions", flask recovery
+	-- shares, and the allies-redirect variant. "Grants N% of Life Recovery to Minions" used to
+	-- misparse to a live MinionModifier { Life BASE N } (flat minion Life, live-wrong). Minions
+	-- have no recovery model (Life BASE only; flasks-apply-to-minions is a separate full-effect
+	-- path), so a share channel would be inert wiring — the real fix needs a minion/ally
+	-- recovery mechanic. Intercepted as nil: gap flag kept, misparse removed.
+	[".*of life recovery to minions.*"] = function() return nil end,
+	[".*flask life recovery granted to minions.*"] = function() return nil end,
+	[".*recovery from flasks is also applied to minions.*"] = function() return nil end,
+	[".*recovery from flasks is applied to nearby allies.*"] = function() return nil end,
 	["your curses have (%d+)%% increased effect if (%d+)%% of curse duration expired"] = function(num, _, limit) return {
 		mod("CurseEffect", "INC", num, { type = "MultiplierThreshold", actor = "enemy", var = "CurseExpired", threshold = tonumber(limit) }, { type = "SkillType", skillType =  SkillType.AppliesCurse })
 	} end,

@@ -1580,9 +1580,13 @@ grouped into ~35 families. Two structural facts first:
   standalone "magnitudes" (ModParser:953) → `Magnitude`.
 
 **Needs a design decision — do not partial-wire:**
-- % of Life Recovery to Minions (5). Caches to a wrong-shape `MinionModifier { Life BASE N,
-  {Hand}Attack }` (flat Life to minions, not a recovery share). Ties to the §3 minion-recovery
-  share item — complex, needs the recovery-share model.
+- ~~% of Life Recovery to Minions (5)~~ **DONE (window 9, task 3):** the live-wrong misparse is
+  removed — "Grants N% of Life Recovery to Minions" cached to `MinionModifier { Life BASE N,
+  {Hand}Attack }` (flat minion Life); the family (Life-recovery share, both flask-share lines,
+  and the allies-redirect variant) is now intercepted as nil, keeping the coverage gap. Minions
+  have no recovery model (Life BASE only; flasks-apply-to-minions is a separate full-effect
+  path), so a share channel would be inert wiring — the real fix needs a minion/ally recovery
+  mechanic (kind 3). 5 stale ModCache literals deleted; spec: TestParserOther.
 - ~~Duration of Curses on you (5)~~ **DONE (window 9, task 2):** the live-wrong misparse is
   removed — a whole-line intercept (`.*duration of curses on you.*`) returns nil, so the line
   stays an unreadable coverage gap instead of leaking a generic `Duration INC` into every skill
@@ -1622,7 +1626,8 @@ grouped into ~35 families. Two structural facts first:
 - Flask recovery in the optimizer recovery term is now a configured uptime share (see §3
   recovery-term item) — commit `b1d90841c`.
 - Window 9: socketed gem level channel DONE (task 1, commit `0caa77e9b`); curse-duration-on-you
-  misparse removed via nil intercept (task 2, this commit).
+  misparse removed via nil intercept (task 2, commit `7c3f638f0`); recovery-share families
+  intercepted as nil (task 3, this commit).
 - Everything else above is documented, not wired: the confirmed-channel families are either
   informational (debuff chances), ambiguous (aura magnitude), or missing their consumer
   channel. Do not re-explore the no-channel families without a new engine mechanic.
