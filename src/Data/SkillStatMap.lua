@@ -2697,6 +2697,10 @@ return function(mod, flag, skill)
 ["minion_damage_+%_on_full_life"] = {
 	mod("MinionModifier", "LIST", { mod = mod("Damage", "INC", nil, 0, 0, {type = "Condition", var = "FullLife"}) }),
 },
+["support_crazed_minions_minion_damage_+%_final_if_revived_recently"] = {
+	-- Crazed Minions gem: "deal significantly more Damage if they have Revived Recently"; the engine models this via the config-driven MinionsRevivedRecently condition
+	mod("MinionModifier", "LIST", { mod = mod("Damage", "MORE", nil, 0, 0, { type = "Condition", var = "MinionsRevivedRecently" }) }),
+},
 ["active_skill_minion_bleeding_damage_+%_final"] = {
 	mod("MinionModifier", "LIST", { mod = mod("Damage", "MORE", nil, 0, KeywordFlag.Bleed) }),
 },
