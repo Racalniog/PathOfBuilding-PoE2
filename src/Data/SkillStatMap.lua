@@ -3148,6 +3148,10 @@ return function(mod, flag, skill)
 ["support_storm_skill_limit_+"] = {
 	mod("AdditionalCooldownUses", "BASE", nil, 0, 0, { type = "SkillType", skillType = SkillType.Storm }),
 },
+["support_double_number_of_cooldown_uses"] = {
+	-- Second Wind gem text: "giving them extra uses"; cooldown skills have a single use, so double = +1
+	mod("AdditionalCooldownUses", "BASE", nil),
+},
 ["kill_enemy_on_hit_if_under_10%_life"] = {
 	flag("CanCull"), -- none of the skills with this stat say anything about a 10% threshold
 },
