@@ -494,6 +494,8 @@ Ranked by impact across the evaluated batch (`--rank`), top of the list:
 The top cluster — Slowing Potency of Debuffs on You (22 seen, 55 strong options, score 130) —
 needs a player-side slow model: the engine has no "Slows on you" mechanic (it has enemy-side
 slow via negative action/movement speed only). Closing it means adding the mechanic, not the parser.
+**(UPDATE 2026-12-04: CLOSED — player-side slow model implemented; see "Closed: player-side slow
+model" section below. Remaining open clusters: Offering timing (62.5), sprinting (56.2), etc.)**
 Same for the neighbourhood: Combo on Hit, Maim, Impale, splash damage, Volatility, Glory generation,
 Reflected Damage, splash, and the crafting/fishing/gold lines (all non-calculation
 mechanics).
@@ -505,8 +507,8 @@ Notable individually:
 - The 100 "garbage parse" lines are hygiene, not a calculation error — but the census counts them, so the effective progress is slightly lower than the raw line count suggests.
 
 None of these are closeable as unconditional parser patterns; the next honest step is the
-player-side slow model (slowing on you) or the Offering damage-timing model, both of which
-need a mechanic, not a pattern. Census: 994 → 931.
+player-side slow model (slowing on you) **(done 2026-12-04)** or the Offering damage-timing model,
+both of which need a mechanic, not a pattern. Census: 994 → 931.
 
 A second verification pass, line by line (2026-11, modes from the same headless census tool),
 makes the triage concrete. The three non-NIL buckets are not parser bugs:
@@ -795,6 +797,38 @@ For each mechanic:
   the code.
 - Add a configuration option where the state isn't known (e.g. "Archon is active").
 - Add a spec with a hand-calculated result.
+
+### Closed: player-side slow model — "reduced Slowing Potency of Debuffs on You" (December 2026)
+
+The top-ranked open cluster (score 130, 22 builds, 55 strong options) — "(10-15)% reduced Slowing
+Potency of Debuffs on You" — is now modelled. The engine had enemy-side slow only (negative
+ActionSpeed/MovementSpeed) plus the `UnaffectedBySlows` flag; there was no player-side slow source
+and no potency scalar.
+
+- **Parser**: anchored `specialModList` pattern `^(%d+)%% reduced slowing potency of debuffs on you$`
+  → `SlowPotency INC -num` (ModParser.lua).
+- **Config source**: count option `slowedOnYouEffect` ("Slowed by (%)") in ConfigOptions.lua →
+  `SlowOnYou BASE` on the player modList (m_max-guarded).
+- **Consumption**: `CalcPerform.actionSpeedMod` subtracts `SlowOnYou × (1 + SlowPotency/100)` from
+  the action-speed sum (non-`UnaffectedBySlows` branch); `CalcDefence.MovementSpeedMod` subtracts the
+  same potency-scaled value from the movement-speed INC pool. Both honour `UnaffectedBySlows`.
+- **ModCache precedence (the gotcha)**: `Main.lua` loads the pre-generated `src/Data/ModCache.lua`
+  at boot and its entries **take precedence over the parser** — a new pattern is dead code while a
+  stale cache literal for the line exists (the 12 affix lines were cached `{nil, extra}` =
+  unparseable). Fixed by deleting the 12 stale empty entries (`X% reduced Slowing Potency of Debuffs
+  on You` at 4/5/8/10/12/15/16/20/24/25/45/50%); parseMod regenerates them at runtime. Multi-mod
+  wrapped lines (which carry real parsed mods) were deliberately left untouched. Full regeneration
+  exists via `REGENERATE_MOD_CACHE=1` (Main.lua:123-130) but rewrites the whole 1.6 MB file; the
+  surgical deletion was preferred.
+- **Spec**: `spec/System/TestSlowOnYou_spec.lua` — 4 tests: inert at default; 30% slow → 0.7
+  action+movement; 30% slow + 25% reduced potency → 0.775; `UnaffectedBySlows` → 1.0. Suite:
+  200/0/0 across 8 specs; reload-check FAILURES 0 (no reference build carries the affix; dumps
+  bit-identical).
+- **Census**: unchanged (423 active / 303 support) — this is an engine mechanic, not a
+  SkillStatMap wiring; the affix lines were never gem stats.
+
+Next open cluster: "Offerings cannot be damaged if they have been created Recently" (62.5) — needs
+the offering damage/revival-timing model.
 
 ### Status (November 2026, ground surfaces — shocked + ignited)
 

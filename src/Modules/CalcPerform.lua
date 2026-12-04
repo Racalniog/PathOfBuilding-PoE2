@@ -1412,6 +1412,13 @@ function calcs.actionSpeedMod(actor)
     else
         actionSpeedSum = modDB:Sum("INC", nil, "ActionSpeed")
         tempChainsSum =  modDB:Sum("INC", nil, "TemporalChainsActionSpeed")
+        -- Player-side slow debuffs: SlowOnYou (config "Slowed by (%)") scaled by Slowing Potency
+        -- (SlowPotency INC; "reduced Slowing Potency of Debuffs on You" makes it negative).
+        -- The UnaffectedBySlows branch above already excludes slows; the clamps below still apply.
+        local slowOnYou = modDB:Sum("BASE", nil, "SlowOnYou") or 0
+        if slowOnYou ~= 0 then
+            actionSpeedSum = actionSpeedSum - slowOnYou * (1 + (modDB:Sum("INC", nil, "SlowPotency") or 0) / 100)
+        end
     end
 
     local actionSpeedMod = 1 + (m_max(-data.misc.TemporalChainsEffectCap, tempChainsSum) + actionSpeedSum) / 100

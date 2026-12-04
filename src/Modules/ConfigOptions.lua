@@ -1915,6 +1915,9 @@ Huge sets the radius to 11.
 	{ var = "conditionEnemyHindered", type = "check", label = "Is the enemy Hindered?", ifEnemyCond = "Hindered", apply = function(val, modList, enemyModList)
 		enemyModList:NewMod("Condition:Hindered", "FLAG", true, "Config", { type = "Condition", var = "Effective" })
 	end },
+	{ var = "slowedOnYouEffect", type = "count", label = "Slowed by (%):", defaultState = 0, tooltip = "Slow debuffs applied to you reduce your Action Speed and Movement Speed by this much.\n'Reduced Slowing Potency of Debuffs on You' scales the effect.", apply = function(val, modList, enemyModList)
+		modList:NewMod("SlowOnYou", "BASE", m_max(val, 0), "Config")
+	end },
 	{ var = "conditionEnemyBlinded", type = "check", label = "Is the enemy Blinded?", tooltip = "In addition to allowing 'against Blinded Enemies' modifiers to apply,\n Blind applies the following effects.\n -20% Less Accuracy \n -20% Less ^x33FF77Evasion", apply = function(val, modList, enemyModList)
 		enemyModList:NewMod("Condition:Blinded", "FLAG", true, "Config", { type = "Condition", var = "Effective" })
 	end },

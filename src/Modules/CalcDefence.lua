@@ -1999,7 +1999,19 @@ function calcs.defence(env, actor)
 	end
 
 	-- Miscellaneous: move speed, avoidance, weapon swap speed
-	output.MovementSpeedMod = modDB:Override(nil, "MovementSpeed") or (modDB:Flag(nil, "MovementSpeedEqualHighestLinkedPlayers") and actor.partyMembers.output.MovementSpeedMod or (round((1 + modDB:Sum("BASE", nil, "MovementSpeed")) * calcLib.mod(modDB, nil, "MovementSpeed"), 3)))
+	local movementSpeedMod = modDB:Override(nil, "MovementSpeed") or (modDB:Flag(nil, "MovementSpeedEqualHighestLinkedPlayers") and actor.partyMembers.output.MovementSpeedMod)
+	if movementSpeedMod then
+		output.MovementSpeedMod = movementSpeedMod
+	else
+		local movementSpeedInc, movementSpeedMore = calcLib.mods(modDB, nil, "MovementSpeed")
+		-- Player-side slow debuffs reduce the movement-speed INC pool additively (same family as
+		-- Maimed/Hindered's -30 INC), scaled by Slowing Potency. UnaffectedBySlows excludes them.
+		local slowOnYou = modDB:Sum("BASE", nil, "SlowOnYou") or 0
+		if slowOnYou ~= 0 and not modDB:Flag(nil, "UnaffectedBySlows") then
+			movementSpeedInc = movementSpeedInc - slowOnYou * (1 + (modDB:Sum("INC", nil, "SlowPotency") or 0) / 100) / 100
+		end
+		output.MovementSpeedMod = round((1 + modDB:Sum("BASE", nil, "MovementSpeed")) * movementSpeedInc * movementSpeedMore, 3)
+	end
 	if modDB:Flag(nil, "MovementSpeedCannotBeBelowBase") then
 		output.MovementSpeedMod = m_max(output.MovementSpeedMod, 1)
 	end
