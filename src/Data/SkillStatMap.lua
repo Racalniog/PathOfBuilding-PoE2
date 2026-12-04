@@ -1551,6 +1551,15 @@ return function(mod, flag, skill)
 	flag("CannotIgnite"),
 	flag("CannotElectrocute"),
 },
+["support_elemental_armament_attack_damage_+%_final_per_elemental_ailment_on_target"] = {
+	-- Elemental Armament III: "more Damage for each Elemental Ailment on Enemies they Hit"; mirrors the
+	-- minion_damage_+%_final_per_different_elemental_ailment_on_target pattern on the player Damage channel
+	mod("Damage", "MORE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Electrocuted" }),
+	mod("Damage", "MORE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Frozen" }),
+	mod("Damage", "MORE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Chilled" }),
+	mod("Damage", "MORE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Ignited" }),
+	mod("Damage", "MORE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Shocked" }),
+},
 ["active_skill_never_freeze_shock_ignite"] = {
 	flag("CannotFreeze"),
 	flag("CannotShock"),
