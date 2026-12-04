@@ -219,13 +219,14 @@ end
 -- Life and Energy Shield recovered per second: regeneration and recovery (on kill with
 -- approximations) net of degeneration, average recoup (the Comprehensive net figures already hold
 -- recoup and degeneration from enemies when the engine calculated them) and leech / gain on hit.
--- Flask recovery is taken out: the engine counts a flask as a permanent rate, which would swamp
--- everything else (918 per second against 70 of regeneration in a Titan build)
--- ponytail: mana, runic ward and flasks are still left out (a flask runs only while its charges
--- last); Energy Shield / Life recharge is counted at the configured uptime share
--- (approxESRechargeUptime, default 0 = excluded) because recharge stops when hit and the
--- optimizer has no damage timeline; upgrade path = flask recovery x the uptime its charge
--- generation allows, recharge x a simulated damage-taken timeline
+-- Flask recovery is taken out and re-counted at the configured uptime share (approxFlaskUptime,
+-- default 0 = excluded): the engine counts a flask as a permanent rate, which would swamp everything
+-- else (918 per second against 70 of regeneration in a Titan build), but a flask runs only while its
+-- charges last. Energy Shield / Life recharge is counted at approxESRechargeUptime (default 0 =
+-- excluded) because recharge stops when hit and the optimizer has no damage timeline.
+-- ponytail: mana is still left out. Flask uptime is a fixed configured share, not derived from charge
+-- generation (the engine has no charges-per-second model); upgrade path = flask recovery x the uptime
+-- its charge generation allows, recharge x a simulated damage-taken timeline
 local function recoveryRate(output, env)
 	local life = output.ComprehensiveNetLifeRegen or ((output.NetLifeRegen or output.LifeRegenRecovery or 0) + (output.LifeRecoupRecoveryAvg or 0) - (output.LifeLossLostAvg or 0))
 	local shield = output.ComprehensiveNetEnergyShieldRegen or ((output.NetEnergyShieldRegen or output.EnergyShieldRegenRecovery or 0) + (output.EnergyShieldRecoupRecoveryAvg or 0))
@@ -237,6 +238,9 @@ local function recoveryRate(output, env)
 			names[item.name] = true
 		end
 		local modDB = env.player.modDB
+		-- Count the flask at the configured uptime share: scale the engine's flask rate by (1 - share)
+		-- before subtracting it, so share = 0 excludes the flask (default) and share = 1 counts it fully.
+		local flaskShare = modDB:Sum("BASE", nil, "FlaskUptimeShare") / 100
 		for _, resource in ipairs({ "Life", "EnergyShield" }) do
 			local rate = 0
 			for _, entry in ipairs(modDB:Tabulate("BASE", nil, resource .. "Recovery")) do
@@ -244,7 +248,7 @@ local function recoveryRate(output, env)
 					rate = rate + entry.value
 				end
 			end
-			rate = rate * (output[resource .. "RecoveryRateMod"] or 1)
+			rate = rate * (output[resource .. "RecoveryRateMod"] or 1) * (1 - flaskShare)
 			if resource == "Life" then
 				life = life - rate
 			else
