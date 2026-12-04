@@ -9,8 +9,9 @@ describe("TestMainHandWeaponRange", function()
 	-- MeleeWeaponRange inside `if skillFlags.melee` (CalcOffence.lua weaponRange1/2),
 	-- and only surfaces it via output.WeaponRange (MeleeSingleTarget) or an area radius
 	-- via radiusIsWeaponRange, which no spear carrier flags. Reverted 2026-12-03
-	-- (432b3bfcc): the stat is NOT wired; it stays visible in the optimizer coverage
-	-- report as "not calculated".
+	-- (432b3bfcc): the stat is NOT wired. Honest state: unmapped — invisible per-gem
+	-- in the coverage report (only supports are named per-gem); the gem is counted in
+	-- the global "Skill gems" unmappable-count line (verified 2026-12-03).
 	it("main_hand_weapon_range_+ is intentionally unmapped (no melee consumer)", function()
 		build.itemsTab:CreateDisplayItemFromRaw([[
 New Item

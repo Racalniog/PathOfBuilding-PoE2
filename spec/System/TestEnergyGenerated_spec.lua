@@ -18,9 +18,11 @@ describe("TestEnergyGenerated", function()
 		-- Flame Wall: active_skill_energy_generated_+%_final = -50 (from constantStats).
 		-- Reverted 2026-12-03 (ef89d2527): the stat is NOT wired to EnergyGenerated because
 		-- the only EnergyGenerated consumer is the Meta-skill energy path (CalcTriggers.lua,
-		-- metaEnergyTrigger), which no Flame Wall can reach. Mapping it anyway would present
-		-- "+50% energy generated" on builds that get nothing. Unmapped, the stat stays visible
-		-- in the optimizer coverage report as "not calculated".
+		-- metaEnergyTrigger), which no Flame Wall can reach. Mapping it anyway would leave a
+		-- dead mod on the skill. Honest state: unmapped — the per-build coverage report only
+		-- names support gems per-gem (active skills carry too many cosmetic stats), so this
+		-- is invisible per-gem except as the gem's presence in the global "Skill gems"
+		-- unmappable-count line (verified 2026-12-03).
 		assert.are.same(0, found.skillModList:Sum("INC", nil, "EnergyGenerated"))
 	end)
 
