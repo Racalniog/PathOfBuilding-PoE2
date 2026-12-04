@@ -202,4 +202,15 @@ describe("TestParserOther", function()
 		local list2 = parse("10% increased Deflection Rating")
 		check(list2[1], "DeflectionRating", "INC", 10)
 	end)
+
+	it("splits the concatenated slowing-potency / movement-speed-penalty line into both mods", function()
+		-- window-9 task 7: data generation merged two affixes into one line; the old partial parse
+		-- leaked the first percentage into MovementSpeed (live wrong). Both halves are real channels.
+		local line = "10% reduced Slowing Potency of Debuffs on You 5% reduced Movement Speed Penalty from using Skills while moving"
+		modLib.parseModCache[line] = nil
+		local list = parse(line)
+		assert.are.equals(2, #list)
+		check(list[1], "SlowPotency", "INC", -10)
+		check(list[2], "MovementSpeedPenalty", "INC", -5)
+	end)
 end)

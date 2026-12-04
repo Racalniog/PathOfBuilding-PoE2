@@ -1625,8 +1625,12 @@ grouped into ~35 families. Two structural facts first:
 - Dodge Roll distance metres (5). No dodge-roll-distance channel.
 - Additional Combo on Hit (4). A Combo channel exists (BuildOptimizer/ConfigOptions); verify
   before wiring.
-- Slowing Potency + Movement-Speed-Penalty concat (3). Two mods on one line; the parser needs
-  to split the concatenated line (both halves are real channels).
+- ~~Slowing Potency + Movement-Speed-Penalty concat (3)~~ **DONE (window 9, task 7):** the
+  three concatenated lines (data generation merged two affixes into one) now split into both
+  mods: `SlowPotency INC -N` (existing channel, consumed at CalcDefence.lua:2011 /
+  CalcPerform.lua:1420) + `MovementSpeedPenalty INC -M` (existing channel, consumed in
+  CalcOffence). The old partial parse leaked the first percentage into `MovementSpeed` (live
+  wrong). 3 stale ModCache literals deleted; spec: TestParserOther.
 - while affected by Herald of Agony (2). Condition-tagged resistance; needs the skill condition.
 - Charm reuse / Elemental Infusion gain / Life-and-Mana-per-Enemy-Hit / additional Projectile
   when Forking per Tribute (3 + 3 + 3 + 6). Each needs its own channel (charm-reuse, infusion,
@@ -1638,7 +1642,9 @@ grouped into ~35 families. Two structural facts first:
 - Window 9: socketed gem level channel DONE (task 1, commit `0caa77e9b`); curse-duration-on-you
   misparse removed via nil intercept (task 2, commit `7c3f638f0`); recovery-share families
   intercepted as nil (task 3, commit `945c41cb4`); deflection-per-missing-ES misparse removed
-  via nil intercept (task 4, this commit).
+  via nil intercept (task 4, commit `5275b0e01`); Maces-or-Sceptres documented partial-by-design
+  (task 5); CritLucky channel verified end-to-end by spec (task 6); slowing-potency concat
+  split into both mods (task 7, this commit).
 - Everything else above is documented, not wired: the confirmed-channel families are either
   informational (debuff chances), ambiguous (aura magnitude), or missing their consumer
   channel. Do not re-explore the no-channel families without a new engine mechanic.

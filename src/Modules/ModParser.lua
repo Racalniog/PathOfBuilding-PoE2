@@ -3325,6 +3325,11 @@ local specialModList = {
 	["you cannot be slowed to below base speed"] = { mod("MinimumActionSpeed", "MAX", 100, { type = "GlobalEffect", effectType = "Global", unscalable = true }) },
 	["cannot be slowed to below base speed"] = { mod("MinimumActionSpeed", "MAX", 100, { type = "GlobalEffect", effectType = "Global", unscalable = true }) },
 	["(%d+)%% reduced slowing potency of debuffs on you"] = function(num) return { mod("SlowPotency", "INC", -num) } end,
+	-- Concatenated data line (window 9, task 7): data generation merged two affixes into one line —
+	-- "N% reduced Slowing Potency of Debuffs on you" + "M% reduced Movement Speed Penalty from using skills while moving".
+	-- Both halves are existing channels; the old partial parse leaked the first percentage into MovementSpeed
+	-- (live wrong). Split into both mods.
+	["(%d+)%% reduced slowing potency of debuffs on you (%d+)%% reduced movement speed penalty from using skills while moving"] = function(n1, _, n2) return { mod("SlowPotency", "INC", -tonumber(n1)), mod("MovementSpeedPenalty", "INC", -tonumber(n2)) } end,
 	["gain accuracy rating equal to your strength"] = { mod("Accuracy", "BASE", 1, { type = "PerStat", stat = "Str" }) },
 	["gain accuracy rating equal to twice your strength"] = { mod("Accuracy", "BASE", 2, { type = "PerStat", stat = "Str" }) },
 	-- Lich
