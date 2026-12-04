@@ -497,8 +497,18 @@ slow via negative action/movement speed only). Closing it means adding the mecha
 **(UPDATE 2026-12-04: CLOSED — player-side slow model implemented, commit `784d93272`; see "Closed:
 player-side slow model" section below. Offering timing (62.5) investigated → DEAD END, no consumer
 (§3). Sprinting (56.2) already closed Nov 2026 (ModParser:3410) and the new slow model honours that
-flag. Next ranked rows: Unlucky-hit-on-you (48.5), spear-no-enemies-nearby (45.5), crit-kill item
-rarity (44.1 — dead end, no loot model).)**
+flag. **UPDATE 2026-12-04 (window 7): spear-no-enemies-nearby (45.5) CLOSED — "40% increased
+Projectile Damage with Spears while there are no Enemies within 3m" now parses to a
+Hit+Projectile+Spear Damage INC gated on a `NoNearbyEnemies` condition tag set by a
+"Are there no Enemies within 3 m?" check option (the distance is decorative; one flag covers
+all distances, matching the `OnlyOneNearbyEnemy` precedent). The line was previously a
+wrong-shape cache entry (Damage INC 40 + discarded extra); the stale `ModCache` literal was
+removed surgically (ModCache precedes ModParser). Unlucky-hit-on-you (48.5) → NO ENGINE
+CHANNEL: the engine's luck machinery is offence-side (LuckyHits/CritLucky/LuckyHitsChance in
+CalcOffence) plus chance flags on defence (block/dodge/suppression/EnemyUnluckyCrit); there is
+no enemy-damage luck roll — enemy damage enters the EHP calc as an average
+(`enemyDamageType` config), so "Damage of Enemies Hitting you to be Unlucky" has nothing to
+attach to; report-only. Crit-kill item rarity (44.1) stays a dead end (no loot model).**
 Same for the neighbourhood: Combo on Hit, Maim, Impale, splash damage, Volatility, Glory generation,
 Reflected Damage, splash, and the crafting/fishing/gold lines (all non-calculation
 mechanics).
@@ -1484,11 +1494,28 @@ Elemental Armament per-ailment damage (`647cfaa1e`), gain-as/convert family (`f2
       whole new offering-entity survivability mechanic for a number the engine computes nowhere.
       Do not re-explore.
 - [ ] Mirage Archer / Trail of Caltrops / Briarpatch approximations (dodge-roll input pattern).
-- [ ] Elemental Sundering consume model (explosions per use from ailments on nearby enemies).
-- [ ] Ballista totem-damage model (deploy + fire-over-time; currently the bolt is calculated as the
-      player's skill).
+- [~] Elemental Sundering consume model — INVESTIGATED 2026-12-04: **no calc consumer**. The skill
+      (`ElementalSunderingPlayer`, act_dex.lua:1652) carries `SkillConsumesFreeze/Ignite/Shock`
+      types, but grep finds zero consume/explosion handling in CalcActiveSkill/CalcOffence/CalcPerform:
+      the per-ailment explosion is computed nowhere. Wiring it needs a new "ailments on nearby
+      enemies" count + explosion-damage mechanic (design decision, new architecture). Do not
+      partially wire.
+- [~] Ballista totem-damage model — INVESTIGATED 2026-12-04: **placement/limit channels exist,
+      damage side does not**. CalcOffence.lua:1964-1990 handles `BallistaPlacementTime`,
+      `ActiveBallistaLimit`, totem life/ES/block/armour for ballistae. But the bolt DAMAGE is still
+      calculated as the player's skill, and `support_grenade_ballista_damage_+%_final` (act_str.lua:
+      14307) has zero consumers in Modules/SkillStatMap. A correct model needs a totem-actor damage
+      pipeline (new architecture). Documented, not implemented.
 - [ ] Leech and flask overflow; Guard from sacrificed life; life-flask-based Guard.
-- [ ] ES recharge / mana / runic ward in the survivability score's recovery term.
+- [~] ES recharge / mana / runic ward in the survivability score's recovery term. ES/Life
+  recharge DONE (window 7): new `approxESRechargeUptime` count option (approximations-gated,
+  default 0 = excluded) feeds `recoveryRate`, which counts `LifeRecharge`/`EnergyShieldRecharge`
+  at the configured share (`ESRechargeUptimeShare` BASE / 100); `spec/System/TestESRechargeUptime_spec.lua`
+  3/3. Runic ward DONE (window 7, same batch): `recoveryRate` adds `output.WardRegenRecovery`
+  (deterministic resource-loop output — Ward is in the CalcDefence resource list, so no
+  approximation gate is needed; zero for builds without ward, reload-verified) and the
+  `Survivability` pool adds `output.Ward`; `spec/System/TestWardRecovery_spec.lua` 2/2.
+  Mana remains (not a survivability pool — deliberately excluded).
 - [ ] Optimizer perf follow-ups: per-candidate stat-total delta, context item mods for non-weapon
       slots (~6%), context skill mod lists for shared groups (~4-8%).
 - [ ] Phase 6 in-game measurement of approximation defaults (kill rate, enemies nearby, uptime).
