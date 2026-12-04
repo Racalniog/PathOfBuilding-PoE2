@@ -1569,12 +1569,17 @@ grouped into ~35 families. Two structural facts first:
 - "Global chance to Blind Enemies on Hit" (3) — caches to a correct `BlindChance` BASE mod with
   cosmetic leftover extra; no action.
 
+**Already working — no action (verified window 8):**
+- Magnitudes of Non-Curse Auras (5). Fixed-value lines already parse to `Magnitude INC` via
+  the `"magnitudes"` keyword (ModParser:953), consumed at CalcOffence.lua:1590/6284
+  (`AuraEffectMod = AuraEffect x Magnitude`). The `(N-M)%` nil entries are generated-cache
+  artifacts (runtime queries the applyRange-collapsed line, which parses). The dropped
+  "of Non-Curse Auras" restriction is not an explicit condition, but CalcOffence.lua:1590 is
+  already gated on `SkillType.Aura` (curses are not auras), so the common case is covered.
+  Note the three surface forms are deliberate: "aura magnitudes" (ModParser:898) → `AuraEffect`,
+  standalone "magnitudes" (ModParser:953) → `Magnitude`.
+
 **Needs a design decision — do not partial-wire:**
-- Magnitudes of Non-Curse Auras (5). Consumer is real (CalcOffence.lua:1590
-  `AuraEffectMod = AuraEffect x Magnitude`), but the mapping is ambiguous: "aura magnitudes"
-  (ModParser:898) maps to `AuraEffect`, while a separate `Magnitude` multiplier exists at
-  L1590. Mapping the affix to the wrong one applies it to the wrong multiplier. Needs a
-  PoE2-semantics decision before wiring.
 - % of Life Recovery to Minions (5). Caches to a wrong-shape `MinionModifier { Life BASE N,
   {Hand}Attack }` (flat Life to minions, not a recovery share). Ties to the §3 minion-recovery
   share item — complex, needs the recovery-share model.
