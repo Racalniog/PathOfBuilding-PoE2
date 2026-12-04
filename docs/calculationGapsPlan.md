@@ -1583,11 +1583,15 @@ grouped into ~35 families. Two structural facts first:
 - % of Life Recovery to Minions (5). Caches to a wrong-shape `MinionModifier { Life BASE N,
   {Hand}Attack }` (flat Life to minions, not a recovery share). Ties to the §3 minion-recovery
   share item — complex, needs the recovery-share model.
-- Duration of Curses on you (5). Defensive curse duration misparses to a bare `Duration INC`
-  (live-wrong: "100% increased Duration of Curses on you" adds +100% generic Duration). The
-  effect-on-you channel is `CurseEffectOnSelf` (ModParser:431) but there is no
-  `CurseDurationOnSelf`; "curse duration" (ModParser:492) is `Duration` + `KeywordFlag.Curse`
-  (offensive). Needs a curse-duration-on-self channel.
+- ~~Duration of Curses on you (5)~~ **DONE (window 9, task 2):** the live-wrong misparse is
+  removed — a whole-line intercept (`.*duration of curses on you.*`) returns nil, so the line
+  stays an unreadable coverage gap instead of leaking a generic `Duration INC` into every skill
+  duration; 8 stale ModCache literals deleted. A `CurseDurationOnSelf` channel alone would be
+  inert wiring: the engine scales curse magnitude on self (`CurseEffectOnSelf`) but has no
+  duration model for curses applied to the player (the ExtraCurse/applyToPlayer path sets the
+  Cursed condition without any expiry), so the real fix is a player-curse-duration mechanic
+  (kind 3) first. Spec: TestParserOther (nil for the family, offensive "Curse Skills have N%
+  increased Duration" untouched).
 - Deflection Rating per N missing Energy Shield (2). `DeflectionRating` is a real BASE stat
   (CalcDefence.lua:1575) but the "per missing ES" component needs a missing-ES value the
   snapshot engine does not expose (ES is a recovering resource). Needs a design decision.
@@ -1617,6 +1621,8 @@ grouped into ~35 families. Two structural facts first:
 ### Action taken this window
 - Flask recovery in the optimizer recovery term is now a configured uptime share (see §3
   recovery-term item) — commit `b1d90841c`.
-- Everything above is documented, not wired: the confirmed-channel families are either
+- Window 9: socketed gem level channel DONE (task 1, commit `0caa77e9b`); curse-duration-on-you
+  misparse removed via nil intercept (task 2, this commit).
+- Everything else above is documented, not wired: the confirmed-channel families are either
   informational (debuff chances), ambiguous (aura magnitude), or missing their consumer
   channel. Do not re-explore the no-channel families without a new engine mechanic.

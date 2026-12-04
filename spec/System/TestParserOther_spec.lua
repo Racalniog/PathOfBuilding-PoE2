@@ -147,4 +147,24 @@ describe("TestParserOther", function()
 		-- and the old misparse is gone: no live Str mod from this line
 		assert.are.equals(0, item.baseModList:Sum("BASE", nil, "Str"))
 	end)
+
+	it("refuses the curse-duration-on-you family instead of leaking a generic Duration INC", function()
+		-- no duration model exists for curses applied to the player; the line must stay an
+		-- unreadable gap (nil), not a live-wrong generic Duration INC (window-9 task 2)
+		modLib.parseModCache["100% increased Duration of Curses on you"] = nil
+		local list, extra = modLib.parseMod("100% increased Duration of Curses on you")
+		assert.is_nil(list)
+		for _, line in ipairs({
+			"50% reduced Duration of Curses on you",
+			"4% reduced Duration of Curses on you per 10 Devotion",
+			"(-100-100)% reduced Duration of Curses on you",
+		}) do
+			modLib.parseModCache[line] = nil
+			list = modLib.parseMod(line)
+			assert.is_nil(list, line)
+		end
+		-- the offensive side is untouched: "curse duration" still reads as curse skill duration
+		local list2 = parse("Curse Skills have 20% increased Duration")
+		check(list2[1], "Duration", "INC", 20, 0, KeywordFlag.Curse)
+	end)
 end)

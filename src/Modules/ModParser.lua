@@ -4463,6 +4463,12 @@ local specialModList = {
 	["adrenaline"] = { flag("Condition:Adrenaline") },
 	["arcane surge"] = { flag("Condition:ArcaneSurge") },
 	["your aura buffs do not affect allies"] = { flag("SelfAurasCannotAffectAllies") },
+	-- "Duration of Curses on you" (defensive family): the engine scales curse MAGNITUDE on self
+	-- (CurseEffectOnSelf) but has no duration model for curses applied to the player, so there is
+	-- no channel to consume this. Returning nil keeps the coverage gap flag AND removes the old
+	-- live-wrong misparse (the line used to fall through to a generic Duration INC, leaking into
+	-- every skill duration). The real fix needs a player-curse-duration mechanic first.
+	[".*duration of curses on you.*"] = function() return nil end,
 	["your curses have (%d+)%% increased effect if (%d+)%% of curse duration expired"] = function(num, _, limit) return {
 		mod("CurseEffect", "INC", num, { type = "MultiplierThreshold", actor = "enemy", var = "CurseExpired", threshold = tonumber(limit) }, { type = "SkillType", skillType =  SkillType.AppliesCurse })
 	} end,
