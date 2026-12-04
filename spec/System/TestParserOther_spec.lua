@@ -185,4 +185,21 @@ describe("TestParserOther", function()
 		local list2 = parse("10% increased Life Recovery from Flasks")
 		check(list2[1], "FlaskLifeRecovery", "INC", 10)
 	end)
+
+	it("refuses deflection-per-missing-ES instead of a flat DeflectionRating", function()
+		-- the snapshot pins ES to max, so a missing-ES-scaled rating has no consumer value;
+		-- the line must stay a gap, not leak a flat DeflectionRating BASE (window-9 task 4)
+		for _, line in ipairs({
+			"+100 to Deflection Rating per 50 missing Energy Shield",
+			"+85 to Deflection Rating per 50 missing Energy Shield",
+			"+100 to Deflection Rating per 50 missing Energy Shield 300% increased Evasion and Energy Shield",
+		}) do
+			modLib.parseModCache[line] = nil
+			local list = modLib.parseMod(line)
+			assert.is_nil(list, line)
+		end
+		-- plain deflection-rating mods still parse
+		local list2 = parse("10% increased Deflection Rating")
+		check(list2[1], "DeflectionRating", "INC", 10)
+	end)
 end)

@@ -1596,15 +1596,19 @@ grouped into ~35 families. Two structural facts first:
   Cursed condition without any expiry), so the real fix is a player-curse-duration mechanic
   (kind 3) first. Spec: TestParserOther (nil for the family, offensive "Curse Skills have N%
   increased Duration" untouched).
-- Deflection Rating per N missing Energy Shield (2). `DeflectionRating` is a real BASE stat
-  (CalcDefence.lua:1575) but the "per missing ES" component needs a missing-ES value the
-  snapshot engine does not expose (ES is a recovering resource). Needs a design decision.
+- ~~Deflection Rating per N missing Energy Shield (2)~~ **DONE (window 9, task 4):** the
+  live-wrong flat misparse is removed — the line cached to a flat `DeflectionRating BASE N`
+  (wrong at full ES, where the true contribution is 0). The snapshot pins
+  `EnergyShield = MaximumEnergyShield` (CalcDefence.lua:1470-1471) and
+  `conditionLowEnergyShield` only scales recovery caps, not the ES pool, so no missing-ES value
+  exists to scale by — a `DeflectionRatingPerMissingES` stat would be inert wiring. Intercepted
+  as nil: gap kept, flat misparse removed. 3 stale ModCache literals deleted; spec: TestParserOther.
+  Real fix needs an ES-simulation mechanic (kind 3) that exposes missing ES.
 
 **Live-wrong / no-channel — document:**
-- Level of Socketed [Type] Gems (11 total). No item→gem-level channel exists (gem level is
-  per-gem, CalcActiveSkill.lua:809 `GemLevel` BASE on the skill mod list). "+1 to Level of
-  Socketed Strength Gems" misparses to a live `Str BASE 1` (wrong affix applied). Correct fix
-  needs a gem-level channel; until then the misparse is minor (Str +1).
+- ~~Level of Socketed [Type] Gems (11 total)~~ **DONE (window 9, task 1, commit `0caa77e9b`):**
+  a `GemProperty` LIST channel exists (pattern → `applyGemMods` CalcSetup.lua:606 →
+  `effect.level` CalcActiveSkill.lua:835); the live-wrong `Str BASE 1` misparse is gone.
 - per Equipped Item with a [type] Resistance Modifier (12). Needs an equipped-item-with-
   resistance counter; no such channel.
 - per Green / Red Socket (2 + 2). Needs a per-socket-colour counter; no channel (the lines
@@ -1627,7 +1631,8 @@ grouped into ~35 families. Two structural facts first:
   recovery-term item) — commit `b1d90841c`.
 - Window 9: socketed gem level channel DONE (task 1, commit `0caa77e9b`); curse-duration-on-you
   misparse removed via nil intercept (task 2, commit `7c3f638f0`); recovery-share families
-  intercepted as nil (task 3, this commit).
+  intercepted as nil (task 3, commit `945c41cb4`); deflection-per-missing-ES misparse removed
+  via nil intercept (task 4, this commit).
 - Everything else above is documented, not wired: the confirmed-channel families are either
   informational (debuff chances), ambiguous (aura magnitude), or missing their consumer
   channel. Do not re-explore the no-channel families without a new engine mechanic.

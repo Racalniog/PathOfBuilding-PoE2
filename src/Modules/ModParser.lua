@@ -4475,6 +4475,13 @@ local specialModList = {
 	-- have no recovery model (Life BASE only; flasks-apply-to-minions is a separate full-effect
 	-- path), so a share channel would be inert wiring — the real fix needs a minion/ally
 	-- recovery mechanic. Intercepted as nil: gap flag kept, misparse removed.
+	-- "+N to Deflection Rating per 50 missing Energy Shield" (window 9, task 4): misparses to a
+	-- flat DeflectionRating BASE N (live-wrong: the snapshot pins EnergyShield = MaximumEnergyShield,
+	-- so the true contribution is 0 at full ES and unbounded below it; conditionLowEnergyShield only
+	-- scales recovery caps, not the ES pool). No missing-ES value exists to scale by, so a
+	-- DeflectionRatingPerMissingES stat would be inert wiring — intercepted as nil: gap kept, flat
+	-- misparse removed. Real fix needs an ES-simulation mechanic (kind 3) that exposes missing ES.
+	[".*to deflection rating per 50 missing energy shield.*"] = function() return nil end,
 	[".*of life recovery to minions.*"] = function() return nil end,
 	[".*flask life recovery granted to minions.*"] = function() return nil end,
 	[".*recovery from flasks is also applied to minions.*"] = function() return nil end,
