@@ -1365,14 +1365,19 @@ The `AIProgressFolder/PathOfBuilding-PoE2/` working folder was accidentally dele
 `busted-toolchain` survived, restored from the git index). Needs rebuilding before the next wiring
 increment:
 
-- [ ] `gem_census/` scripts: `run.py` / `run_active.py` (thin ctypes wrappers around
+- [x] `gem_census/` scripts: `run.py` / `run_active.py` (thin ctypes wrappers around
       `OptimizeBuild.run`), `unmapped_stats.lua` (support side) and `unmapped_active.lua` (active
       side: walks `data.gems` grantedEffects, counts statSet `stats` + non-zero `constantStats`
-      absent from `statMap`, `skillStatMap` and `skillStatNoCalc`), `classify.py`.
-- [ ] `optimizer-test/reload-check/`: `reload_check_driver.py` + `reload_check.lua` + the three
-      fixture builds (Comet / Ice Shot / Freezing Salvo rares). Known-good references: seal build
-      CombinedDPS 7799.186605925.
-- [ ] Regenerate census baselines: **427 active unmapped**, **304 support unmapped** (after commits
+      absent from `statMap`, `skillStatMap` and `skillStatNoCalc`). Rebuilt 2026-12-04; baselines
+      reproduce. (`classify.py` not rebuilt — the classification doc it fed is gone.)
+- [x] `optimizer-test/reload-check/`: rebuilt 2026-12-04 around the repo's checked-in builds
+      (`src/Builds/Lightning Arrow Deadeye (rares).xml` / `(uniques).xml`); `baseline.txt` holds a
+      sorted dump of every scalar numeric field of `calcsTab.mainOutput` (+ Life/Mana/ES). The old
+      Comet / Ice Shot / Freezing Salvo fixtures and their reference values are gone with the
+      incident; the new baseline is the reference from here on. Gotcha fixed during the rebuild:
+      `arg` values are wiped by HeadlessWrapper boot (capture them before the dofile), and the dump
+      must sort keys (`pairs` order is not stable across runs).
+- [x] Regenerate census baselines: **427 active unmapped**, **304 support unmapped** (after commits
       `64206636c` and `4e10a8748`).
 - [ ] `classification_remaining.md` (1,043 lines) is gone; its *decisions* survive in the project
       memory (NoCalc waves 3-6, triage framework, reverted wirings). Regenerate the tables only if
