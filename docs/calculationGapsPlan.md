@@ -1542,6 +1542,37 @@ Elemental Armament per-ailment damage (`647cfaa1e`), gain-as/convert family (`f2
       slots (~6%), context skill mod lists for shared groups (~4-8%).
 - [ ] Phase 6 in-game measurement of approximation defaults (kill rate, enemies nearby, uptime).
 
+### Known red specs — Rolling Slam statSet regression (discovered 2026-12-05)
+
+Two specs are red at the pre-window-10 tip (`8167bda69`) and stayed red through the upstream merge —
+pre-existing, NOT caused by window-10 work. Left red deliberately: they correctly signal a real
+regression; do not mask with `pending`.
+
+- `spec/System/TestRecentlyConsumed_spec.lua @57` — "counts an additional Aftershock as one more hit
+  for Slams only": the failing assert is `base > 0` (line 62), i.e. a Rolling Slam + Felled Greatclub
+  build computes **TotalDPS = 0**; the aftershock-doubling ratio is never reached.
+- `spec/System/TestBuildOptimizer_spec.lua @216` — "Aftershock slams use the correct hit count":
+  expected 7, got 8.
+
+Root-cause chain: upstream DLL update `601768bd1` ("Update DLLs to SimpleGraphic-v2.5.6", #2586 —
+an ancestor of `8167bda69`) restructured Rolling Slam (`RollingSlamPlayer`, act_str.lua:16108+) into
+a **First Slam / Second Slam statSet model**. Since that update the skill's damage no longer aggregates
+into TotalDPS (0) and its hit count is off by one in the optimizer.
+
+Verified NOT at fault:
+- Parsing of "Slam Skills you use yourself cause an additional Aftershock" → AftershockChance BASE 100
+  with the SkillType.Slam condition (ModParser:2348; ModCache literal at ModCache.lua:9284 is correct;
+  probe confirms Sum("BASE", skillCfg, "AftershockChance") = 100 on the skill).
+- The aftershock consumer block (CalcOffence:4161-4177): it fires for slams without an own-Aftershock
+  statSet label; Rolling Slam's labels are "Rolling Slam"/"First Slam"/"Second Slam" — none matches.
+
+Suspected location: statSet damage aggregation — the `statSetCalcs` passes in CalcActiveSkill
+(createActiveSkill ~:160-180, mergeSkillInstanceMods ~:116-140) and how per-statSet output feeds
+TotalDPS / hit counts. A fix needs a focused window on the statSet architecture, not a late-night
+semantic change. Also fixed this window: `TestMainHandWeaponRange_spec @15` went red when `a9fbd8c02`
+re-wired the recorded-inert `main_hand_weapon_range_+` stat; reverted in `8b5cb4670` (spec pins the
+unmapped state, MEMORY.md records all 9 carriers as projectile spears with no melee consumer).
+
 ---
 
 ## ModCache wrong-shape sweep triage (window 8)
