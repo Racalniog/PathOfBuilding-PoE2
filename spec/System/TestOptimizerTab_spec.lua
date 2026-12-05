@@ -20,19 +20,22 @@ describe("OptimizerTab", function()
 
 	local function start()
 		local launched
-		local realLaunch = LaunchSubScript
-		LaunchSubScript = function(script, funcList, subList, setupText, optionsText, scriptPath, token)
+		-- Launch() resolves LaunchSubScript from the real global table, but the spec runs in a
+		-- sandboxed environment where a bare assignment never reaches it — install on _G.
+		local realLaunch = _G.LaunchSubScript
+		_G.LaunchSubScript = function(script, funcList, subList, setupText, optionsText, scriptPath, token)
 			launched = { script = script, subList = subList, scriptPath = scriptPath, token = token,
 				setup = loadstring("return " .. setupText)(), options = loadstring("return " .. optionsText)() }
 			return "optimizer test job"
 		end
 		tab:Start()
-		-- Results of an earlier run are only discarded after confirming
+		-- Results of an earlier run are only discarded after confirming. Only the confirm popup
+		-- Start() just opened has a confirm control; a popup leaked by an earlier spec must not be clicked.
 		local popup = main.popups[1]
-		if popup then
+		if popup and popup.controls and popup.controls.confirm then
 			popup.controls.confirm:Click()
 		end
-		LaunchSubScript = realLaunch
+		_G.LaunchSubScript = realLaunch
 		return launched
 	end
 
@@ -116,10 +119,10 @@ describe("OptimizerTab", function()
 		launch.subScripts["optimizer test job"].callback("'Spark' is not an active skill gem\nstack traceback: ...")
 		assert.are.equal("^7Status: ^1failed^7 after 0:00: 'Spark' is not an active skill gem", tab:StatusText())
 
-		local realLaunch = LaunchSubScript
-		LaunchSubScript = function() error("compile error") end
+		local realLaunch = _G.LaunchSubScript
+		_G.LaunchSubScript = function() error("compile error") end
 		tab:Start()
-		LaunchSubScript = realLaunch
+		_G.LaunchSubScript = realLaunch
 		assert.is_truthy(tab:StatusText():match("could not be started"))
 		assert.is_true(tab.controls.run:IsEnabled())
 	end)
