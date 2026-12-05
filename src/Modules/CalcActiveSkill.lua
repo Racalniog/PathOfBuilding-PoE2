@@ -111,6 +111,18 @@ local function mergeStatSet(set, onlyGlobals, skillEffect, grantedEffect, env, e
 			end
 		end
 	end
+-- A stat set carrying base_deal_no_damage is a "no-damage umbrella": it models a
+-- multi-hit skill whose damage lives in sibling damaging sets (e.g. Rolling Slam's
+-- "Rolling Slam" umbrella alongside "First Slam"/"Second Slam").
+local function statSetDealsNoDamage(set)
+	for _, stat in ipairs(set.stats or { }) do
+		if stat == "base_deal_no_damage" then
+			return true
+		end
+	end
+	return false
+end
+
 -- Merge skill effect modifiers with given mod list
 -- If a stat set is provided, merge it and global effects from the other stat sets
 function calcs.mergeSkillInstanceMods(env, modList, skillEffect, statSet, extraStats)
@@ -121,6 +133,30 @@ function calcs.mergeSkillInstanceMods(env, modList, skillEffect, statSet, extraS
 	end
 	local selectedGlobalStats = {}
 	local grantedEffect = skillEffect.grantedEffect
+
+	-- B1: the calc defaults to statSet index 1, which for multi-hit skills is the
+	-- no-damage umbrella; its DealNoDamage flag suppresses all damage -> TotalDPS 0.
+	-- When the selected set is such an umbrella and damaging sets exist, sum the
+	-- damaging sets and skip the umbrella so the flag cannot suppress the result.
+	-- Utility skills (umbrella with no damaging sets) fall through unchanged.
+	-- ponytail: damaging sets merge wholesale, so shared constantStats (e.g. attack
+	-- time) aggregate across sets and Elemental Sundering's conditional explosions
+	-- sum as the max-ailments case; attack-time aggregation is uncalibrated -- verify
+	-- against in-game behaviour. Upgrade path: data-level combine markers upstream.
+	if statSet and statSetDealsNoDamage(statSet) then
+		local damagingMerged = false
+		for _, set in ipairs(grantedEffect.statSets) do
+			if set ~= statSet and not statSetDealsNoDamage(set) then
+				mergeStatSet(set, nil, skillEffect, grantedEffect, env, extraStats, modList, selectedGlobalStats)
+				modList:AddList(set.baseMods)
+				damagingMerged = true
+			end
+		end
+		if damagingMerged then
+			return
+		end
+	end
+
 	for _, set in ipairs(statSet and {statSet} or grantedEffect.statSets) do
 		mergeStatSet(set, nil, skillEffect, grantedEffect, env, extraStats, modList, selectedGlobalStats)
 		modList:AddList(set.baseMods)

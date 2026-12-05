@@ -1542,34 +1542,39 @@ Elemental Armament per-ailment damage (`647cfaa1e`), gain-as/convert family (`f2
       slots (~6%), context skill mod lists for shared groups (~4-8%).
 - [ ] Phase 6 in-game measurement of approximation defaults (kill rate, enemies nearby, uptime).
 
-### Known red specs — Rolling Slam statSet regression (discovered 2026-12-05)
+### Known red specs — Rolling Slam FIXED via B1; recovery mismatch still open (updated 2026-12-05)
 
-Two specs are red at the pre-window-10 tip (`8167bda69`) and stayed red through the upstream merge —
-pre-existing, NOT caused by window-10 work. Left red deliberately: they correctly signal real
-regressions; do not mask with `pending`. They are INDEPENDENT issues (an earlier draft of this note
-conflated them; corrected here).
+Two specs were red at the pre-window-10 tip (`8167bda69`) and stayed red through the upstream merge —
+pre-existing, NOT caused by window-10 work. They are INDEPENDENT issues (an earlier draft of this note
+conflated them; corrected here). **Status 2026-12-05:** issue 1 (Rolling Slam 0 DPS) is FIXED via the
+B1 statSet-umbrella summation; issue 2 (recovery/survivability mismatch) remains open. Do not mask any
+remaining red with `pending`.
 
-**1. `TestRecentlyConsumed_spec.lua @57` — Rolling Slam computes TotalDPS = 0.**
-The failing assert is `base > 0` (line 62): a Rolling Slam + Felled Greatclub build has zero DPS, so
-the aftershock-doubling ratio is never evaluated. Fully-mapped mechanism:
+**1. `TestRecentlyConsumed_spec.lua @57` — Rolling Slam computed TotalDPS = 0. FIXED via B1 (2026-12-05).**
+The failing assert was `base > 0` (line 62): a Rolling Slam + Felled Greatclub build had zero DPS, so
+the aftershock-doubling ratio was never evaluated. Root cause (fully mapped):
 - Upstream DLL update `601768bd1` ("Update DLLs to SimpleGraphic-v2.5.6", #2586 — an ancestor of
   `8167bda69`) added `RollingSlamPlayer` (act_str.lua:16108+) with three statSets: [1] "Rolling Slam"
   (an umbrella carrying `base_deal_no_damage`), [2] "First Slam", [3] "Second Slam" (the damage sets).
 - `base_deal_no_damage` → `flag("DealNoDamage")` (SkillStatMap:1781) → CalcOffence:2474
   `canDeal[damageType] = not skillModList:Flag(skillCfg, "DealNo"..damageType, "DealNoDamage")`
-  suppresses every damage type.
-- The calc computes `statSets[activeEffect.statSetCalcs.index]` (CalcActiveSkill:169), default index 1
+  suppressed every damage type.
+- The calc computed `statSets[activeEffect.statSetCalcs.index]` (CalcActiveSkill:169), default index 1
   → the no-damage umbrella → TotalDPS = 0.
-- `base_deal_no_damage` is a widespread pattern (193 occurrences across 7 skill-data files); the engine
-  has no umbrella-set handling, so it only surfaces as 0 DPS when set 1 IS the umbrella (Rolling Slam)
-  and nothing overrides the index (optimizer / default builds).
+- `base_deal_no_damage` is widespread (193 occurrences across 7 skill-data files); 19 skills pair a
+  no-damage statSet[1] umbrella with damaging sibling set(s), and every one computed 0 DPS.
 - Verified NOT at fault: the "Slam Skills you use yourself cause an additional Aftershock" parse
   (ModParser:2348, ModCache literal 9284, probe Sum=100) and the aftershock consumer block
   (CalcOffence:4161-4177 — Rolling Slam's statSet labels contain no "Aftershock").
-- Fix is a DESIGN DECISION (needs user direction): (A) optimizer picks the first damaging statSet — but
-  a single-set pick undercounts the in-game double slam (half-wire risk); (B) sum the damaging statSets
-  into one calc — architecturally correct (both slams land in game) but touches multi-set aggregation for
-  every umbrella skill; (C) upstream data/exporter fix; (D) document + defer. Do not implement blind.
+- **Fix (B1, user-chosen):** `calcLib.mergeSkillInstanceMods` (CalcActiveSkill.lua) now detects a selected
+  statSet that is a no-damage umbrella (`statSetDealsNoDamage`) and, when damaging sibling sets exist,
+  sums all of them and skips the umbrella so its `DealNoDamage` flag cannot suppress the result. Utility
+  skills (umbrella with no damaging set) fall through unchanged. Pinned by
+  `spec/System/TestStatSetUmbrella_spec.lua` (Rolling Slam > 0; Discipline aura stays 0).
+- **ponytail / calibration:** damaging sets merge wholesale, so shared `constantStats` (e.g.
+  `total_attack_time_+_ms`) aggregate across sets, and Elemental Sundering's conditional explosions sum
+  as the max-ailments case. Attack-time aggregation is uncalibrated — verify against in-game behaviour
+  (Phase 6). Upgrade path: data-level combine markers upstream (option C).
 
 **2. `TestBuildOptimizer_spec.lua @216` — recovery-over-horizon survivability mismatch.**
 "counts recovery over the horizon into the survivability score, and not at all at 0": the failing
@@ -1581,8 +1586,6 @@ ward / flask-uptime terms, `b1d90841c`); needs its own window to reconcile the t
 with the current `Survivability` / recovery-rate code.
 
 Also fixed this window: `TestMainHandWeaponRange_spec @15` went red when `a9fbd8c02`
-re-wired the recorded-inert `main_hand_weapon_range_+` stat; reverted in `8b5cb4670` (spec pins the
-unmapped state, MEMORY.md records all 9 carriers as projectile spears with no melee consumer). Also fixed this window: `TestMainHandWeaponRange_spec @15` went red when `a9fbd8c02`
 re-wired the recorded-inert `main_hand_weapon_range_+` stat; reverted in `8b5cb4670` (spec pins the
 unmapped state, MEMORY.md records all 9 carriers as projectile spears with no melee consumer).
 
