@@ -236,7 +236,11 @@ describe("BuildOptimizer", function()
 		local rate = (output.ComprehensiveNetLifeRegen or ((output.NetLifeRegen or output.LifeRegenRecovery or 0) + (output.LifeRecoupRecoveryAvg or 0) - (output.LifeLossLostAvg or 0)))
 			+ (output.ComprehensiveNetEnergyShieldRegen or ((output.NetEnergyShieldRegen or output.EnergyShieldRegenRecovery or 0) + (output.EnergyShieldRecoupRecoveryAvg or 0)))
 			+ (output.LifeLeechRate or 0) + (output.LifeOnHitRate or 0) + (output.EnergyShieldLeechRate or 0) + (output.EnergyShieldOnHitRate or 0)
-		-- ... without the flasks, which the engine counts as a permanent rate
+		-- ... without the flasks, which the engine counts as a permanent rate (at the configured
+		-- uptime share; this test leaves the share at its 0 default). Runic ward regen is a
+		-- deterministic output and counts ungated; the other approximation-gated shares (ES
+		-- recharge uptime) also default to 0 here, so they add nothing to re-derive.
+		+ (output.WardRegenRecovery or 0)
 		local flaskNames = { }
 		for item in pairs(env.flasks) do
 			flaskNames[item.name] = true
@@ -248,7 +252,7 @@ describe("BuildOptimizer", function()
 				end
 			end
 		end
-		local pool = output.LifeRecoverable + output.EnergyShieldRecoveryCap
+		local pool = output.LifeRecoverable + output.EnergyShieldRecoveryCap + (output.Ward or 0)
 		local x = rate * 4 / pool
 		local survivability = output.TotalEHP * (1 + x / (1 + math.abs(x)))
 		local expected = score() ^ 0.5 * survivability ^ 0.5
