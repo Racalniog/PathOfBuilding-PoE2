@@ -1545,31 +1545,44 @@ Elemental Armament per-ailment damage (`647cfaa1e`), gain-as/convert family (`f2
 ### Known red specs — Rolling Slam statSet regression (discovered 2026-12-05)
 
 Two specs are red at the pre-window-10 tip (`8167bda69`) and stayed red through the upstream merge —
-pre-existing, NOT caused by window-10 work. Left red deliberately: they correctly signal a real
-regression; do not mask with `pending`.
+pre-existing, NOT caused by window-10 work. Left red deliberately: they correctly signal real
+regressions; do not mask with `pending`. They are INDEPENDENT issues (an earlier draft of this note
+conflated them; corrected here).
 
-- `spec/System/TestRecentlyConsumed_spec.lua @57` — "counts an additional Aftershock as one more hit
-  for Slams only": the failing assert is `base > 0` (line 62), i.e. a Rolling Slam + Felled Greatclub
-  build computes **TotalDPS = 0**; the aftershock-doubling ratio is never reached.
-- `spec/System/TestBuildOptimizer_spec.lua @216` — "Aftershock slams use the correct hit count":
-  expected 7, got 8.
+**1. `TestRecentlyConsumed_spec.lua @57` — Rolling Slam computes TotalDPS = 0.**
+The failing assert is `base > 0` (line 62): a Rolling Slam + Felled Greatclub build has zero DPS, so
+the aftershock-doubling ratio is never evaluated. Fully-mapped mechanism:
+- Upstream DLL update `601768bd1` ("Update DLLs to SimpleGraphic-v2.5.6", #2586 — an ancestor of
+  `8167bda69`) added `RollingSlamPlayer` (act_str.lua:16108+) with three statSets: [1] "Rolling Slam"
+  (an umbrella carrying `base_deal_no_damage`), [2] "First Slam", [3] "Second Slam" (the damage sets).
+- `base_deal_no_damage` → `flag("DealNoDamage")` (SkillStatMap:1781) → CalcOffence:2474
+  `canDeal[damageType] = not skillModList:Flag(skillCfg, "DealNo"..damageType, "DealNoDamage")`
+  suppresses every damage type.
+- The calc computes `statSets[activeEffect.statSetCalcs.index]` (CalcActiveSkill:169), default index 1
+  → the no-damage umbrella → TotalDPS = 0.
+- `base_deal_no_damage` is a widespread pattern (193 occurrences across 7 skill-data files); the engine
+  has no umbrella-set handling, so it only surfaces as 0 DPS when set 1 IS the umbrella (Rolling Slam)
+  and nothing overrides the index (optimizer / default builds).
+- Verified NOT at fault: the "Slam Skills you use yourself cause an additional Aftershock" parse
+  (ModParser:2348, ModCache literal 9284, probe Sum=100) and the aftershock consumer block
+  (CalcOffence:4161-4177 — Rolling Slam's statSet labels contain no "Aftershock").
+- Fix is a DESIGN DECISION (needs user direction): (A) optimizer picks the first damaging statSet — but
+  a single-set pick undercounts the in-game double slam (half-wire risk); (B) sum the damaging statSets
+  into one calc — architecturally correct (both slams land in game) but touches multi-set aggregation for
+  every umbrella skill; (C) upstream data/exporter fix; (D) document + defer. Do not implement blind.
 
-Root-cause chain: upstream DLL update `601768bd1` ("Update DLLs to SimpleGraphic-v2.5.6", #2586 —
-an ancestor of `8167bda69`) restructured Rolling Slam (`RollingSlamPlayer`, act_str.lua:16108+) into
-a **First Slam / Second Slam statSet model**. Since that update the skill's damage no longer aggregates
-into TotalDPS (0) and its hit count is off by one in the optimizer.
+**2. `TestBuildOptimizer_spec.lua @216` — recovery-over-horizon survivability mismatch.**
+"counts recovery over the horizon into the survivability score, and not at all at 0": the failing
+assert (:255) compares the test's hand-rolled survivability re-derivation (flask recovery subtracted
+from the rate) against `optimizer.Survivability(output, 4, env)` — divergence exceeds the 1e-6
+relative tolerance. UNRELATED to Rolling Slam / aftershocks. Suspected: the hand-rolled formula vs the
+engine's actual recovery-rate composition drifted after the window-7/8 recovery work (ES-recharge /
+ward / flask-uptime terms, `b1d90841c`); needs its own window to reconcile the test's re-derivation
+with the current `Survivability` / recovery-rate code.
 
-Verified NOT at fault:
-- Parsing of "Slam Skills you use yourself cause an additional Aftershock" → AftershockChance BASE 100
-  with the SkillType.Slam condition (ModParser:2348; ModCache literal at ModCache.lua:9284 is correct;
-  probe confirms Sum("BASE", skillCfg, "AftershockChance") = 100 on the skill).
-- The aftershock consumer block (CalcOffence:4161-4177): it fires for slams without an own-Aftershock
-  statSet label; Rolling Slam's labels are "Rolling Slam"/"First Slam"/"Second Slam" — none matches.
-
-Suspected location: statSet damage aggregation — the `statSetCalcs` passes in CalcActiveSkill
-(createActiveSkill ~:160-180, mergeSkillInstanceMods ~:116-140) and how per-statSet output feeds
-TotalDPS / hit counts. A fix needs a focused window on the statSet architecture, not a late-night
-semantic change. Also fixed this window: `TestMainHandWeaponRange_spec @15` went red when `a9fbd8c02`
+Also fixed this window: `TestMainHandWeaponRange_spec @15` went red when `a9fbd8c02`
+re-wired the recorded-inert `main_hand_weapon_range_+` stat; reverted in `8b5cb4670` (spec pins the
+unmapped state, MEMORY.md records all 9 carriers as projectile spears with no melee consumer). Also fixed this window: `TestMainHandWeaponRange_spec @15` went red when `a9fbd8c02`
 re-wired the recorded-inert `main_hand_weapon_range_+` stat; reverted in `8b5cb4670` (spec pins the
 unmapped state, MEMORY.md records all 9 carriers as projectile spears with no melee consumer).
 
