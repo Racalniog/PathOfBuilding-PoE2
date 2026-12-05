@@ -1506,7 +1506,21 @@ Elemental Armament per-ailment damage (`647cfaa1e`), gain-as/convert family (`f2
       calculated as the player's skill, and `support_grenade_ballista_damage_+%_final` (act_str.lua:
       14307) has zero consumers in Modules/SkillStatMap. A correct model needs a totem-actor damage
       pipeline (new architecture). Documented, not implemented.
-- [ ] Leech and flask overflow; Guard from sacrificed life; life-flask-based Guard.
+- [~] Leech and flask overflow; Guard from sacrificed life; life-flask-based Guard.
+      Guard from sacrificed life DONE 2026-12-05: the dodge-roll rune line (SoulCore, ModRunes boots,
+      "Sacrifice 10% of maximum Life to gain that much Guard when you Dodge Roll") misparsed to a flat
+      Life BASE via the generic "N% of maximum life" formList rule; now an explicit Guard MAX source
+      (PercentStat Life, HaveGuard + UseApproximations, mirroring the savage-hit/missing-ES Guard lines),
+      ModParser.lua next to the other Guard patterns; spec in TestDefenceMechanics (10% of Life with
+      approximations, nil without). No ModCache literal existed for the line.
+      Life-flask-based Guard: the pattern already existed ("Excess Life Recovery added as Guard" →
+      Guard MAX x LifeFlaskRecovery, approximations-gated, full-Life excess assumption noted in code);
+      this window added the missing spec coverage (Ultimate Life Flask → sharedGuardAbsorb = lifeTotal).
+      Sibling misparse found, NOT fixed: "Sacrifice N% of maximum Life to gain that much Energy Shield
+      when you Cast a Spell" (item line, ModItemExclusive) still parses as SkillName "Sacrifice" +
+      Life BASE — a per-cast sacrifice-for-ES event channel would be new architecture; do not partially
+      wire. Leech and flask overflow remain open (leech itself is modelled at the engine's rate in the
+      recovery term; "overflow" has no consumer identified).
 - [~] ES recharge / mana / runic ward / flask in the survivability score's recovery term.
   ES/Life recharge DONE (window 7): new `approxESRechargeUptime` count option (approximations-gated,
   default 0 = excluded) feeds `recoveryRate`, which counts `LifeRecharge`/`EnergyShieldRecharge`
