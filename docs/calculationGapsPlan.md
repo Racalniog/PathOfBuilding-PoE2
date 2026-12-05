@@ -1542,13 +1542,13 @@ Elemental Armament per-ailment damage (`647cfaa1e`), gain-as/convert family (`f2
       slots (~6%), context skill mod lists for shared groups (~4-8%).
 - [ ] Phase 6 in-game measurement of approximation defaults (kill rate, enemies nearby, uptime).
 
-### Known red specs — Rolling Slam FIXED via B1; recovery mismatch still open (updated 2026-12-05)
+### Known red specs — all FIXED (Rolling Slam B1, recovery re-derivation, OptimizerTab harness) (updated 2026-12-05)
 
-Two specs were red at the pre-window-10 tip (`8167bda69`) and stayed red through the upstream merge —
-pre-existing, NOT caused by window-10 work. They are INDEPENDENT issues (an earlier draft of this note
-conflated them; corrected here). **Status 2026-12-05:** issue 1 (Rolling Slam 0 DPS) is FIXED via the
-B1 statSet-umbrella summation; issue 2 (recovery/survivability mismatch) remains open. Do not mask any
-remaining red with `pending`.
+Several specs were red at the pre-window-10 tip (`8167bda69`) and stayed red through the upstream merge —
+pre-existing, NOT caused by window-10/11 work. They are INDEPENDENT issues. **Status 2026-12-05 (window-11):
+ALL FIXED** — issue 1 (Rolling Slam 0 DPS) via the B1 statSet-umbrella summation; issue 2 (recovery/
+survivability mismatch) by adding the runic-ward term to the test's re-derivation; and the four
+`TestOptimizerTab` errors by installing the `LaunchSubScript` mock on `_G` and ignoring leaked popups.
 
 **1. `TestRecentlyConsumed_spec.lua @57` — Rolling Slam computed TotalDPS = 0. FIXED via B1 (2026-12-05).**
 The failing assert was `base > 0` (line 62): a Rolling Slam + Felled Greatclub build had zero DPS, so
@@ -1576,16 +1576,29 @@ the aftershock-doubling ratio was never evaluated. Root cause (fully mapped):
   as the max-ailments case. Attack-time aggregation is uncalibrated — verify against in-game behaviour
   (Phase 6). Upgrade path: data-level combine markers upstream (option C).
 
-**2. `TestBuildOptimizer_spec.lua @216` — recovery-over-horizon survivability mismatch.**
-"counts recovery over the horizon into the survivability score, and not at all at 0": the failing
-assert (:255) compares the test's hand-rolled survivability re-derivation (flask recovery subtracted
-from the rate) against `optimizer.Survivability(output, 4, env)` — divergence exceeds the 1e-6
-relative tolerance. UNRELATED to Rolling Slam / aftershocks. Suspected: the hand-rolled formula vs the
-engine's actual recovery-rate composition drifted after the window-7/8 recovery work (ES-recharge /
-ward / flask-uptime terms, `b1d90841c`); needs its own window to reconcile the test's re-derivation
-with the current `Survivability` / recovery-rate code.
+**2. `TestBuildOptimizer_spec.lua @216` — recovery-over-horizon survivability mismatch. FIXED (2026-12-05).**
+"counts recovery over the horizon into the survivability score, and not at all at 0": the failing assert
+(:255) compared the test's hand-rolled survivability re-derivation against `optimizer.Survivability(output,
+4, env)` — divergence beyond the 1e-6 relative tolerance. UNRELATED to Rolling Slam / aftershocks.
+- **Root cause (probed, not guessed):** the engine's recovery-rate composition gained the window-7 runic-ward
+terms (`WardRegenRecovery` added to the rate, `Ward` added to the recovery pool), but the test's re-derivation
+predated them. A probe on the Stormweaver/Spark fixture showed HAND rate 105 vs ENGINE 174.2 — the exact 69.2
+gap was `WardRegenRecovery`, and the engine pool also carried `Ward` (1383). The ES-recharge and flask-uptime
+shares are approximation-gated and default to 0 in this fixture, so they contributed nothing.
+- **Fix:** the re-derivation now adds `(output.WardRegenRecovery or 0)` to the rate and `(output.Ward or 0)`
+to the pool, with a comment noting the gated shares default to 0 here. Full `TestBuildOptimizer` spec green
+(25/0/0).
 
-Also fixed this window: `TestMainHandWeaponRange_spec @15` went red when `a9fbd8c02`
+**3. `TestOptimizerTab_spec.lua` @51/93/113/127 — four errors. FIXED (2026-12-05).**
+The `start()` helper mocks `LaunchSubScript` to capture the optimizer launch, but the spec runs in a sandboxed
+environment where a bare `LaunchSubScript = ...` writes to the sandbox, not the real global table that
+`OptimizerTab:Launch()` reads — so the mock never ran, the empty `_SimpleGraphic.def.lua` stub returned nil,
+and the job failed "could not be started" (standalone) or tripped the popup check (suite, where a popup leaked
+by an earlier spec sat at `popups[1]`). Two fixes: the mock is installed on `_G.LaunchSubScript` (commented so
+it isn't "cleaned" back to a bare assignment), and the post-Start popup check only clicks a top popup that
+actually has a `confirm` control. Spec green: 5/0/0.
+
+Also fixed in earlier windows: `TestMainHandWeaponRange_spec @15` went red when `a9fbd8c02`
 re-wired the recorded-inert `main_hand_weapon_range_+` stat; reverted in `8b5cb4670` (spec pins the
 unmapped state, MEMORY.md records all 9 carriers as projectile spears with no melee consumer).
 
