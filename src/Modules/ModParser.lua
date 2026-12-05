@@ -5438,6 +5438,8 @@ local specialModList = {
 	-- ponytail: assumes half of Energy Shield is missing when you roll; upgrade path = missing ES from the EHP simulation
 	["gain guard equal to (%d+)%% of missing energy shield for (%d+) seconds when you dodge roll"] = function(num) return { mod("Guard", "MAX", 1, { type = "PercentStat", stat = "EnergyShield", percent = num / 2 }, { type = "Condition", var = "HaveGuard" }, { type = "Condition", var = "UseApproximations" }) } end,
 	["gain guard equal to (%d+)%% of maximum life for (%d+) seconds on taking savage hit"] = function(num) return { mod("Guard", "MAX", 1, { type = "PercentStat", stat = "Life", percent = num }, { type = "Condition", var = "HaveGuard" }, { type = "Condition", var = "UseApproximations" }) } end,
+	-- dodge-roll Guard rune (SoulCore): the Life spent is the amount gained as Guard
+	["sacrifice (%d+)%% of maximum life to gain that much guard when you dodge roll"] = function(num) return { mod("Guard", "MAX", 1, { type = "PercentStat", stat = "Life", percent = tonumber(num) }, { type = "Condition", var = "HaveGuard" }, { type = "Condition", var = "UseApproximations" }) } end,
 	["maximum amount of guard is based on maximum energy shield instead"] = { flag("GuardBasedOnEnergyShield") },
 	-- Archon (CalcPerform doActorMisc). Only the approximated Archon uptime reads the recovery period and the event of a source (mana spent);
 	-- a source names the Archon Buff it grants;

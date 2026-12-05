@@ -107,6 +107,28 @@ describe("TestDefenceMechanics", function()
 		assert.is_true(math.abs(output.sharedGuardAbsorb - manaTotal * 0.5) < 1)
 	end)
 
+	it("Excess Life Flask recovery counts as Guard, at the flask's recovery amount", function()
+		build.itemsTab:CreateDisplayItemFromRaw([[
+			Test Flask
+			Ultimate Life Flask
+		]])
+		build.itemsTab:AddDisplayItem()
+		build.itemsTab.slots["Flask 2"]:SetSelItemId(build.itemsTab.items[1].id)
+		build.itemsTab.slots["Flask 2"].active = true
+		local lifeTotal = build.itemsTab.items[1].flaskData.lifeTotal
+		local output = setup("Excess Life Recovery added as Guard for 10 seconds", { conditionHaveGuard = true, useApproximations = true })
+		assert.is_true(lifeTotal > 0)
+		assert.is_true(math.abs(output.sharedGuardAbsorb - lifeTotal) < 1)
+	end)
+
+	it("Guard from sacrificed Life on a Dodge Roll counts the sacrificed share", function()
+		local rune = "Sacrifice 10% of maximum Life to gain that much Guard when you Dodge Roll"
+		-- event-based: needs the "Do you have Guard?" config and approximations
+		assert.is_nil(setup(rune, { conditionHaveGuard = true }).sharedGuardAbsorb)
+		local output = setup(rune, { conditionHaveGuard = true, useApproximations = true })
+		assert.is_true(math.abs(output.sharedGuardAbsorb - output.Life * 0.1) < 1)
+	end)
+
 	it("recoups damage taken from deflected hits and damage blocked", function()
 		local output = setup("+3000 to Deflection Rating\n15% of Damage taken from Deflected Hits Recouped as Life")
 		local p, e = output.DeflectChance / 100, output.DeflectEffect / 100
