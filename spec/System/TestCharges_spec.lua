@@ -133,4 +133,37 @@ describe("TestCharges", function()
 		assert.are.near(output.Speed * perUse * 4, output.PowerChargesConsumedRecentlyApprox, 1e-9)
 		assert.are.near(output.Speed * perUse * 4, build.calcsTab.mainEnv.modDB:GetMultiplier("PowerChargesConsumedRecently"), 1e-9)
 	end)
+
+	it("reads skill-sourced charge bonuses once from the skill's mod list", function()
+		local approx = { useApproximations = true, approxKillsPerSecond = 0.2 }
+		-- Cull the Weak needs a Spear to not be disabled (a disabled skill merges no support mods)
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nHardwood Spear\n")
+		build.itemsTab:AddDisplayItem()
+		-- Cull the Weak generates charges; Charge Profusion II adds 30% (any type) + 15% (a random type).
+		-- Pasted directly because setup() appends its own " 20/0 1" suffix to the skill argument.
+		build.skillsTab:PasteSocketGroup("Cull the Weak 20/0 1\nCharge Profusion II 1/0 1\n")
+		-- 0.2 kills/s x 30% = 0.06 charges/s, perGain 1.45, x 15 s = 1.305 (at most 3)
+		assert.are.near(math.min(3, 0.06 * 1.45 * 15), setup("30% chance to gain a Frenzy Charge on kill", approx).FrenzyCharges, 1e-9)
+		-- a configuration-sourced bonus and a skill-sourced one each count once (summing both mod lists would double-count)
+		assert.are.near(math.min(3, 0.06 * (1 + 0.10 + 0.30 + 0.15) * 15),
+			setup("30% chance to gain a Frenzy Charge on kill\n10% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge", approx).FrenzyCharges, 1e-9)
+		-- without the support the per-gain bonus is gone: 0.06 x 15 = 0.9 (PasteSocketGroup appends, so reset first)
+		build.skillsTab.socketGroupList = { }
+		build.skillsTab:PasteSocketGroup("Cull the Weak 20/0 1\n")
+		assert.are.near(0.9, setup("30% chance to gain a Frenzy Charge on kill", approx).FrenzyCharges, 1e-9)
+	end)
+
+	it("skill-sourced skip-consume chance reduces the removing rate", function()
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nWrapped Quarterstaff\n")
+		build.itemsTab:AddDisplayItem()
+		-- Perpetual Charge: 25% of consuming uses still count as consuming but do not remove
+		build.skillsTab:PasteSocketGroup("Falling Thunder 20/0 1\nPerpetual Charge 1/0 1\n")
+		local output = setup("30% chance to gain a Power Charge on kill", { useApproximations = true, approxKillsPerSecond = 1 })
+		assert.is_true(output.Speed > 0)
+		-- 0.3 charges/s; 75% of uses remove them, so a use finds the charges of 1 / (0.75 x speed) seconds
+		local perUse = math.min(3, 0.3 * math.min(15, 1 / (0.75 * output.Speed)))
+		assert.are.near(perUse, output.PowerCharges, 1e-9)
+		-- every consuming use counts (the ponytail rule), even the ones that skipped removing
+		assert.are.near(output.Speed * perUse * 4, output.PowerChargesConsumedRecentlyApprox, 1e-9)
+	end)
 end)

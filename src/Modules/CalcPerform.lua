@@ -1067,8 +1067,12 @@ local function approxCharges(env, charge, rates, key)
 	end
 	local max, duration = output[charge.."ChargesMax"], output[charge.."ChargesDuration"]
 	local cap = charge == "Power" and modDB:Flag(nil, "LosePowerChargesOnMax") and m_max(max - 1, 0) or max
-	local perGain = 1 + (m_min(modDB:Sum("BASE", nil, "AdditionalChargeChance"), 100) + m_min(modDB:Sum("BASE", nil, "Additional"..charge.."ChargeChance"), 100)) / 100
-		+ m_min(modDB:Sum("BASE", nil, charge.."ChargeFillChance"), 100) / 100 * m_max(max - 1, 0)
+	-- Bonus stats are read once from the skill's mod list: skill-sourced mods (Charge Profusion support,
+	-- Perpetual Charge) land there, and its parent carries the player modDB, so one read counts every
+	-- source exactly once (reading both lists would double-count; see window-14 lesson).
+	local bonusDB = skill and skill.skillModList or modDB
+	local perGain = 1 + (m_min(bonusDB:Sum("BASE", cfg, "AdditionalChargeChance"), 100) + m_min(bonusDB:Sum("BASE", cfg, "Additional"..charge.."ChargeChance"), 100)) / 100
+		+ m_min(bonusDB:Sum("BASE", cfg, charge.."ChargeFillChance"), 100) / 100 * m_max(max - 1, 0)
 	local toAllies = modDB:Flag(nil, charge.."ChargesToAllies")
 	local total = toAllies and 0 or gain * perGain
 	local consumes = skill and skill.skillTypes[SkillType["SkillConsumes"..charge.."ChargesOnUse"]] and not skill.skillModList:Flag(cfg, "Condition:CannotConsumeCharges")
@@ -1078,7 +1082,7 @@ local function approxCharges(env, charge, rates, key)
 		if not rates.speed then
 			return
 		end
-		local removing = rates.speed * (1 - m_min(modDB:Sum("BASE", cfg, "ChargeNotRemovedChance"), 100) / 100)
+		local removing = rates.speed * (1 - m_min(bonusDB:Sum("BASE", cfg, "ChargeNotRemovedChance"), 100) / 100)
 		if critConsumes then
 			average = calcLib.approxSupplyShare(total, removing)
 			output.EnduranceCritShareApprox = average * 100
@@ -1108,7 +1112,7 @@ local function approxCharges(env, charge, rates, key)
 		end
 		t_insert(lines, s_format("= %.2f ^8(charges gained per second)", total))
 		if critConsumes then
-			t_insert(lines, s_format("/ %.2f ^8(attacks per second that remove one)", rates.speed * (1 - m_min(modDB:Sum("BASE", cfg, "ChargeNotRemovedChance"), 100) / 100)))
+			t_insert(lines, s_format("/ %.2f ^8(attacks per second that remove one)", rates.speed * (1 - m_min(bonusDB:Sum("BASE", cfg, "ChargeNotRemovedChance"), 100) / 100)))
 			t_insert(lines, s_format("= %.0f%% ^8(of attacks find an Endurance Charge and crit, at most 100%%, approx.)", average * 100))
 			t_insert(lines, s_format("%.2f ^8(consumed in the past 4 seconds: %.2f attacks per second x share x 4)", consumedRecently, rates.speed))
 		elseif consumes then

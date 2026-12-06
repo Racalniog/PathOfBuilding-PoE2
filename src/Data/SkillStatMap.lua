@@ -3220,6 +3220,15 @@ return function(mod, flag, skill)
 ["chance_to_gain_1_more_charge_%"] = {
 	mod("AdditionalChargeChance", "BASE", nil)
 },
+-- Charge Profusion II's random variant and Perpetual Charge's skip-consume chance. Skill-sourced:
+-- the charge approximation reads these from the skill's list (its parent carries the player modDB,
+-- so one read counts each term once - see approxCharges' bonusDB).
+["chance_to_gain_1_more_random_charge_%"] = {
+	mod("AdditionalChargeChance", "BASE", nil),
+},
+["charge_skip_consume_chance_%"] = {
+	mod("ChargeNotRemovedChance", "BASE", nil),
+},
 ["apply_X_armour_break_on_hit"] = {
 	flag("Condition:CanArmourBreak", { type = "GlobalEffect", effectType = "Buff", effectName = "ArmourBreak" }),
 	mod("ArmourBreakPerHit", "BASE", nil),
