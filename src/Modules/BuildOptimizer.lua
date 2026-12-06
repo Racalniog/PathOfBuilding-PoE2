@@ -1215,7 +1215,20 @@ local function craftAffixes(ctx, item, slotName, extra)
 			break
 		elseif not retried and #idle > 0 then
 			retried = true
-			candidates = allCandidates
+			-- The pass that just ended tested every current candidate against this exact state (nothing
+			-- was committed) and found nothing, so testing them again would be identical evaluations.
+			-- Only the affixes never tried on this state (the idle ones, and those that did not fit
+			-- back then) are worth another look next to what has been chosen since
+			local tried = { }
+			for _, modId in ipairs(candidates) do
+				tried[modId] = true
+			end
+			candidates = { }
+			for _, modId in ipairs(allCandidates) do
+				if not tried[modId] then
+					t_insert(candidates, modId)
+				end
+			end
 		elseif not comboTried then
 			comboTried = true
 			local combo, comboScore = findCombo()
