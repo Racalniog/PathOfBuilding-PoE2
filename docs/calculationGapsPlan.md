@@ -1604,6 +1604,32 @@ the two stats; snapshot refreshed). Full suite 1153/0/0/0, reload-check FAILURES
 gain-side event models: Cull the Weak's on-kill grant and the armour-break/heavy-stun/perfect-timing
 charge probabilities (the bonus stats now have a consumer, but gem-only gain stays 0).
 
+**Window-A4 warcry echo (2026-12-06): Echoing Cry wired into the existing repeat machinery.**
+`base_warcry_echo_X_times` → `RepeatCount` (tagged `SkillType.Warcry` — the repeat gate in
+CalcOffence `repeatSkillTypesCheck` now admits Warcry because the only Warcry RepeatCount source is
+this tagged mod) and `warcry_echo_area_of_effect_+%_final_per_repeat` →
+`RepeatPerRepeatAreaOfEffect` (INC; consumed under `repeatMode` in the Repeats block, average mode
+halves it). Test: Infernal Cry + Echoing Cry → Repeats 3 and average AoE net-equal (per-repeat
++100% × the support's −50% MORE = 2 × 0.5 = 1 — only true with both channels; TestSeals 5/0/0/0).
+**Dead, do-not-re-explore:** `support_echoing_cry_warcry_monster_power_+%_final` — WarcryPower is a
+player-level stat read from the player modDB (CalcPerform:1770, CalcOffence:3528); skill-side
+support mods never reach it (only GlobalEffect *flags* propagate, numeric mods don't), so a
+skill-sourced INC has no consumer path without a new propagation model. Also left: the echo delay
+(`warcry_echo_delay_ms_from_support`, display-only via SkillStatNoCalc) and
+`skill_unusable_until_moved_X_distance` (movement penalty, no model). Census delta: support
+294 → 292 (−2). Full suite + reload-check per §2 log.
+
+**Window-A5 projectile overrides (2026-12-06): adjudicated dead — no clean wiring remains.**
+Every projectile stat left in the census is behavioural with no model behind it: nova projection
+(Wildshards II/III `..._fire_8_additional_projectiles_in_nova[_per_wildshard_stack]` — no nova
+model), direction-matching (Alignment II/III — no direction/aiming state anywhere in CalcOffence),
+random fork/chain/pierce (Gambleshot), speed randomisation (Fluke II), fork-from-frozen chance
+(FreezeFork — a ForkCount model exists at CalcOffence:1533 but there is no fork-*chance* channel
+anywhere), knockback-distance weakness (PunchThrough), spectral-volley conditionals. Greps for
+`chance_to_fork`/`ForkChance`/nova/`Direction` in SkillStatMap + Modules return nothing. Verdict:
+these need dedicated behavioural models (nova projection, direction condition, stochastic fork),
+not stat mappings — closed as a family, do not re-investigate without a user direction call.
+
 - [x] Suffix-analogy sweep FINISHED 2026-12-04 (`gem_census/suffix_match.py`, both sides):
       30 support + 40 active analogue candidates, every one triaged. Wired from the sweep:
       Elemental Armament per-ailment damage (`647cfaa1e` — see §2 commits) and the gain-as/convert
