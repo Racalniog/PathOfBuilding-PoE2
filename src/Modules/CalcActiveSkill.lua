@@ -937,6 +937,19 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 		end
 	end
 
+	-- Combo requirement gate: "Requires N Combo stacks to use" (Mantra of Destruction, Combo Finisher support).
+	-- Combo stacks are the configured count (ConfigOptions "Combo:", Multiplier:ComboStacks), the same source
+	-- the per-combo Multipliers read. ponytail: the count is static config, not a gain/decay model; upgrade
+	-- path = a combo acquisition approximation like approxCharges (CalcPerform.lua).
+	local requiredComboStacks = skillModList:Sum("BASE", activeSkill.skillCfg, "RequiredComboStacks")
+	if requiredComboStacks > 0 then
+		local comboStacks = env.player.modDB:Sum("BASE", nil, "Multiplier:ComboStacks")
+		if comboStacks < requiredComboStacks then
+			skillFlags.disable = true
+			activeSkill.disableReason = activeSkill.disableReason or ("Requires " .. requiredComboStacks .. " Combo stacks to use")
+		end
+	end
+
 	-- Add active mine multiplier
 	if skillFlags.mine then
 		activeSkill.activeMineCount = (env.mode == "CALCS" and activeEffect.srcInstance.skillMineCountCalcs) or (env.mode ~= "CALCS" and activeEffect.srcInstance.skillMineCount)

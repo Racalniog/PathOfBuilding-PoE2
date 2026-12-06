@@ -1031,6 +1031,15 @@ return function(mod, flag, skill)
 ["skill_maximum_number_of_combo_stacks"] = {
 	mod("Multiplier:ComboStacksMax", "BASE", nil),
 },
+["active_skill_required_number_of_combo_stacks"] = {
+	mod("RequiredComboStacks", "BASE", nil),
+},
+["support_combo_finisher_required_number_of_combo_stacks"] = {
+	mod("RequiredComboStacks", "BASE", nil),
+},
+["area_of_effect_+%_per_combo_stack"] = {
+	mod("AreaOfEffect", "INC", nil, 0, 0, { type = "Multiplier", var = "ComboStacks", limitVar = "ComboStacksMax" }),
+},
 ["support_no_fear_damage_+%_final_per_second_up_to_30%"] = {
 	mod("Damage", "MORE", nil, 0, 0,
 		{ type = "Condition", var = "UsingStoicism" },
