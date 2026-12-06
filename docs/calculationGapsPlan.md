@@ -2030,3 +2030,54 @@ overlap (a stat can match two buckets); they are order-of-magnitude, not a parti
 land. Next window: pick the engine family that unblocks the most (E1 event bus, ~120+ stats) and
 build it behind a spec, then re-run the census against the new channel. Do **not** wire inert
 flags or guess effectNames — the discipline that caught the reverted inert wirings still holds.
+
+## Active-census adjudication (window C2, 2026-12-06)
+
+**Census tooling verified accurate.** `gem_census/run_active.py` → `unmapped_active.lua` counts a
+gem stat unmapped only if it is absent from `statSet.statMap`, `data.skillStatMap`, AND
+`data.skillStatNoCalc` (Data.lua:946 loads `data.skillStatMap`). The stored `act_now.txt` was
+**stale** (generated 2026-12-04, before the combo/heat/thorns mappings). Regenerated it: the true
+active target is **418**, not 423. The 6-stat delta is exactly correct — dropped (since mapped):
+`active_skill_required_number_of_combo_stacks` (A1, `064dcbdb8`), `consume_X_heat_on_skill_use`,
+`active_skill_all_damage_%_as_fire_if_heat_is_consumed`, `firestorm_damage_+%_if_consumed_fire_infusion`,
+`firestorm_secondary_radius_+_if_consumed_fire_infusion`, `thorns_damage_modifiers_apply_to_spell_damage`;
+added: `main_hand_weapon_range_+` (known-inert implementation, do not re-explore). Lesson: refresh
+the census snapshot before adjudicating — a stale snapshot inflates the target and sends you after
+phantom stats.
+
+**Active stats are skill-scoped** (merge into `skillModList`, read via `calcLib.mod(skillModList,
+...)`), so the support→modDB scope mismatch of window C1 does **not** apply here. Yet the family
+shape is identical to support — event-driven (~72), entity/projectile (~74, the A5 family already
+declared dead), cost/charge (~39), cannot (~13), ailment (~29), stack/per-unit (~many). Active-
+specific findings from the channel checks:
+
+- **Damage conversion is physical-only.** `PhysicalDamageGainAsCold/Fire/Lightning` BASE exist
+  (SkillStatMap.lua:1271-1284) for `active_skill_base_physical_damage_%_to_gain_as_*`. The census
+  conversion stats are `all_damage_%_to_gain_as_*` (Wolf LunarBlessing, Mantra ×2) and
+  `non_skill_*` (Ancestral Cry, Mana Tempest) — different damage pools with **no channel**. Dead.
+- **`SkillMovementSpeed` is a multiplier, not a base.** Mapped from
+  `movement_speed_+%_final_while_performing_action` (SkillStatMap.lua:513), consumed as
+  `calcLib.mod(skillModList, ...)` (CalcOffence.lua:3401). The census `*_base_movement_speed`
+  stats (Shield Charge ×5, Bear Rampage, Twister) are base dash speeds, not +% modifiers — the
+  channel shape does not fit. The `*_movement_speed_penalty_+%_while_performing_action` family is
+  already mapped (:517-523). No clean win.
+- **Exposure channels exist but don't match the census.** `ColdExposureChance`/`LightningExposureChance`
+  BASE are mapped (:1946-1953) for exposure-on-hit chance. The census exposure stats are
+  `*_exposure_compounding_magnitude` (Frost Bomb — compounding is dead) and
+  `exposure_does_not_apply_to_enemies_of_level_higher_than_X` (no enemy-level model). Dead.
+- **Charge requirements are skillData reads.** `skill_requires_X_ultimate_charge` (:129) and
+  `active_skill_requires_X_glory` (:3493) are `skill(...)` flags with **no consumer** in Calc*
+  (grep: ultimate-charge requirement is not gated anywhere). The census `active_skill_requires_X_
+  endurance/frenzy/power_charges` (×5) have no gate channel → dead (or engine: a charge-requirement
+  gate, low value).
+- **Stack/per-unit conversion dominates the rest** (arctic_armour per_stack, toxic_pustule per
+  stored_poison, tempest_bell per_ailment, lightning_rod/poison_cloud counts, compounding ignites,
+  monster_power stats). → E1/E2/E3, same as support.
+
+**Conclusion:** the active census (418) is adjudicated at family level; it is the same shape as
+support — no direct wiring wins, the bottleneck is the E1–E4 engine backlog. Both censuses are now
+adjudicated and the snapshots are fresh (support 292 @ 2026-12-06 16:59, active 418 @ 2026-12-06).
+Roadmap task #2 (active wiring) is therefore complete-as-adjudication and, like #1, is blocked on
+#3. **The single highest-value next increment is engine family E1 (the event/trigger bus, ~120+
+stats across both censuses)**, built behind a spec; re-run both censuses against the new channel
+afterward. E2 (entity) and E3 (positional/recent-history) follow.
