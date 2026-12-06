@@ -1440,8 +1440,8 @@ increment:
 
 ### 2. Continue gem-stat wiring (Phase 2, ongoing)
 
-Current gap: **419 active + 300 support** unmapped stats (measured 2026-12-06 on clean HEAD 424/303,
-minus the 8 stats wired below; post-sweep, all suffix analogues triaged).
+Current gap: **418 active + 298 support** unmapped stats (measured 2026-12-06 on clean HEAD 424/303,
+minus the stats wired below — window-14 batch took 419/300 → 418/298, see below; post-sweep, all suffix analogues triaged).
 Method that is working: for each census stat,
 check whether an existing engine channel already consumes the equivalent mod (suffix-analogy sweep
 against `SkillStatMap.lua` + `grep` of `Modules/` for the mod var). Wired so far this phase:
@@ -1464,6 +1464,44 @@ condition→charge channel), corpse conservation / warcry echo / projectile-over
 Already-adjudicated dead ends confirmed untouched: maim/hinder/intimidate on-hit (informational
 only, window-8 verdict — no consumed stat), maim negation flags (nothing to gate). Next window
 should pick 5+ mechanic-model families from this list as a batch, not drip-feed them.
+
+**Window-14 batch (2026-12-06, "pick them")**: of the five candidate families, one (combo stacks) is
+wired and four are adjudicated (charge-gain reverted after a regression; exposure / incinerate / verisium
+no-honest-consumer — documented, not half-wired).
+- **Combo stacks — WIRED (3 stats).** `active_skill_required_number_of_combo_stacks` (Mantra of
+  Destruction) and `support_combo_finisher_required_number_of_combo_stacks` (Combo Finisher) → new
+  `RequiredComboStacks` channel, consumed by a gate in CalcActiveSkill: when the configured combo count
+  (`Multiplier:ComboStacks`, ConfigOptions "Combo:") is below the requirement the skill is disabled with
+  "Requires N Combo stacks to use" — same source the per-combo Multipliers read. `area_of_effect_+%_per_combo_stack`
+  (Vruun's Inevitability) → AreaOfEffect INC on the existing `Multiplier:ComboStacks`/`ComboStacksMax`
+  channel (6% × stacks, capped at the 10-stack maximum). Spec: TestComboStacks (3 tests).
+  ponytail: the stack count is static config, not a gain/decay model; upgrade path = a combo acquisition
+  approximation like approxCharges.
+- **Charge-gain-on-condition — REVERTED this window, documented (2 stats + a pipeline read).** I mapped
+  `chance_to_gain_1_more_random_charge_%` (Charge Profusion II) → `AdditionalChargeChance` and
+  `charge_skip_consume_chance_%` (Perpetual Charge) → `ChargeNotRemovedChance`, and extended approxCharges
+  (CalcPerform) to also read the main skill's skillModList. That read **double-counts**: skillModList overlaps
+  the player modDB, so a global/config-sourced term (e.g. the custom "Skills have 10% chance to not remove
+  Charges" mod) is counted by both reads — TestCharges caught it (per-use 0.2976 vs the correct 0.2645). The
+  family is also unobservable end-to-end: PoE2 gem data has no charge-on-hit/kill/crit gain stat (gain is
+  event-driven — armour break, heavy stun, perfect timing, combo spend — none mapped yet), so the pipeline's
+  gain stays 0 and the bonus has nothing to scale. Reverted both mappings and the pipeline read; the real
+  charge-gain model is the gain-side event channels, which need their own rate model (a dedicated batch). The
+  two bonus stats stay unmapped (back in the support census).
+- **Exposure compounding — NO honest consumer (2 stats, documented).** FrostBomb's
+  `active_skill_all_elemental_exposure_compounding_magnitude(+_cap)` is a per-pulse stacking model with a
+  cap; the engine has only flat `ExtraExposure`/`Extra<element>Exposure` (single application, summed at
+  CalcPerform exposure loop). Mapping compounding to the flat mod would be a semantic error, and PoB applies
+  exposure statically (no pulse loop) — a compounding model needs a pulse/refresh model first.
+- **Incinerate fuel — NO honest consumer (3 stats, documented).** `incinerate_fuel_gain_per_mana_spent` /
+  `_maximum_fuel` / `_minimum_fuel_to_use` (+ the stage stats) are a cross-skill mana→fuel resource; the
+  engine has no fuel resource, and the per-stage damage constant is 0 (stages affect sustain/cast-time only).
+  The Snipe precedent (`Multiplier:SnipeStage`) models per-cast stages within one skill, not a mana-fed fuel pool.
+- **Verisium infusion — NO honest consumer (2 stats, documented).** Skyfall consumes a Verisium Infusion to
+  raise the minion count (`verisium_comet_number_of_minions_to_create` etc.); the engine has no per-cast
+  minion-count channel. The stats exist only in `src/Data/Skills/other.lua`; grep found no consumer.
+- Census delta exactly the wired stats: 419/300 → **418 active / 298 support** (−1 active Mantra stat;
+  −2 support: Combo Finisher, Vruun AoE). The reverted charge stats are back in the support census. Reload-check FAILURES 0.
 
 - [x] Suffix-analogy sweep FINISHED 2026-12-04 (`gem_census/suffix_match.py`, both sides):
       30 support + 40 active analogue candidates, every one triaged. Wired from the sweep:
