@@ -1452,6 +1452,19 @@ Elemental Armament per-ailment damage (`647cfaa1e`), gain-as/convert family (`f2
 skill resource-consumption conditions — Firestorm Fire Infusion, Cluster Grenade Heat, Profanity
 Corpse, Fist of Kalguur Runic Boost — plus Briarpatch thorns re-flag (2026-12-06, see below).
 
+**Long-tail triage (2026-12-06, post resource-condition commit)**: re-measured census 419 active /
+300 support; re-triaged the active long tail against existing engine channels. Verdict: **no cheap
+wiring remains** — every surviving family needs a full mechanic model (standing decision permits
+building these, ≥5 channels per dedicated window): combo stacks (~8 stats, Mantra/Vruun supports —
+no stack counter), Incinerate fuel (3 stats — no fuel resource), exposure compounding (2 stats,
+FrostBomb — engine has flat `ExtraExposure`/`ExtraFireExposure` but compounding-with-cap is a
+different model; mapping to the flat mod would be semantically wrong), verisium infusion (2 stats —
+resource model, no gated-stat consumer), charge-gain-on-condition (~6 support stats — no
+condition→charge channel), corpse conservation / warcry echo / projectile-override families.
+Already-adjudicated dead ends confirmed untouched: maim/hinder/intimidate on-hit (informational
+only, window-8 verdict — no consumed stat), maim negation flags (nothing to gate). Next window
+should pick 5+ mechanic-model families from this list as a batch, not drip-feed them.
+
 - [x] Suffix-analogy sweep FINISHED 2026-12-04 (`gem_census/suffix_match.py`, both sides):
       30 support + 40 active analogue candidates, every one triaged. Wired from the sweep:
       Elemental Armament per-ailment damage (`647cfaa1e` — see §2 commits) and the gain-as/convert
