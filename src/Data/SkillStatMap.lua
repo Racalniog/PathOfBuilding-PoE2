@@ -1031,6 +1031,11 @@ return function(mod, flag, skill)
 ["skill_maximum_number_of_combo_stacks"] = {
 	mod("Multiplier:ComboStacksMax", "BASE", nil),
 },
+["additional_combo_gain_chance_%"] = {
+	-- Practiced Combo: "chance to build additional Combo on Hit". Combo gain is not modeled; this
+	-- feeds the skill-side approximation in CalcActiveSkill (see the combo gate's ponytail there).
+	mod("ComboGainChanceInc", "BASE", nil),
+},
 ["active_skill_required_number_of_combo_stacks"] = {
 	mod("RequiredComboStacks", "BASE", nil),
 },

@@ -950,6 +950,19 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 		end
 	end
 
+	-- Practiced Combo ("chance to build additional Combo on Hit"): combo gain is not modeled (ponytail
+	-- above), so approximate: the configured count is treated as the gain-limited equilibrium and the
+	-- extra gain chance scales it proportionally on the skill-side view the per-stack Multipliers read.
+	-- The cap comes free via each tag's limitVar (ComboStacksMax); the requirement gate keeps reading
+	-- the raw configured count. Upgrade path = a real combo acquisition model like approxCharges.
+	local comboGainInc = skillModList:Sum("BASE", activeSkill.skillCfg, "ComboGainChanceInc")
+	if comboGainInc > 0 then
+		local comboStacks = env.player.modDB:Sum("BASE", nil, "Multiplier:ComboStacks")
+		if comboStacks > 0 then
+			skillModList:NewMod("Multiplier:ComboStacks", "BASE", m_floor(comboStacks * comboGainInc / 100), "Skill:" .. activeGrantedEffect.id)
+		end
+	end
+
 	-- Add active mine multiplier
 	if skillFlags.mine then
 		activeSkill.activeMineCount = (env.mode == "CALCS" and activeEffect.srcInstance.skillMineCountCalcs) or (env.mode ~= "CALCS" and activeEffect.srcInstance.skillMineCount)

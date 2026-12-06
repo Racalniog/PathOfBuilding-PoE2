@@ -88,4 +88,19 @@ describe("TestComboStacks", function()
 		-- 6% per stack x 3 stacks, capped by the 10-stack maximum
 		assert.are.same(18, skill.skillModList:Sum("INC", skill.skillCfg, "AreaOfEffect"))
 	end)
+
+	it("Practiced Combo's extra gain chance scales the per-stack view, capped by the maximum", function()
+		equip("Test Mace\nMarauding Mace")
+		socket("Armour Breaker 20/0  1\nPracticed Combo 1/0  1\nVruun's Inevitability 1/0  1")
+		setCombo(3)
+		local skill = activeSkill("ArmourBreakerPlayer")
+		assert.is_not_nil(skill)
+		assert.falsy(skillFlags(skill).disable)
+		-- floor(3 x 40%) = 1 extra stack on the skill-side view: 4 stacks x 6% AoE
+		assert.are.same(24, skill.skillModList:Sum("INC", skill.skillCfg, "AreaOfEffect"))
+		setCombo(10)
+		skill = activeSkill("ArmourBreakerPlayer")
+		-- 10 + floor(10 x 40%) = 14, capped by the 10-stack maximum: same as unboosted
+		assert.are.same(60, skill.skillModList:Sum("INC", skill.skillCfg, "AreaOfEffect"))
+	end)
 end)
