@@ -1575,6 +1575,35 @@ consume counts, `spread_contagion_base_radius_when_using_corpse`, `infernal_cry.
 −5 stale window-12/14/16 mappings never reflected in the snapshot; snapshot refreshed).
 Reload-check FAILURES 0.
 
+**Window-A1 combo acquisition (2026-12-06): Practiced Combo's extra gain chance wired.**
+`additional_combo_gain_chance_%` → new `ComboGainChanceInc` channel; CalcActiveSkill converts it
+skill-side: a derived `Multiplier:ComboStacks` BASE = floor(configured count × chance/100) stacks on
+the configured count for the per-stack Multipliers' view, the requirement gate keeps reading the raw
+configured count, and the cap comes free via each tag's limitVar (ComboStacksMax). ponytail: assumes
+the configured count is the gain-limited equilibrium; upgrade path = a real combo acquisition model
+like approxCharges. Remaining combo family stays dead without that model:
+`base_combo_stacks_decay_delay_ms` (no decay/timing model), `repeat_last_step_of_combo_attack`
+(Crescendo II, no repeat model), `chance_%_to_gain_power_charges_per_combo_spent` (Ailith Lineage —
+needs combo-spend AND charge-gain event models, the task-A2 family),
+`combo_only_stacks_from_hits_with_weapon_restriction` (no gain model). Spec: TestComboStacks
+4/0/0/0 (3 stacks → effective 4 = 24% AoE; 10 stacks → capped at 10 = 60%). Census delta: support
+297 → 296 (−1, this stat; snapshot refreshed). Reload-check FAILURES 0.
+
+**Window-A2 charge bonus reads (2026-12-06): Charge Profusion II + Perpetual Charge wired.**
+`chance_to_gain_1_more_random_charge_%` → `AdditionalChargeChance` (already a channel; ponytail: the
+random-type variant counts in full for each type, like the any-type stat) and `charge_skip_consume_chance_%`
+→ `ChargeNotRemovedChance` (already read in approxCharges). The two SkillStatMap mappings are inert
+alone: the gem-sourced mods live on skillModList whose parent IS the player modDB (window-14 lesson —
+never sum both), so approxCharges now reads its bonus stats once from `bonusDB = skill and
+skill.skillModList or modDB` (perGain, removing, crit-share breakdown). Test discovery: a *disabled*
+skill merges no support mods at all (Cull the Weak needs a Spear), and the harness's setup() appends
+its own " 20/0 1" to the skill argument — gem-group tests paste socket groups directly. Spec:
+TestCharges 12/0/0/0 (0.06/s × perGain 1.45 × 15 s = 1.305; config-sourced + skill-sourced bonuses
+each count once; 75% skip-consume raising the per-use find). Census delta: support 296 → 294 (−2,
+the two stats; snapshot refreshed). Full suite 1153/0/0/0, reload-check FAILURES 0. Still dead without
+gain-side event models: Cull the Weak's on-kill grant and the armour-break/heavy-stun/perfect-timing
+charge probabilities (the bonus stats now have a consumer, but gem-only gain stays 0).
+
 - [x] Suffix-analogy sweep FINISHED 2026-12-04 (`gem_census/suffix_match.py`, both sides):
       30 support + 40 active analogue candidates, every one triaged. Wired from the sweep:
       Elemental Armament per-ailment damage (`647cfaa1e` — see §2 commits) and the gain-as/convert
