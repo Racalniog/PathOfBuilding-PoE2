@@ -3601,6 +3601,44 @@ return function(mod, flag, skill)
 ["archon_of_chayula_withered_on_hit_for_4_seconds_%_chance"] = {
 	flag("Condition:CanWither"),
 },
+-- Skill-resource conditions. The gem declares that it spends a resource on use, so its "if <resource> is
+-- consumed" lines are live whenever the gem is socketed. ponytail: PoB models neither the resource stack nor
+-- its cap, so availability is assumed; upgrade path = a generation/consumption model per resource, as
+-- doInfusionApprox (CalcPerform.lua) already has for Elemental Infusions.
+-- Briarpatch stores a share of Physical Attack damage and casts it as a thorny-ground spell, so thorns damage
+-- modifiers re-flag onto the spell instead of the attack (CalcOffence.lua, ThornsDamageApplyToSpellDamage).
+["thorns_damage_modifiers_apply_to_spell_damage"] = {
+	flag("ThornsDamageApplyToSpellDamage"),
+},
+-- Firestorm: storm damage and secondary radius while a Fire Infusion is consumed on use
+["firestorm_damage_+%_if_consumed_fire_infusion"] = {
+	mod("Damage", "INC", nil, 0, 0, { type = "Condition", var = "ConsumedFireInfusion" }),
+},
+["firestorm_secondary_radius_+_if_consumed_fire_infusion"] = {
+	mod("AreaOfEffect", "BASE", nil, 0, 0, { type = "Condition", var = "ConsumedFireInfusion" }),
+},
+-- Cluster Grenade: consumes Crossbow Heat on use, converting the skill's damage to Fire while it does
+["consume_X_heat_on_skill_use"] = {
+	flag("ConsumesHeat"),
+},
+["active_skill_all_damage_%_as_fire_if_heat_is_consumed"] = {
+	mod("DamageGainAsFire", "BASE", nil, 0, 0, { type = "Condition", var = "ConsumedHeat" }),
+},
+-- Profanity: the supported skill consumes a Corpse on use and deals more Chaos Damage if it does.
+-- "up to X corpses" is Profanity's own declaration that a corpse is spent, so it doubles as the condition flag;
+-- Profanity II's per-corpse scaling stays unmapped (no corpse counter in the engine).
+["skill_consume_up_to_X_corpses_on_use"] = {
+	flag("ConsumesCorpse"),
+},
+["support_chaos_damage_+%_final_if_corpse_consumed_on_use"] = {
+	mod("ChaosDamage", "MORE", nil, 0, 0, { type = "Condition", var = "CorpseConsumed" }),
+},
+-- Fist of Kalguur: Runically Boosted Slams gain extra Physical damage. The support only ever applies to Slams it
+-- Runically Boosts, so a socketed support is read as "boosted". ponytail: no ward-spend tracking, so the boost
+-- threshold is not checked; upgrade path = gate on the ward spent reaching the boost cost.
+["runic_boosted_attack_damage_%_gained_as_physical"] = {
+	mod("DamageGainAsPhysical", "BASE", nil),
+},
 -- Display only
 ["quality_display_base_additional_arrows_is_gem"] = {
 	-- Display only

@@ -925,6 +925,18 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 
 	applyExtraEmpowerMods(activeSkill)
 
+	-- Skill-resource conditions for the "if <resource> is consumed on use" gem lines (SkillStatMap.lua). The gem
+	-- declares the spend, so the condition is live whenever the gem is socketed. ponytail: PoB models neither the
+	-- resource stack nor its cap, so availability is assumed; upgrade path = a generation/consumption model per
+	-- resource, as doInfusionApprox (CalcPerform.lua) already has for Elemental Infusions.
+	for _, pair in ipairs({ { "ConsumesFireInfusion", "ConsumedFireInfusion" },
+		{ "ConsumesHeat", "ConsumedHeat" },
+		{ "ConsumesCorpse", "CorpseConsumed" } }) do
+		if skillModList:Flag(activeSkill.skillCfg, pair[1]) then
+			skillModList:NewMod("Condition:" .. pair[2], "FLAG", true, "Skill:" .. activeGrantedEffect.id)
+		end
+	end
+
 	-- Add active mine multiplier
 	if skillFlags.mine then
 		activeSkill.activeMineCount = (env.mode == "CALCS" and activeEffect.srcInstance.skillMineCountCalcs) or (env.mode ~= "CALCS" and activeEffect.srcInstance.skillMineCount)

@@ -928,6 +928,15 @@ function calcs.offence(env, actor, activeSkill)
 		end
 	end
 
+	-- Briarpatch stores a share of Physical Attack damage and casts it as a thorny-ground spell, so its thorns
+	-- damage modifiers re-flag onto the spell instead of the attack (ThornsDamageApplyToSpellDamage)
+	if skillModList:Flag(nil, "ThornsDamageApplyToSpellDamage") then
+		for _, value in ipairs(skillModList:Tabulate("INC", { flags = ModFlag.Thorns }, "Damage")) do
+			local mod = value.mod
+			skillModList:NewMod("Damage", "INC", mod.value, mod.source, bor(band(mod.flags, bnot(ModFlag.Thorns)), ModFlag.Spell), mod.keywordFlags, unpack(mod))
+		end
+	end
+
 	if skillModList:Flag(nil, "CastSpeedAppliesToAttacks") then
 		-- Get all increases for this; assumption is that multiple sources would not stack, so find the max
 		local multiplier = (skillModList:Max(skillCfg, "ImprovedCastSpeedAppliesToAttacks") or 100) / 100
