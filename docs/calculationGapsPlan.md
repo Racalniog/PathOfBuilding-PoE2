@@ -2081,3 +2081,46 @@ Roadmap task #2 (active wiring) is therefore complete-as-adjudication and, like 
 #3. **The single highest-value next increment is engine family E1 (the event/trigger bus, ~120+
 stats across both censuses)**, built behind a spec; re-run both censuses against the new channel
 afterward. E2 (entity) and E3 (positional/recent-history) follow.
+
+## Engine-work design analysis (window C2, 2026-12-06) — scoping E1 and E4 before building
+
+Before committing a window to E1, the two candidate first increments were scoped against the actual
+engine. Findings (all verified by reading the code, not assumed):
+
+**E1 (event bus) is a from-scratch build with no quick win.** The existing `CalcTriggers.lua` is a
+*trigger-gem* system (skill A triggers skill B at a simulated rotation rate — `calcMultiSpellRotation
+Impact`, `TriggeredDamage` mods), **not** a generic on-event effect bus. The E1 census stats
+(`consume_X_on_hit`, `gain_Y_charge_on_block/kill`, `grant_X_charges_against_<type>`,
+`consume_frenzy_..._every_x_ms`) need a new event→effect rate-approximation model. No existing hook
+to lean on: **parry** exists only as `ParryDebuffMagnitude` (CalcOffence:6473), not a consume→charge
+event; **enemy-type conditions** (Normal/Magic/Rare/Unique) have no `Condition` channel (grep: zero
+matches in SkillStatMap); **charge-gain** is prerequisite-blocked (window-14: charge gain is
+event-driven — armour break / heavy stun / perfect timing / combo spend — none mapped, so a
+gain-on-event model has no source to scale). The smallest E1 family (event→charge-gain: Disengage
+`consume_parry_debuff_on_hit_to_gain_X_frenzy_charges`, Magma Barrier
+`igneous_shield_gain_endurance_charge_on_block`) still needs both the event source **and** the
+gain-side model. **Recommended first increment:** build the generic event→effect rate approximation
+(event source × per-trigger chance × action rate = event rate → scales effect X, with an uptime
+share — the same pattern as the existing trigger-rate / flask-uptime / charge-uptime approximations)
+behind ONE spec proving a representative non-charge stat first (e.g. `base_consume_enemy_shock_on_hit`
+or a periodic-consume stat), then extend to charge-gain once the gain-side model exists. Do **not**
+start with the charge family — it drags in the prerequisite.
+
+**E4 (support→player-defence via GlobalEffect) is deeper than window C1 estimated.** The routing was
+traced end to end: a `{ type = "GlobalEffect", effectType = "Buff" }` support mod separates from
+`skillModList` into `activeSkill.buffList` (CalcActiveSkill:1152-1215); the apply pass
+(CalcPerform:2743-2760) scales `buff.modList` by BuffEffect and `mergeBuff`s it into **`env.buffs`**
+(a named-buff store), setting `modDB.conditions["AffectedBy"..name]`. **But player-defence stats are
+read from `modDB` directly, not `env.buffs`** — `StunThreshold` is `modDB:Sum("INC", nil,
+"StunThreshold")` (CalcDefence:2857) and CalcDefence never reads `env.buffs` (grep: zero matches).
+So Steadfast's `support_steadfast_stun_threshold_+%_final_while_channelling` — and every
+player-defence support stat — does **not** reach its consumer through the existing buff path. Closing
+the gap is engine work: either merge `env.buffs` into `modDB` for defence-relevant stats (risk:
+changes every defence read, needs a spec + the full-suite gate) or teach the defence reads to also
+pull `env.buffs`. **Verdict:** E4 is not the cheap win window C1 hoped; it shares the "needs an
+engine change" property with E1. Steadfast stays deferred until the buffs→modDB decision is made.
+
+**Net:** both candidate increments are engine changes, not wirings. The adjudication phase is
+closed; the engine phase (E1 first, E4's buffs→modDB merge as a decision point) is the next window's
+work. Neither should be rushed — E1 is a from-scratch model and E4's merge touches every defence read
+(behind the full-suite + score gate).
