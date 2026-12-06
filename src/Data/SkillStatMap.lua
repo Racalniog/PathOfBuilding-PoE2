@@ -3635,12 +3635,20 @@ return function(mod, flag, skill)
 },
 -- Profanity: the supported skill consumes a Corpse on use and deals more Chaos Damage if it does.
 -- "up to X corpses" is Profanity's own declaration that a corpse is spent, so it doubles as the condition flag;
--- Profanity II's per-corpse scaling stays unmapped (no corpse counter in the engine).
+-- and its value caps the per-corpse scaling below (Multiplier:CorpseConsumedMax, mirrors ComboStacksMax).
 ["skill_consume_up_to_X_corpses_on_use"] = {
 	flag("ConsumesCorpse"),
+	mod("Multiplier:CorpseConsumedMax", "BASE", nil),
 },
 ["support_chaos_damage_+%_final_if_corpse_consumed_on_use"] = {
 	mod("ChaosDamage", "MORE", nil, 0, 0, { type = "Condition", var = "CorpseConsumed" }),
+},
+-- Profanity II: +X% final Chaos Damage per Corpse consumed on use. Scales by the CorpseConsumedRecently
+-- config count (the "# of Corpses Consumed Recently" setting, the same counter Offering duration uses),
+-- capped by the gem's consume limit. ponytail: the count is a user-config approximation, not a per-cast
+-- corpse simulation; upgrade path = a corpse generation/consumption model tracking corpses available.
+["support_chaos_damage_+%_final_per_corpse_consumed_on_use"] = {
+	mod("ChaosDamage", "MORE", nil, 0, 0, { type = "Multiplier", var = "CorpseConsumedRecently", limitVar = "CorpseConsumedMax" }),
 },
 -- Fist of Kalguur: Runically Boosted Slams gain extra Physical damage. The support only ever applies to Slams it
 -- Runically Boosts, so a socketed support is read as "boosted". ponytail: no ward-spend tracking, so the boost

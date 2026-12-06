@@ -68,6 +68,30 @@ describe("TestSkillResourceConditions", function()
 		assert.are.near(1.3, skill.skillModList:More(skill.skillCfg, "ChaosDamage"), 0.001)
 	end)
 
+	it("scales Profanity II's chaos damage per corpse consumed, capped by the gem's consume limit", function()
+		equip("Test Mace\nMarauding Mace") -- Leap Slam is Mace-only and disabled while unarmed
+		socket("Leap Slam 20/0  1\nProfanity II 1/0  1")
+		local skill = activeSkill("LeapSlamPlayer")
+		assert.is_not_nil(skill)
+		-- the gem's "up to 10 corpses" declaration caps the per-corpse scaling (mirrors ComboStacksMax)
+		assert.are.same(10, skill.skillModList:Sum("BASE", skill.skillCfg, "Multiplier:CorpseConsumedMax"))
+
+		local function setCorpses(n)
+			build.configTab.input.multiplierCorpseConsumedRecently = n
+			build.configTab:BuildModList()
+			recalculate()
+			return activeSkill("LeapSlamPlayer")
+		end
+
+		-- the count is the CorpseConsumedRecently config ("# of Corpses Consumed Recently")
+		skill = setCorpses(0)
+		assert.are.same(0, skill.skillModList:Sum("MORE", skill.skillCfg, "ChaosDamage"))
+		skill = setCorpses(3)
+		assert.are.same(15, skill.skillModList:Sum("MORE", skill.skillCfg, "ChaosDamage")) -- 5% x 3 corpses
+		skill = setCorpses(12)
+		assert.are.same(50, skill.skillModList:Sum("MORE", skill.skillCfg, "ChaosDamage")) -- capped at the 10-corpse limit
+	end)
+
 	it("converts the skill's damage to Fire while Cluster Grenade consumes Crossbow Heat", function()
 		equip("Gemini Crossbow")
 		socket("Cluster Grenade 20/0  1")
