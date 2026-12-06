@@ -86,4 +86,26 @@ Adds 1 to 1 Physical Damage to Attacks
 		-- no seal-broken repeats from Salvo
 		assert.are.equals(1, output.Repeats)
 	end)
+
+	it("Echoing Cry repeats warcries and grows their area per repeat", function()
+		build.skillsTab:PasteSocketGroup("Infernal Cry 20/0  1\n")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		local base = build.calcsTab.mainOutput
+		assert.are.equals(1, base.Repeats)
+		local baseAoE = base.AreaOfEffectRadius
+
+		build.skillsTab.socketGroupList = { }
+		build.skillsTab:PasteSocketGroup("Infernal Cry 20/0  1\nEchoing Cry 1/0  1\n")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		local output = build.calcsTab.mainOutput
+		-- Echo twice
+		assert.are.equals(3, output.Repeats)
+		-- Average mode: +100% final per repeat x 2 repeats, averaged = +100%; against the support's
+		-- -50% final area the average area comes out equal to the unsupported one (2 x 0.5 = 1).
+		-- This is only true with BOTH channels wired: without the per-repeat term the radius would be
+		-- halved, without the support's -50% it would be doubled.
+		assert.are.near(baseAoE, output.AreaOfEffectRadius, baseAoE * 1e-9)
+	end)
 end)

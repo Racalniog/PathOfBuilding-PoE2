@@ -1142,7 +1142,8 @@ function calcs.offence(env, actor, activeSkill)
 				return false
 			end
 		end
-		return not skillModList:Flag(nil, "CannotRepeat") and ((activeSkillTypes[SkillType.Attack] or activeSkillTypes[SkillType.Spell]))
+		-- Warcry included: the only Warcry RepeatCount source is Echoing Cry, whose mod is Warcry-tagged
+		return not skillModList:Flag(nil, "CannotRepeat") and ((activeSkillTypes[SkillType.Attack] or activeSkillTypes[SkillType.Spell] or activeSkillTypes[SkillType.Warcry]))
 	end
 	local canRepeat = repeatSkillTypesCheck(activeSkill.skillTypes)
 	output.Repeats = 1 + (canRepeat and skillModList:Sum("BASE", skillCfg, "RepeatCount") or 0)

@@ -461,6 +461,13 @@ return function(mod, flag, skill)
 ["skill_repeat_count"] = {
 	mod("RepeatCount", "BASE", nil, 0, 0, { type = "SkillType", skillType = SkillType.Multicastable }),
 },
+-- Echoing Cry: warcries echo extra times (the repeat machinery in CalcOffence is Warcry-gated by this tag)
+["base_warcry_echo_X_times"] = {
+	mod("RepeatCount", "BASE", nil, 0, 0, { type = "SkillType", skillType = SkillType.Warcry }),
+},
+["warcry_echo_area_of_effect_+%_final_per_repeat"] = {
+	mod("RepeatPerRepeatAreaOfEffect", "INC", nil),
+},
 ["disable_skill_repeats"] = {
 	flag("CannotRepeat"),
 },
