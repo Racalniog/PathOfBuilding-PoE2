@@ -1336,6 +1336,24 @@ per use and scaled by a wrong TotalDPS/AverageDamage ratio).
   slots that aren't weapons (about 6%), and the context's skill mod lists for groups the main environment
   supplies (about 4-8%; the uncomposed list is read by the weapon set checkbox validation, so they can't
   simply be skipped).
+  Window-16 profile (December 2026, full optimizer run: Ranger/Deadeye Lightning Arrow, rounds 2,
+  40 points, baseCandidates 3, combos + aux skills + flasks on, no uniques; temporary harness —
+  timestamped `opts.log` boundaries, caller-level eval counters, timers around `initEnv` / `perform` /
+  `buildModListForNodeList`, all reverted): 59,699 evaluations in ~100 s (1.7 ms each, 0 errors).
+  Time split: `initEnv` 37%, `perform` 51%, everything else (item `Craft`/parse, the 69 `sync` calls'
+  full OnFrame recalculation, sorts) 14%; the two node-list calls are 7 s of the 99 s (7%), matching
+  the November numbers. Eval count by caller: `optimizeRunes` 24%, the support fill/polish 21%, the
+  affix greedy `try` 16%, `growTree` 16%, `rankBases` 9% — the cost is spread over the whole greedy
+  search, no single hot caller. Eval-count-reduction verdict, measured on this build: the retry pass
+  of `craftAffixes` re-tested affixes already tested against the unchanged state (saved 2 evals here —
+  the branch rarely fires because real rares leave few idle affixes; kept, it is provably
+  output-identical and saves the whole re-test on idle-heavy builds), and narrowing `optimizeRunes`'
+  rune pool socket by socket saved 2 evals (the `score ~= cur` relevance filter lets nearly every rune
+  through on a real build, so narrowing is a no-op; reverted). Conclusion: no bounded eval-count win
+  remains inside the greedy structure — every pruning candidate either changes which build is found
+  or measures ~0. The remaining levers are the per-evaluation ones listed above (node-list sharing,
+  context item/skill mods, per-candidate stat-total deltas), each needing the bit-identical-output
+  discipline the November work established.
 - **Recovery in the survivability score:** effective HP is a hit pool and ignores sustain. Done as
   an option (`recoveryHorizon`, `--recovery <seconds>`, default 0 = unchanged): survivability =
   EHP x (1 + x / (1 + |x|)), x = R x horizon / (recoverable Life + ES), with R the net Life + ES
