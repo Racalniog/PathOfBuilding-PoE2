@@ -1552,6 +1552,29 @@ not re-investigating these families. Next real step needs a direction call: buil
 mechanic model, or move to the §3 backlog (optimizer perf, Leech/flask overflow, Mirage design call,
 Phase 6 calibration).
 
+**Window-A3 corpse counter (2026-12-06): Profanity II per-corpse scaling wired.** The window-15
+premise ("no corpse counter in the engine") was stale: `Multiplier:CorpseConsumedRecently` is an
+existing user-set count (config "# of Corpses Consumed Recently") that Offering duration already
+scales by (`SkillStatMap:926`, limit 4) — the same approximation class as ComboStacks. Wired:
+`skill_consume_up_to_X_corpses_on_use` also stores `Multiplier:CorpseConsumedMax` (mirrors
+ComboStacksMax), and `support_chaos_damage_+%_final_per_corpse_consumed_on_use` → `ChaosDamage`
+MORE × CorpseConsumedRecently, `limitVar`-capped by the gem's consume limit (5 × min(count, 10)).
+Spec: TestSkillResourceConditions 7/0/0/0 (3 corpses → 15, 12 → capped 50). ponytail: the count is
+a config approximation, not a per-cast corpse simulation; upgrade path = corpse generation/
+consumption model. Survivors re-triaged: **Gorge** (`support_grants_X_life/mana_flask_charges_on_
+using_corpse`) — the engine's flask-charge-gen channels (`LifeFlaskChargesGenerated` etc.,
+ItemsTab-consumed) are charges-per-second; flat-mapping 10-per-use would lie about units, needs the
+flask charge-generation event-rate model (the upgrade path the approxFlaskUptime tooltip already
+names) — same gain-side event prerequisite as the charge family. **Corpse Conservation**
+(`base_chance_to_not_consume_corpse_%`) — generation-side probability, no consumption loop to
+scale, DEAD. `skill_consume_corpse_within_X_units_on_use` — no corpse-position model, DEAD.
+**Feast of Flesh** (`feast_of_flesh_recover_X_life/mana_per_corpse_consumed`) — per-use recovery
+event vs the engine's rate-based recovery; deferred with Gorge. `volatile_dead/wyvern_devour`
+consume counts, `spread_contagion_base_radius_when_using_corpse`, `infernal_cry...per_corpse_power`
+— each needs its own model, no shared consumer. Census delta: support 303 → 297 (−1 this window;
+−5 stale window-12/14/16 mappings never reflected in the snapshot; snapshot refreshed).
+Reload-check FAILURES 0.
+
 - [x] Suffix-analogy sweep FINISHED 2026-12-04 (`gem_census/suffix_match.py`, both sides):
       30 support + 40 active analogue candidates, every one triaged. Wired from the sweep:
       Elemental Armament per-ailment damage (`647cfaa1e` — see §2 commits) and the gain-as/convert
