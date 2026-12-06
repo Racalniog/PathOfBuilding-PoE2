@@ -1926,3 +1926,107 @@ grouped into ~35 families. Two structural facts first:
 - Everything else above is documented, not wired: the confirmed-channel families are either
   informational (debuff chances), ambiguous (aura magnitude), or missing their consumer
   channel. Do not re-explore the no-channel families without a new engine mechanic.
+
+## Support-census adjudication (window C1, 2026-12-06)
+
+Every one of the **292 unmapped support-gem stats** (`gem_census/sup_now.txt`) has now been
+adjudicated family-by-family. Verdict: **~0 are wireable this window without engine work.**
+The census is adjudicated (each stat carries a family + verdict + blocker below), but gem
+wiring (roadmap task #1) is *blocked on* engine work (task #3): the remaining stats are almost
+entirely sub-mechanics of modelled families that need a new engine model first. Counts below
+overlap (a stat can match two buckets); they are order-of-magnitude, not a partition.
+
+### Two architecture findings that govern most verdicts
+
+1. **Support-scope vs modDB-scope mismatch.** A support gem's stats merge into the supported
+   skill's `skillModList`, which is `new("ModList"):ModList(actor.modDB)` (CalcActiveSkill.lua:546).
+   `ModStore(parent)` reads trace to the parent but **writes are local** (ModStore.lua:65-66, 413,
+   422). Player-defensive stats are read from the **player modDB**, e.g. `StunThreshold` at
+   CalcDefence.lua:2857-2858 (`modDB:Sum/More`). An untagged support stat therefore never reaches
+   a modDB read — wiring one would be inert (the reverted-inert-flag trap). This kills the
+   player-defence support stats (e.g. cannot-family defensive flags, most `while_` defensive
+   conditionals) unless finding 2 applies.
+2. **GlobalEffect buff routing is the one real support→player path.** Mods tagged
+   `{ type = "GlobalEffect", effectType, effectName }` are separated out of `skillModList` into
+   `activeSkill.buffList` (CalcActiveSkill.lua:1152-1215) and applied through the buff pass
+   (Calcs.lua:225-232, "buffs/auras/curses each skill provides"). So a player-affecting support
+   stat *can* work — but only if its SkillStatMap entry carries a GlobalEffect tag with a valid
+   `effectName` and the buff pass applies it. This is engine work (new effectName + verify apply),
+   not a statmap one-liner. The single census stat with a plausible real consumer via this path is
+   **`support_steadfast_stun_threshold_+%_final_while_channelling`** (channel `StunThreshold` MORE
+   exists — `_%_final` convention is MORE, confirmed at SkillStatMap.lua:762/942; the `Channelling`
+   condition is set at CalcPerform.lua:394-396). **Deferred** to engine work, not wired: it needs a
+   new buff effectName and buff-pass verification for one stat. Its sibling
+   `..._ailment_threshold_...` has no player ailment-threshold channel (only `EnemyAilmentThreshold`,
+   aura-limited) → dead regardless.
+
+### Per-family verdicts (292 support stats)
+
+- **Event-driven — ~92** (`trigger_*`, `consume_*`, `*_on_hit/kill/stun/cast/landing/death/cull/
+  command/crit/use`, `*_recently`). No event/trigger model for these sources. The engine has
+  trigger infra (CalcTriggers.lua) but only for the meta-skill Glory/trigger cases already mapped;
+  there is no generic on-X event bus. → **engine family E1**.
+- **Entity-based — ~64** (splinter, fissure, jagged/shocked/consecrated/encroaching ground,
+  crystal, remnant, pillar, thorn, shard, bolt, fragment, spore, toad, caltrop, hatching, ice
+  crystals). No entity-count/spawn model for any of them. → **engine family E2**.
+- **Positional / radius / per-unit scaling — ~35** (`*_radius`, `per_totem_in_radius`,
+  `per_second`, `distance`, `per_metre`, `per_10_charge`, `per_stack`, `per_5_rage`, `per_ward`,
+  `per_different_*_in_last_8_seconds`). No positional or recent-history model. → **engine family
+  E3** (recent-skill/recent-command history is a sub-case).
+- **Buff-on-event — ~23** (thrill_of_the_kill, stunning_magic, last_gasp, momentum, stacks,
+  glory). Gain/refresh gated on an event (kill, heavy stun, undying, distance travelled). → E1/E2.
+- **Recovery / cost — ~18.** `recover_%_life_and_mana_per_minute_*` has `LifePerMinute`/
+  `ManaPercentPerMinute` channels (CalcOffence.lua:2263-2266) but **no carrier precedent** (no
+  SkillStatMap entry feeds them) and the offering-lifetime gate has no offering model (Offering
+  cluster is dead) → inert. `sacrifice_%_life_on_skill_use` / `lose_%_of_life...` need a %-of-max-
+  life per-use cost carrier; the `LifePercent` row exists but the conversion machinery is mana→life
+  hybrid only, no standalone %-life-cost path → **engine mini-task** (cost carrier), not wiring.
+- **cannot-family — 9.** Adjudicated: `cannot_cause_stun_but_allow_stun_buildup` (Brink ×2) has
+  wrong semantics (CalcOffence.lua:5766 zeroes poise buildup on `Cannot<ailment>`, but Brink
+  *allows* buildup) and `CannotStun`/`CannotHeavyStun` have **zero real consumers** (inert flags).
+  `cannot_inflict_blind/maim/status_ailments/elemental_ailments`, `cannot_consume_impale`, and the
+  reload/stationary/surrounded/no-fear/ground cases have no consumer channel. → **dead**.
+- **Totem — 12.** Basic totem stats are already modelled (SkillStatMap.lua:2672-2728: TotemLife,
+  ActiveTotemLimit, TotemDuration, KeywordFlag.Totem). The census totem stats are all *sub-*
+  mechanics with no model: Cirel's per-totem-in-radius (×5, E3), Splintering Totem splinter entity
+  (×12, E2), Hardy Totems on-death splinter trigger (E1). → E2/E3/E1.
+- **Killing-blow flask charges — ~7** (charm/life/mana `charges_gained_+%_final_from_killing_blow`).
+  Already adjudicated dead in window 5b (no killing-blow charge model; FlaskChargesGenerated is
+  unconditional BASE, CalcPerform.lua:2186-2192). → **dead** (do not re-explore).
+- **Rage — 8** (gain/lose/skip-consume/spend-to-enrage, damage-taken→rage). Rage resource exists
+  but all census stats are event-gated gain/loss/skip. → E1.
+- **Curse/hex — 7** (pacify state, decaying-hex trigger, reflect-to-self, max curse zones,
+  consume-charge→duration, toads-on-ground). No pacify state, no zone entity, no trigger. → dead/E1.
+- **Mark — 5** (leech-from-marked-damage-taken ×3, armour-break conversion, avoid-consumption).
+  Leech-overflow family is unscoped backlog; conversion/no-consumption have no channel. → dead/E1.
+- **Slam/shockwave/aftershock — 11**, **storm — 6**, **chain/fork/pierce — 3**. Aftershock is the
+  window-8 no-channel family; storm/chain census stats are positional or A5-dead projectile.
+  → dead/E3.
+- **Minion — 15**, **ailment-adjacent — ~50** (mostly overlap damage/speed buckets). Minion stats
+  are minion-skill-scope (work if the consumer reads skill scope) but the census ones are ignite/
+  spirit/recovery shares without a minion recovery/share model. → E1/E2 or minion-recovery model.
+- **Randomise — 7** (Fluke higher/lower aoe/damage/speed/recover). No randomisation model. → dead.
+- **Seal — 1** (`skill_gain_seal_every_x_hits_blocked`): seal channel exists (15 entries) but gain
+  is a hits-blocked event. → E1.
+- **Exert — 1** (`chance_for_exerted_attacks_to_not_reduce_count_%`): ExertIncrease is mapped
+  (SkillStatMap.lua:2967) but "not reduce count" is a probability gate on the exert-count
+  decrement (BattleCry/InfernalExertsCount, CalcBase.lua:12/45) — no gate channel. → E1.
+- **Glory — 1** (`support_glory_required_+%_final`): `gloryRequired` is read from `skillData`
+  (CalcTriggers.lua:1749), not a mod list — no mod channel to scale it. → **dead**.
+- **Withered / Pin duration — dead**: no `Withered` channel, no `PinDuration` channel.
+
+### Engine-work backlog, quantified (roadmap task #3), by stats unblocked
+
+| Family | What to build | Census stats unblocked |
+|---|---|---|
+| **E1 event/trigger bus** | generic on-hit/kill/stun/use/consume/recently event model (extend CalcTriggers) | ~92 + ~23 buff-on-event + rage/seal/exert events ≈ **120+** |
+| **E2 entity model** | spawn/count/expire for splinter, fissure, ground, crystal, remnant, toad, caltrop, shard | ~64 |
+| **E3 positional/recent-history** | radius counters (totems/aura/shock in radius), recent-skill/command history | ~35 |
+| **E4 support→player routing** | GlobalEffect effectName + buff-pass verify for player-defence support stats | small (Steadfast + few) |
+| **cost carrier** | standalone %-of-max-life per-use cost (sacrifice/lose-life) | ~3 |
+| (window-14) charge-gain events | charge gain-side event model (prereq for charge bonus stats) | ~10 |
+
+**Conclusion:** the support census is fully adjudicated; nothing further can be wired until E1–E4
+land. Next window: pick the engine family that unblocks the most (E1 event bus, ~120+ stats) and
+build it behind a spec, then re-run the census against the new channel. Do **not** wire inert
+flags or guess effectNames — the discipline that caught the reverted inert wirings still holds.
