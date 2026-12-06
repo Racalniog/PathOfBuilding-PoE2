@@ -1354,6 +1354,22 @@ per use and scaled by a wrong TotalDPS/AverageDamage ratio).
   or measures ~0. The remaining levers are the per-evaluation ones listed above (node-list sharing,
   context item/skill mods, per-candidate stat-total deltas), each needing the bit-identical-output
   discipline the November work established.
+
+  **Window-B1 item-section measurement (2026-12-06): the context lever is ~1%, not ~6% — closed.
+  Do not rebuild the context-item sharing.** Same config as the window-16 profile (Ranger/Deadeye
+  Lightning Arrow, rounds 2, points 40, baseCandidates 3; defaults give combos+aux+flasks on, no
+  uniques; reconstructed harness: `SetupCharacter` + `Optimize` with those three options, score
+  gate 1162905.3 — reproduced bit-identically, 149.8 s). Temporary `os.clock()` timers around the
+  three item-section spans of `calcs.initEnv` (granted-nodes/runes pre-pass, first `orderedSlots`
+  loop, second loop incl. the itemModDB merge), tagged main vs context by `specEnv.pairedEnv`:
+  context 18,117 inits x ~71 us = **1.29 s = 0.9%** of the run; main env 87,883 inits x ~56 us =
+  **4.92 s = 3.3%** (Loop2 ~56%, Loop1 ~28%, pre ~16%). The context runs the full item section
+  per eval (its specEnv carries no `accelerate`), but the absolute mass is small: sharing the
+  context's non-weapon-slot mods would save ≤1% against set-dependency analysis risk — below the
+  bar. The real item-section target is the main env, and sharing it across evals is exactly the
+  per-candidate stat-total-delta lever (5-20% ceiling), a dedicated effort with the bit-identical
+  gate. Verdict: B1 closed as measured-not-worth-it; B2 (context skill mod lists) inherits the
+  same ~1%-scale skepticism until re-measured the same way.
 - **Recovery in the survivability score:** effective HP is a hit pool and ignores sustain. Done as
   an option (`recoveryHorizon`, `--recovery <seconds>`, default 0 = unchanged): survivability =
   EHP x (1 + x / (1 + |x|)), x = R x horizon / (recoverable Life + ES), with R the net Life + ES
@@ -1724,8 +1740,10 @@ not stat mappings — closed as a family, do not re-investigate without a user d
   (`1 - exp(-rate x duration)`) is the upgrade path once charge generation is modelled.
   `spec/System/TestFlaskUptime_spec.lua` 4/4, reload-check FAILURES 0. Commit `b1d90841c`.
   Mana remains (not a survivability pool — deliberately excluded).
-- [ ] Optimizer perf follow-ups: per-candidate stat-total delta, context item mods for non-weapon
-      slots (~6%), context skill mod lists for shared groups (~4-8%).
+- [ ] Optimizer perf follow-ups: per-candidate stat-total delta (the only lever with a measured
+      multi-% ceiling). Context item mods for non-weapon slots: MEASURED 2026-12-06 at ~1% of the
+      run, not ~6% — closed, see the Window-B1 paragraph above. Context skill mod lists for shared
+      groups: unverified, same skepticism applies.
 - [ ] Phase 6 in-game measurement of approximation defaults (kill rate, enemies nearby, uptime).
 
 ### Known red specs — all FIXED (Rolling Slam B1, recovery re-derivation, OptimizerTab harness) (updated 2026-12-05)
