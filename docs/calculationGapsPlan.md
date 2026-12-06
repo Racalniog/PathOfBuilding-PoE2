@@ -1440,14 +1440,17 @@ increment:
 
 ### 2. Continue gem-stat wiring (Phase 2, ongoing)
 
-Current gap: **423 active + 303 support** unmapped stats (post-sweep; all suffix analogues triaged).
+Current gap: **419 active + 300 support** unmapped stats (measured 2026-12-06 on clean HEAD 424/303,
+minus the 8 stats wired below; post-sweep, all suffix analogues triaged).
 Method that is working: for each census stat,
 check whether an existing engine channel already consumes the equivalent mod (suffix-analogy sweep
 against `SkillStatMap.lua` + `grep` of `Modules/` for the mod var). Wired so far this phase:
 MetaSpellTotem charge-consumption stats (`3a696928f`), main-hand weapon range (reverted, inert),
 glory-per-ailment for SpearOfSolaris/AncestralCry (`0615c4cdc` + consumer fix `3daad5a19`),
 Second Wind cooldown uses (`64206636c`), Crazed Minions revived-recently damage (`4e10a8748`),
-Elemental Armament per-ailment damage (`647cfaa1e`), gain-as/convert family (`f25dcd541`).
+Elemental Armament per-ailment damage (`647cfaa1e`), gain-as/convert family (`f25dcd541`),
+skill resource-consumption conditions — Firestorm Fire Infusion, Cluster Grenade Heat, Profanity
+Corpse, Fist of Kalguur Runic Boost — plus Briarpatch thorns re-flag (2026-12-06, see below).
 
 - [x] Suffix-analogy sweep FINISHED 2026-12-04 (`gem_census/suffix_match.py`, both sides):
       30 support + 40 active analogue candidates, every one triaged. Wired from the sweep:
@@ -1462,6 +1465,11 @@ Elemental Armament per-ailment damage (`647cfaa1e`), gain-as/convert family (`f2
       (unit conversion guesswork), ballistic bounce (no BounceCount consumer), energy regenerated
       (reverted, inert), stun-immunity flags (semantics risk), ShieldCharge movement, oil movement,
       marks-per-type, StormLance spears, projectile range, usage-condition gating.
+      Reversed 2026-12-06 for the resource-spend subset: Heat/ConsumedHeat and the
+      consumed-on-use condition gating (Fire Infusion / Heat / Corpse / Runic Boost) are now
+      wired with an explicit availability assumption — PoB models no resource stack or cap, so
+      the spend is assumed available whenever the gem is socketed (ponytail comment in
+      CalcActiveSkill.lua; upgrade path = per-resource generation/consumption model).
       Added 2026-12-04 (sweep triage, each with evidence): Knights-legacy heavy-stun threshold
       (poise is enemy-only; no player defensive channel), Abiding Hex curse duration (no
       consumption-on-use model), Dual-Cascade aftershock damage/area/speed (aftershocks = flat
