@@ -1503,6 +1503,37 @@ no-honest-consumer — documented, not half-wired).
 - Census delta exactly the wired stats: 419/300 → **418 active / 298 support** (−1 active Mantra stat;
   −2 support: Combo Finisher, Vruun AoE). The reverted charge stats are back in the support census. Reload-check FAILURES 0.
 
+**Window-15 triage (2026-12-06): census gem-stat long-tail exhausted for clean wiring.** Continued
+from window-14's "pick them"; investigated the three surviving census families end-to-end before
+building anything. Verdict — none has a clean combo-style consumer; all need full mechanic models:
+
+- **Corpse family** — window-12 already mapped the clean parts (`skill_consume_up_to_X_corpses_on_use`
+  → `ConsumesCorpse` flag; `support_chaos_damage_+%_final_if_corpse_consumed_on_use` → `ChaosDamage`
+  MORE under `Condition:CorpseConsumed`). The survivors — `base_chance_to_not_consume_corpse_%`
+  (Corpse Conservation), `support_chaos_damage_+%_final_per_corpse_consumed_on_use` (Profanity II),
+  `support_grants_X_life/mana_flask_charges_on_using_corpse` (Gorge), and
+  `skill_consume_corpse_within_X_units_on_use` — need a **dynamic corpse-consumption model**; the
+  engine's `CorpseConsumedRecently` is a config count (user-set), not a per-cast counter, so "per
+  corpse consumed on use" has nothing to scale (window-12's existing note: "no corpse counter in the
+  engine"). Needs model.
+- **Warcry-echo (EchoingCry)** — `base_warcry_echo_X_times`, `warcry_echo_area_of_effect_+%_final_per_repeat`,
+  `support_echoing_cry_warcry_monster_power_+%_final`. **No warcry echo/repeat channel exists** (the
+  echo channels at `SkillStatMap:448-454` are spell-echo). Needs a warcry-repeat model.
+- **Projectile-override** — the projectile-count model exists (`CalcOffence:1500` sums `ProjectileCount`
+  + `2*TwoAdditionalProjectilesChance/100` + `SurpassingProjectileChance/100` + `BounceCount`). But the
+  signature unmapped stats are behavioural: Wildshards `chance_to_fire_8_additional_projectiles_in_nova`
+  (nova spread — no nova model), Alignment direction-matching damage (no direction condition),
+  Gambleshot random fork/chain/pierce, ExplosiveGrenade bounce, Fluke randomised speed, SpectralVolley.
+  These need new channels + nova/direction models, not clean mappings.
+
+**Conclusion**: consistent with windows 13-14, the census is exhausted for honest channel mapping.
+The remaining work is full mechanic models (corpse counter, warcry-echo repeat, projectile-nova/
+direction) — each design-heavy and prone to the semantically-wrong approximations window-14
+documented. **No channels wired this window (census delta 0)**; the value is the adjudication +
+not re-investigating these families. Next real step needs a direction call: build a specific
+mechanic model, or move to the §3 backlog (optimizer perf, Leech/flask overflow, Mirage design call,
+Phase 6 calibration).
+
 - [x] Suffix-analogy sweep FINISHED 2026-12-04 (`gem_census/suffix_match.py`, both sides):
       30 support + 40 active analogue candidates, every one triaged. Wired from the sweep:
       Elemental Armament per-ailment damage (`647cfaa1e` — see §2 commits) and the gain-as/convert
