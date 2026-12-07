@@ -2363,3 +2363,91 @@ charge stat is blocked on a model that does not exist (secondary-skill usage, co
 incoming hits, timing windows) — each documented above with its upgrade path. The E1 charge-gain
 track is DONE; the next engine increment needs a different family (E2 entity, E3 positional) or a
 user decision on the blocked models.
+
+## Engine E2 entity-census adjudication (window D6, 2026-12-07)
+
+**Scope:** the D5 close named E2 (entity, ~64 stats across both censuses) as the next family.
+This window adjudicates the entity stats family-by-family against the actual engine machinery
+(same pattern as the C1/C2 census adjudications) BEFORE committing a build — the E1 precedent was
+that scoping first found the cheap shared channel; the question here is whether E2 has one.
+
+**What the engine already models (the full entity inventory, by grep):**
+- **Totems** — the only real entity model: ActiveTotemLimit (SkillStatMap:2683-2696, OVERRIDE for
+  Splintering Totem's `number_of_totems_allowed_is_1`), TotemLife/TotemDuration/TotemPlacement,
+  and the ONE consumer that scales damage-adjacent output: CalcOffence:5393-5397 multiplies
+  ailment stacks and hit rate by `activeTotems` for `skillFlags.totem` main skills.
+- **Ground** — conditions, not entities: enemy `OnJaggedGround`/`OnChilledGround`/`OnShockedGround`
+  and player `OnBurning/Caustic/ConsecratedGround` via ConfigOptions + `Condition` tags;
+  ShockBase/ChillBase overrides (CalcPerform:1907 et al.) and ConsecratedGroundEffect
+  (CalcPerform:2644). Two REAL DPS consumers exist: `IgniteDpsAsBurningGround` /
+  `PoisonDpsAsCausticGround` -> BurningGroundDPS/CausticGroundDPS (CalcOffence:5585-5612).
+  Magnitude channel `EnemyJaggedGroundMagnitude` (ModParser:811) exists but has ZERO Calc
+  consumers (grep: ModParser only) — mapping to it would be an inert wiring.
+- **Stages** — Flameblast/Incinerate minimum-stage channels exist (ModParser:6523-6524
+  `Multiplier:FlameblastMinimumStage`), a precedent for stage models, but nothing else.
+- **Everything else — zero.** Grep counts in src/Modules + SkillStatMap: `splinter` 0,
+  `wildshard` 0, `haemocrystal` 0, `toad` 0, `caltrop` 0; `fissure` only the CreatesFissure
+  skillType plumbing (Global.lua:503, ModParser:6513 text->limit mapping) — no count/damage
+  consumer; `remnant` only the infusion-remnant model (a different mechanic).
+
+**Per-sub-family verdicts (entity census, act 412 + sup 290 snapshots):**
+
+- **Fissure — ~17 stats** (act: base_number_of_fissures ×2, forge_hammer/fury_of_the_mountain/
+  volcanic_fissure max ×4, branching ×2; sup: base_number_of_additional_fissures ×3,
+  branching_fissure aoe/damage ×4, number_of_branching_fissures ×2, fissure_on_landing ×1).
+  No fissure count or fissure DPS model; fissure damage has no consumer analogous to the
+  BurningGroundDPS pair (fissures are zones like ground, but unlike ground-from-ignite nothing
+  converts skill damage into fissure output). -> **E2 blocked**; the increment shape is a
+  fissure-DPS model for the CreatesFissure main-skill case (Volcanic Fissure etc.), then count
+  stats scale it.
+- **Ground creation — ~25 stats** (shocking_leap ×3, holy_descent radius, chilling_ice duration,
+  aftershocks/jagged-ground creation + durations ×4, doedre toads, stomping_ground, oil-ground
+  ignite ×2, briarpatch ×2, ball_lightning interval ×3, solaris expansion, leylines distance,
+  gas_arrow per-second aoe ×2, encroaching_ground ×2, ground_effects trigger/cooldown ×3).
+  The engine treats ground as a user-DECLARED condition, never simulated: creation params
+  (radius, duration ms, expansion rate, interval) have no consumer; no ground-AoE channel
+  exists (grep: GroundRadius/GroundArea zero in src/Modules). `jagged_ground_effect_+%` has a
+  channel but no consumer -> inert. -> **E2 blocked** behind a ground-entity simulation (radius/
+  duration -> enemy coverage share), which is the single biggest build in the backlog.
+- **Splintering Totem + Hardy — 11 stats.** All splinter stats are CONSTANT gem stats
+  (sup_str.lua:6903-6908: fixed 2/1/-10/-20 values, no player scaling); the one variable stat
+  (`number_of_totems_allowed_is_1`) is already mapped. Zero consumers; splinters are not
+  totems in the engine's model. -> **E2 blocked, lowest value** (constants only, would need
+  totem-action-rate + splinter-count models to move any number).
+- **Remnant — ~12 stats** (mana/ward/grim/life remnants: spawn chances, cooldowns, globe storage,
+  pickup range ×4, delay ×2, additional chance, allies-instead). None of these remnants are the
+  modeled infusion remnants. Spawn-on-event stats additionally need the E1 event bus.
+  -> **E2 + E1 blocked**.
+- **Orb/globe/bolt/stage internals — ~20 stats** (orb_of_storms ×4, solar_orb ×1, magma_orb ×5,
+  coiling_bolts chain ×3 + range ×2, ice_nova frost bolts ×2, shearing bolts ×1, grim pillars ×2,
+  ice volcanos/geysers ×2, volcano stages ×8, firestorm bolt frequency ×3, wildshards ×2,
+  haemocrystals ×3, ice crystals/fragments ×4, hatching elementals ×4, poison spore ×1,
+  trickster shard ×1, burning runes ×1, lineage remnants CDR ×1). Each is a per-gem entity
+  parameter (count, stage, range, placement, spawn) with no engine consumer of any kind;
+  the volcano stage stats are the closest fit to an existing precedent (Flameblast stages)
+  but the stage model is gem-specific. -> **E2 blocked**, no shared channel.
+
+**Conclusion — E2 has no shared channel; unlike E1 it is seven-plus gem-specific builds.**
+The E1 charge track worked because one channel (per-hit/per-kill/per-event yield) fed ~6 stats
+per increment with real consumers and rate sources already present. The entity census is the
+opposite shape: ~64 stats spread over ~8 unrelated mechanics, every one of them behind a
+missing simulation (entity count/spawn/expire), and the highest-count sub-families (ground ~25,
+fissure ~17) need a full ground/fissure entity model before a single stat moves. There is no
+wirable subset today: the only channels that would accept these stats (EnemyJaggedGroundMagnitude)
+are inert without a consumer, and wiring inert flags is the exact pattern the reverted-wirings
+discipline forbids.
+
+**Decision point for the user (three honest options):**
+1. **Pick one end-to-end mechanic** — e.g. fissure DPS for the CreatesFissure main-skill case
+   (Volcanic Fissure + Upheaval/Branching supports): a fissure-output model analogous to
+   BurningGroundDPS would move ~17 stats. Scope: one new output channel + one config/uptime
+   approximation + spec. This is the E2 increment with the best stats-per-build ratio.
+2. **Build the ground entity model** (~25 stats, largest single payoff) — a genuine simulation
+   (creation radius/duration -> enemy coverage share -> which ground conditions apply). Largest
+   build in the backlog; defers everything else.
+3. **Close the engine era** — both censuses are adjudicated; accept the documented gaps and move
+   to non-census work (build optimizer, UI, performance) until a user build exposes a real gap.
+
+E3 (positional, ~35) and E4 (support->player routing) remain as before: E3's radius counters
+share E2's "no entity/position model" blocker; E4 is the buffs->modDB merge decision (touches
+every defence read, needs the full-suite gate).
