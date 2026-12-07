@@ -2124,3 +2124,47 @@ engine change" property with E1. Steadfast stays deferred until the buffs→modD
 closed; the engine phase (E1 first, E4's buffs→modDB merge as a decision point) is the next window's
 work. Neither should be rushed — E1 is a from-scratch model and E4's merge touches every defence read
 (behind the full-suite + score gate).
+
+## Engine E1 first increment (window D1, 2026-12-07) — charge-gain merged-view read + parry-debuff per-hit family
+
+**What the window-C2 design note got wrong:** it scoped E1 as "a from-scratch model", but the
+charge-gain increment turned out to be extending a working path. The on-hit/on-kill/on-crit channels
+(`<type>ChargeOnHitChance`/`OnKillChance`/`OnCritChance`, `RandomChargeOnKillChance`) already exist and
+work for item-sourced mods (ModCache), and the event rates already exist (`approxRates`: kills/hits/
+crits). The real gaps were **scope** — gem stats land on `skillModList` while `approxCharges` read
+gain only from the player `modDB` — and **yield shape** — a fixed charge count per hit cannot be
+expressed as a per-event chance.
+
+**Built (feat commit):**
+- `approxCharges`/`sources()` reads the new per-hit yield channel `kind.."ChargesPerHit"` (BASE,
+  charges per hit) from the **merged view** — `skill.skillModList`, whose `SumInternal` traces to the
+  parent player modDB — so one read counts gem-sourced and player-sourced gain exactly once (window-14
+  double-count lesson: never sum both lists). The chance channels stay player-sourced: every stat
+  mapped to them today is item-sourced.
+- `SkillStatMap.lua`: `consume_parry_debuff_on_hit_to_gain_X_frenzy_charges` → `FrenzyChargesPerHit`
+  with `{ type = "Condition", var = "ParryActive" }` — the stat rides the existing "Enemy has Parry
+  Debuff" configuration (`Condition:ParryActive` FLAG via ConfigOptions `parryActive`; its
+  `ifFlag = "CanParry"` is display-only, `BuildModList` applies the input unconditionally).
+- Covers all three gem occurrences: Disengage ×2 (act_dex) and Frenzied Riposte support (sup_dex —
+  its `excludeSkillTypes` already prevents double-application with Disengage).
+- **Ponytail:** the yield assumes the Parry Debuff is on the enemy for every hit; the configuration
+  toggle is the user's declaration of it, with no debuff-uptime share. Upgrade path = a parry-debuff
+  uptime model.
+
+**Verification triple (all green):**
+- TestCharges new case "gem-sourced per-hit charge gain reads from the skill's merged view" (real
+  build: Falling Thunder + Frenzied Riposte + quarterstaff + `parryActive`): on → 3 (capped),
+  off → 0, without the support → 0, 90% reduced duration (floored to 1 s) → exact hit rate.
+  Full suite **1155/0/0/0** (663.7 s; baseline 1154 + this one).
+- `reload_check_driver.py` **FAILURES: 0**.
+- Census delta == stats wired (1 unique stat): active **418 → 417**, support **292 → 291**;
+  snapshots `act_now.txt`/`sup_now.txt` refreshed to the new state.
+
+**Remaining charge-gain families — the zero-new-rate subset is now exhausted.** Every survivor needs
+a rate source that does not exist yet: armour-break (`chance_to_gain_endurance_charge_on_armour_break_%` ×2),
+heavy-stun (×2), perfect-timing hit, combo-spend (`chance_%_to_gain_power_charges_per_combo_spent`),
+on-stun (`wing_blast_chance_to_gain_power_charge_on_stun_%` ×2), enemy-type-conditioned
+(`skill_grant_X_*_charges_against_*` ×6 — needs an enemy-type Condition channel), on-block
+(`igneous_shield_gain_endurance_charge_on_block` — needs an incoming-hit-rate model). Dead ends
+(re-confirmed by grep this window, no consumer): bolt-load-on-kill, verisium-remnant-on-kill (the
+infusion-rate consumer is a different stat), wild-beast-energy-per-hit.
