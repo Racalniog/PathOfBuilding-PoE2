@@ -2209,3 +2209,53 @@ stat): support **291 → 290**, active **417** unchanged; `sup_now.txt` refreshe
 - Enemy-type-conditioned ×6 (`skill_grant_X_*_charges_against_*`): needs an enemy-type Condition
   channel (Normal/Magic/Rare/Unique).
 - On-block ×1 (`igneous_shield_gain_endurance_charge_on_block`): needs an incoming-hit-rate model.
+
+## Engine E1 third increment (window D3, 2026-12-07) — heavy-stun charge family via the stun-buildup share
+
+**Shipped** (feat `dcc4eb978`):
+- `src/Modules/CalcPerform.lua` — new `rates.stuns` in `approxRates`: Heavy Stun events per second
+  = `hits * min(HeavyStunBuildupAvg / 100, 1)`, mirroring the freeze share in `doInfusionApprox`
+  (a proportional share of hits closes the stun threshold; no accumulation/decay between hits).
+  `approxCharges/sources()` reads the new `kind.."ChargeOnHeavyStunChance"` channel from the skill's
+  merged view (same source as the per-hit / armour-break channels) × `rates.stuns`; breakdown line
+  "from heavy stun".
+- `src/Data/SkillStatMap.lua` — `chance_to_gain_endurance_charge_on_heavy_stunning_non_unique_enemy_%`
+  (Enduring Impact I/II, 30%) → `EnduranceChargeOnHeavyStunChance` BASE.
+- `spec/System/TestCharges_spec.lua` — "heavy stun charge chance reads the stun buildup rate":
+  Falling Thunder + Enduring Impact I; on → exact 0.3 × stunShare × hits × `EnduranceChargesDuration`
+  (duration read from the output, not hard-coded); no-support → 0; 90%-reduced duration (floors to 1 s)
+  → 0.3 × stunShare × hits.
+
+**The second-pass ordering finding (the window's real lesson):** the stun rate must be computed in
+`approxRates`, off the *passed* output — not read from the current `env.player.output` inside
+`approxCharges`. `doActorCharges` (second pass) runs *before* `calcs.offence`, so the current pass's
+`HeavyStunBuildupAvg` is still nil when the charge average is computed; reading the current output
+there silently yields 0. `approxRates` receives `env.approxPrev` in the second pass (the first pass's
+output), so `rates.stuns` carries the first pass's buildup — the same shape as the `ignites` rate and
+the `doInfusionApprox` freeze share. The armour-break channel was immune because it only used
+`rates.hits`, which `approxRates` derives from the passed output's Speed/HitChance.
+
+**Ponytail:** the stat's "non-unique enemy" qualifier has no enemy-type Condition channel; the
+approximation assumes a normal enemy (the same Power-1 assumption as the freeze rate). Upgrade path =
+an enemy-type Condition channel.
+
+**Verification triple green:** TestCharges **15/0**; full suite **1157/0/0/0 in 641.5 s** `DONE exit=0`
+(baseline 1156 + 1); `reload_check_driver.py` **FAILURES: 0** (fields 693/700); census delta == stats
+wired (1 unique stat): support **290 → 289**, active **417** unchanged; `sup_now.txt` refreshed.
+
+**On-stun Wing Blast — deferred, not dead:** the `rates.stuns` model is the right rate for Wing Blast's
+`wing_blast_chance_to_gain_power_charge_on_stun_%` (the skill description confirms "Enemies Primed for
+Heavy Stun will be stunned... chance to grant you a Power Charge" — "on stun" *is* heavy stun). But
+wiring it is blocked by a constraint the D2 recon did not anticipate: `approxCharges` is
+**main-skill-centric** (`env.player.mainSkill.skillModList`). Enduring Impact works because it is a
+*support* socketed into the main skill, so its stat lands on the main skill's mod list. Wing Blast's
+stat lives on Wing Blast itself — a secondary/utility skill (Talisman shapeshift) that is rarely the
+main skill — so the main-skill read never sees it, and the stat is not in the active gem census
+(which scans gem metadata, not `act_str.lua` skill data). Wiring it needs either a multi-skill
+charge-gain extension to `approxCharges` or a Wing Blast-as-main-skill scenario. The D2 recon's "one
+event model unlocks all four stats" holds for the *rate*; the *wiring* additionally needs the
+multi-skill model for the on-stun (Wing Blast) pair.
+
+**Remaining charge-gain families (after D3):** on-stun Wing Blast ×2 (deferred — multi-skill model);
+combo-spend ×1 (spend-event rate); perfect-timing hit ×1 (timing-window model); enemy-type-conditioned
+×6 (enemy-type Condition channel); on-block ×1 (incoming-hit-rate model).
