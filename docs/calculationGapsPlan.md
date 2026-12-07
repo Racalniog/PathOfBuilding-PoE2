@@ -12,6 +12,20 @@ what can't be calculated exactly.
 - **Defence mechanics come first**, alongside the parser work: Guard, recoup, stun, block, damage
   taken and recovery.
 
+**Standing goal (directive, 2026-12-07)** — the optimizer work serves three named targets, and each
+window's findings should move at least one of them forward:
+1. **Highest-DPS build** — the top Combined DPS the engine can calculate.
+2. **Overall best build** — the highest score with survivability weighed in (the balanced endgame of
+   the `metric^(1−w) × EHP^w` score), not the damage-only winner.
+3. **Tankiest build** — the highest survivable build (effective HP / max hit taken), which today
+   trades its damage away entirely.
+
+First results exist for all three in [buildOptimizerRuns.md](buildOptimizerRuns.md) (Best builds
+overall: Blood Mage Hexblast; Tankiest builds: Titan Earthquake at survivability weight 1), but the
+goal is standing, not finished: the tankiest list is damage-free by construction, "overall best"
+has no canonical weight yet, and EHP is a hit pool, so recovery only counts through the `--recovery`
+term — closing the recovery, Guard and defence gaps above is what raises these targets.
+
 ## Contents
 
 - [Where we stand](#where-we-stand)
@@ -2999,3 +3013,53 @@ data grep), per-gem aftershock constants (poe2db/exileindex at build time), uniq
 
 Supersedes the D10 table row "Fissure (E3 subset) … user answer to the three D7 questions"
 (line ~2714): questions answered in D12; count mapping now governed by this policy.
+
+---
+
+## Window D13 — Wildshards channel check (local, per D12's not-marked list): mapped to the existing count channel
+
+D12 reframed Wildshards out of the entity track and left one local check: "the 2 census
+wildshard stats may therefore fit the EXISTING additional-projectiles channel — verify against
+local data before building anything." Check result, from the repo data:
+
+- **Stats:** Wildshards I/II (`sup_int.lua` `SupportWildshardsPlayer/Two`) carry
+  `spell_skill_%_chance_to_fire_8_additional_projectiles_in_nova` (20 / 25); Sione's Temper
+  (lineage) carries that stat per wildshard stack plus `gain_X_wildshard_stacks_on_cast`.
+- **Channel fit: YES for the count part.** The projectile-count sum in CalcOffence
+  (`projBase`, :1501 etc.) already uses the expected-count pattern `2 × TwoAdditional
+  ProjectilesChance/100 + SurpassingProjectileChance/100` — a fractional expected count merged
+  onto the base ProjectileCount of 1 (`CalcSetup:1054`). Wildshards is the same class with
+  multiplier 8: expected addition = chance × 8/100. The precedent for a per-gem multiplier on a
+  mapped chance stat already exists: Fireball's alt-quality carries the same stat and its
+  parallel quality stat (`spell_skills_fire_2_additional_projectiles_final_chance_%`) is mapped
+  (`SkillStatMap:2156`).
+- **Geometry does not fit, and does not need to:** "in a circle" (nova) changes hit
+  distribution, which the engine never models (every additional projectile counts as a full
+  hit for multishot today). Window-A5's "no nova model" verdict stands for geometry only; the
+  count channel is live.
+
+**Increment (analogy implementation per the D12 policy):**
+- `SkillStatMap.lua`: new entry
+  `spell_skill_%_chance_to_fire_8_additional_projectiles_in_nova` →
+  `mod("ProjectileCount", "BASE", nil), mult = 0.08` (N% × 8 = expected count, merged onto the
+  base of 1; stat-map `mult` machinery, `CalcActiveSkill:101`). Zero CalcOffence edits — the
+  stat sums into `projBase` and shows in the Projectile Count breakdown for free.
+  Ponytail (in the entry comment): the radial spread may miss the main target; the ceiling is
+  the engine's existing multishot convention; upgrade path = a hit-distribution model.
+- **Deferred (no model):** Sione's Temper's stack family
+  (`gain_X_wildshard_stacks_on_cast`, `..._per_wildshard_stack`) — the stack accumulates until
+  the shot fires and resets: a Markov-chain expectation with an unsourced cap assumption.
+  Same class as the deferred charge-equilibrium models; not worth a guess now (lineage gem).
+- Spec: `TestGemStats_spec.lua` — Wildshards I on Spark adds exactly +1.6 to ProjectileCount
+  (delta vs the unlinked base, so the skill's own base count doesn't leak into the assertion).
+  Test discovery: `PasteSocketGroup` appends a group and selects it — mainOutput follows the
+  selection, so the before/after comparison needs `newBuild()` between pastes (the Combo
+  Finisher test's existing pattern).
+- Census: support gems with an unmapped stat 289 → **285** (−1: the bare nova stat, covering
+  both Wildshards I/II; −3 stale snapshot rows from D8-era fixes that postdate the snapshot —
+  `lose_%_of_life_es_and_mana_when_skill_is_used`, `support_steadfast_stun_threshold_+%_final
+  _while_channelling`, `sacrifice_%_life_on_skill_use`). Snapshot refreshed (`gem_census/
+  sup_now.txt`, run log `census_support_run_d13.log`). Note: `run_sandbox.py`'s ctypes path
+  needs Windows `lua51.dll`; in-sandbox the census runs via `luajit` directly
+  (`dofile("HeadlessWrapper.lua")` from `src/`, then the census script).
+- Check: TestGemStats 4/0/0/0; full suite per the §2 log.
