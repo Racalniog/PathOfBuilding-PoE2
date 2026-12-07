@@ -3253,6 +3253,11 @@ return function(mod, flag, skill)
 ["armour_break_physical_damage_%_dealt_as_armour_break"] = {
 	flag("Condition:CanArmourBreak", { type = "GlobalEffect", effectType = "Buff", effectName = "ArmourBreak" }),
 },
+-- Armour Break supports: a chance per hit to gain an Endurance Charge when the hit Fully Breaks Armour
+-- (CalcPerform approxCharges reads it from the skill's merged view under the enemy ArmourFullyBroken condition)
+["chance_to_gain_endurance_charge_on_armour_break_%"] = {
+	mod("EnduranceChargeOnArmourBreakChance", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "ArmourFullyBroken" }),
+},
 ["chaos_damage_%_dealt_as_armour_break"] = {
 	flag("Condition:CanArmourBreak", { type = "GlobalEffect", effectType = "Buff", effectName = "ArmourBreak" }),
 },

@@ -1063,9 +1063,16 @@ local function approxCharges(env, charge, rates, key)
 		-- configuration (Condition:ParryActive, which the stat carries) is the user's declaration of it, with no debuff-uptime
 		-- share. Upgrade path = a parry-debuff uptime model.
 		local perHit = (skill and skill.skillModList or modDB):Sum("BASE", cfg, kind.."ChargesPerHit") * (rates.hits or 0)
-		return kill + hit + crit + perHit, kill, hit, crit, perHit
+		-- Chance per hit that the hit Fully Breaks the enemy's Armour (Armour Break support), joined with the perHit
+		-- read above: the stat carries the enemy condition ArmourFullyBroken, set by the "Is enemy Armour Broken?"
+		-- configuration (offered only once the skill can Break Armour), so the merged-view read is zero unless the
+		-- user declares the enemy broken.
+		-- ponytail: every declared hit counts as a full break, with no re-break window or uptime share;
+		-- upgrade path = an armour-break uptime model.
+		local armourBreak = m_min((skill and skill.skillModList or modDB):Sum("BASE", cfg, kind.."ChargeOnArmourBreakChance"), 100) / 100 * (rates.hits or 0)
+		return kill + hit + crit + perHit + armourBreak, kill, hit, crit, perHit, armourBreak
 	end
-	local own, kill, hit, crit, perHit = sources(charge)
+	local own, kill, hit, crit, perHit, armourBreak = sources(charge)
 	local swaps = { }
 	for _, swap in ipairs(modDB:List(nil, "ChargeGainInstead")) do
 		swaps[swap.from] = swap.to
@@ -1108,7 +1115,7 @@ local function approxCharges(env, charge, rates, key)
 	end
 	if breakdown and total > 0 then
 		local lines = { }
-		for _, part in ipairs({ { kill, "from kills" }, { hit, "from hits" }, { crit, "from critical hits" }, { perHit, "from charges per hit" } }) do
+		for _, part in ipairs({ { kill, "from kills" }, { hit, "from hits" }, { crit, "from critical hits" }, { perHit, "from charges per hit" }, { armourBreak, "from armour break" } }) do
 			if part[1] > 0 then
 				t_insert(lines, s_format("%s%.2f ^8(%s per second)", #lines > 0 and "+ " or "", part[1], part[2]))
 			end

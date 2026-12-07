@@ -189,4 +189,30 @@ describe("TestCharges", function()
 		local hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
 		assert.are.near(math.min(3, hits), output.FrenzyCharges, 1e-9)
 	end)
+
+	it("armour break charge chance rides the enemy fully-broken condition", function()
+		local function withArmourBreak()
+			build.itemsTab:CreateDisplayItemFromRaw("New Item\nWrapped Quarterstaff\n")
+			build.itemsTab:AddDisplayItem()
+			build.skillsTab.socketGroupList = { }
+			build.skillsTab:PasteSocketGroup("Falling Thunder 20/0 1\nArmour Break III 1/0 1\n")
+		end
+		withArmourBreak()
+		local approx = { conditionEnemyArmourBroken = true, useApproximations = true, approxKillsPerSecond = 0 }
+		-- "Is enemy Armour Broken?" on: 20% of hits fully break Armour; the count is the rate over the duration
+		local output = setup("", approx)
+		local hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
+		assert.are.near(math.min(3, 0.2 * hits * output.EnduranceChargesDuration), output.EnduranceCharges, 1e-9)
+		-- ... off: no fully-broken enemy, so no gain
+		assert.are.equals(0, setup("", { conditionEnemyArmourBroken = false, useApproximations = true, approxKillsPerSecond = 0 }).EnduranceCharges)
+		-- without the support the stat is not on the skill at all
+		build.skillsTab.socketGroupList = { }
+		build.skillsTab:PasteSocketGroup("Falling Thunder 20/0 1\n")
+		assert.are.equals(0, setup("", approx).EnduranceCharges)
+		-- the rate is exact when it does not overflow: 90% reduced duration floors to 1 s, so the count is 20% of the hit rate
+		withArmourBreak()
+		output = setup("90% reduced Endurance Charge Duration", approx)
+		hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
+		assert.are.near(math.min(3, 0.2 * hits), output.EnduranceCharges, 1e-9)
+	end)
 end)
