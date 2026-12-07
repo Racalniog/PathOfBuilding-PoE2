@@ -2906,3 +2906,61 @@ shape, which is a design decision with precedent, not a missing fact.
   Haemocrystals/Caltrops/Remnants shape confirmed as E1-event + entity hybrids; Splinter
   constants confirmed.
 - No code was written or changed in this window — research + documentation only.
+
+### D12 addendum (same window, second research pass) — remaining externally-resolvable questions
+
+- **Mirage/Trail/Briarpatch (the §3 "dodge-roll design decision" trio) — mechanics sourced**:
+  - **Mirage Archer**: Spirit-reservation (60 @ Lv8) Buff/Persistent/Trigger gem — "While active,
+    dodge rolling will create a Mirage that uses socketed ranged Attacks for a short duration,
+    then vanish"; performing another dodge roll does NOT create a second Mirage (mobalytics
+    /database/gems/mirage-archer; fextralife /Combat). Shape: dodge event (E1) + short-lived
+    entity casting the socketed skill.
+  - **Trail of Caltrops**: Spirit-reservation (30) — "While active, scatters caltrops in your
+    wake when you dodge. Scatters 3 caltrops when you dodge"; caltrops carry their own base
+    Physical damage ((6–159)–(9–238) at Lv1 per poe2vault), Maim on Hit, Thorns-damage
+    modifiers apply (mobalytics/poe2db/poe2vault). Shape: dodge event (E1) + hazard entity.
+  - **Briarpatch — CORRECTION: not dodge-related.** Spirit-reservation (30) Buff — "While
+    active, a portion of the Physical Attack damage you deal is stored (max 1% @ Lv1). Casting
+    a Spell uses the stored damage to create a patch of Thorny Ground that deals Spell damage
+    to moving enemies"; Thorny Ground radius 3 m, Limit 1 patch, duration 6 s; Thorns-damage
+    modifiers apply to the Spell damage (poe2database.com/gems/briarpatch, poe2db.tw,
+    poe2vault). Shape: damage-store accumulator + spell-cast trigger + ground entity — a
+    different channel family than the other two.
+  - **Dodge Roll base mechanic** (context for all three): default action, no cost, no cooldown,
+    NOT a skill — unaffected by modifiers to Skill Speed (mobalytics /guides/dodge-roll-mechanic).
+    Related: a "[DNT-UNUSED] Dodge Roll Lingering Illusion" gem drops a Remnant granting a Power
+    Charge when the illusion is destroyed (poe2db.tw/us/Dodge_Roll) — ties Remnants to the
+    dodge family.
+- **Spirit Vessel (plan L1171 "open, blocked by data") — mechanics sourced**: summons a
+  Shapeshifting Spirit Vessel Companion that uses COPIES of socketed Bear/Werewolf/Wyvern
+  skills; "deals 20% more Damage per different socketed Skill"; quality: Minions have (0–20)%
+  more Maximum Life (poe2db.tw/us/Spirit_Vessel, mobalytics, game8). The blocker is unchanged
+  (engine calculates nothing for the companion) but the gem semantics are no longer unknown.
+- **Molten Fissures (pathofmuffins.com/mechanics/molten-fissures)**: verbatim game keyword
+  text — confirms every D12 item-3 fact (any non-Molten-Fissure Slam → Aftershock dealing "the
+  Fissure's damage again", spread to intersecting fissures, 0.2 s per-fissure cap). Adds
+  nothing on count mapping.
+
+### Questions that still need online research (recorded per user direction, 2026-12-07)
+
+Not resolvable from this environment today; each has a named source to try:
+
+1. **Fissure count → output mapping** (additive aftershock instances vs. enemy-coverage share):
+   the only unsourced piece of the E2 fissure increment. Try: the Reddit "guide to molten
+   fissures" thread (u/throwaway857482, 1tc9uqv — Reddit is hard-blocked here; USER PASTE of
+   the thread text is the reliable route), mobalytics Negron Tech Forge Hammer/Volcanic
+   Fissure guide, or in-game observation. Until then: approxUptime-style ponytail.
+2. **Per-gem fissure/aftershock damage constants** for each fissure-creating skill (Earthquake
+   aftershock 184–666% is the known example; Volcanic Fissure confirmed single-line 63–166%):
+   read per-gem from poe2db.tw / exileindex.com / poe2database.com gem pages AT BUILD TIME for
+   each gem wired — poe2dat.com is 403 from here.
+3. **Phase 6 calibration values** (aggregated multi-slam attack time etc.): per-gem Attack
+   Speed/Attack Time lines exist on poe2db gem pages (researchable per gem), but the
+   aggregation rule itself needs in-game measurement — web research alone cannot settle it.
+4. **Unique variants + rolls for the optimizer** (plan L1287): unique-item data lives on
+   poe2db.tw unique pages; large scope, no deadline pressure — research per-unique when the
+   optimizer-unique work is scheduled.
+
+Everything else remaining on the backlog is INTERNAL (engine design decisions: E4 buffs→modDB
+merge, coverage-model shape; in-game calibration; optimizer perf; Wildshards channel check is
+a local-data grep, not web) — no online research applies.
