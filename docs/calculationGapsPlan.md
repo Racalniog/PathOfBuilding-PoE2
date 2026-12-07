@@ -2311,3 +2311,55 @@ existing perGain case updated); full suite **1158/0/0/0 in 655.8 s** `DONE exit=
 **Remaining charge-gain families (after D4):** on-stun Wing Blast x2 (deferred — no secondary
 skill usage model); combo-spend x1 (spend-event rate); perfect-timing hit x1 (timing-window
 model); on-block x1 (incoming-hit-rate model).
+
+## Engine E1 fifth increment (window D5, 2026-12-07)
+
+**Shipped: the D3 follow-up — heavy-stun "non-unique enemy" gate.** The stat's own qualifier now
+gates `chance_to_gain_endurance_charge_on_heavy_stunning_non_unique_enemy_%` (Enduring Impact)
+with `{ ActorCondition enemy "Unique", neg = true }` — the same rarity-flag machinery as D4's
+exclusive tiers. D3's ponytail ("no enemy-type Condition channel") is closed; this was the last
+ungated stat in the charge-gain families.
+
+**Default enemy semantics (proven empirically):** `enemyIsBoss` `defaultIndex = 3` -> `list[3]`
+= "Pinnacle" -> the ConfigOptions apply sets `Condition:Unique` (+ `RareOrUnique`) — the engine's
+default enemy is a boss-type enemy. Before the gate, D3's case passed because nothing read the
+flag; after it, the base scenario zeroed (expected 1.165e-6, got 0) — the gate working as
+designed. Fixed by declaring `enemyIsBoss = "None"` in the case (the stat describes a normal
+enemy) and adding a declared-Boss scenario asserting 0. Consequence: under default config,
+heavy-stun Endurance gain is now 0 — faithful to the stat text (the default enemy is a pinnacle
+boss, which is unique); declaring None restores the gain.
+
+**The last three charge-gain families — dead ends, grep evidence:**
+- **combo-spend x1** (`chance_%_to_gain_power_charges_per_combo_spent`, Ailith's Lineage Support):
+  combo stacks are static config (`Multiplier:ComboStacks` <- ConfigOptions "Combo:" count); the
+  only spend-side reader is the damage-multiplier reader (ModParser:1521 "per combo consumed, up
+  to N%" -> `Multiplier:ComboStacks` limitVar); combo gain is explicitly not modeled
+  (CalcActiveSkill:953-957 ponytail — upgrade path = a full combo acquisition model). No
+  spend-event rate -> no channel to hang the stat on.
+- **on-block x1** (`igneous_shield_gain_endurance_charge_on_block`, MagmaBarrier): block *chance*
+  exists (EffectiveBlockChance, CalcDefence) but no incoming-hit *rate* model exists —
+  approxRates keys are speed/hits/accuracy/kills/crits/ignites/stuns only, and a grep for
+  hits-taken rates returns nothing. The stat also lives on MagmaBarrier itself and approxCharges
+  is main-skill-centric (visible only with Magma Barrier as the main skill).
+- **perfect-timing x1** (`chance_to_gain_endurance_charge_on_perfect_timing_hit_%`, Perfect
+  Endurance Support; plus perfection-resource stats x2 — Perfection Support, Tasalios Rhythm
+  Support): zero engine references to `perfect_timing`/`perfection` in src/Modules + src/Classes.
+  The timing window is not modeled at all.
+
+**Census sweep — the charge-gain survey is complete:** no charge-gain stat remains unmapped. The
+rest of the census "charge" stats are non-gain mechanics: requirement gates
+(`active_skill_requires_X_*`), spend/consume (ChargeRegulation, OilBarrage's electric spit),
+Shield Charge / Overcharged Spear / power_charged_zombie internals, and the deferred Wing Blast
+on-stun pair (secondary-skill usage not modeled — D4 evidence).
+
+**Verification triple green:** TestCharges **16/0**; full suite **1158/0/0/0 in 684.9 s**
+`DONE exit=0` (baseline 1158 + 0 — the boss scenario is an assertion inside the existing case);
+`reload_check_driver.py` **FAILURES: 0** (no fixture sockets Enduring Impact); census delta **0**
+(no new mappings — condition tightening only): support **289**, active **411** unchanged.
+
+**Charge-gain family ledger — closed:** on-hit/on-kill/on-crit/per-hit (D1 channel + item mods),
+armour break (D2), heavy stun (D3 + D5 gate), per-kill rarity (D4). Every remaining unmapped
+charge stat is blocked on a model that does not exist (secondary-skill usage, combo acquisition,
+incoming hits, timing windows) — each documented above with its upgrade path. The E1 charge-gain
+track is DONE; the next engine increment needs a different family (E2 entity, E3 positional) or a
+user decision on the blocked models.
