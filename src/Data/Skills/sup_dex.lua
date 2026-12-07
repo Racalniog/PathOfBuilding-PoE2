@@ -478,6 +478,14 @@ skills["SupportBlindPlayer"] = {
 			label = "Blind I",
 			incrementalEffectiveness = 0.092720001935959,
 			statDescriptionScope = "gem_stat_descriptions",
+			statMap = {
+				-- 1.0.0: Blind is now inflicted only on enemies on Full Life (was: any enemy hit);
+				-- source: 1.0 patch notes (mirror) + CN original "被辅助技能击中满血敌人时会施加致盲".
+				-- Gem rename (Blind I -> "奇袭", EN name possibly colliding with the existing Ambush crit support) pending official EN notes.
+				["global_chance_to_blind_on_hit_%"] = {
+					mod("BlindChance", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "FullLife" }),
+				},
+			},
 			baseFlags = {
 			},
 			constantStats = {
@@ -511,8 +519,8 @@ skills["SupportBlindPlayerTwo"] = {
 			baseFlags = {
 			},
 			constantStats = {
-				{ "global_chance_to_blind_on_hit_%", 100 },
-				{ "blind_effect_+%", 20 },
+				-- 1.0.0 (Blind II -> "Blind Efficacy"): blind-on-hit removed; blind effect 20% -> 40%. EN name pending official notes.
+				{ "blind_effect_+%", 40 },
 			},
 			stats = {
 			},

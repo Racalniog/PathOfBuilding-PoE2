@@ -3966,6 +3966,8 @@ function calcs.offence(env, actor, activeSkill)
 				end
 				-- The game uses an integer permyriad chance for each critical strike roll.
 				output.CritChance = round((baseCrit + base) * (1 + inc / 100) * more * 100) / 100
+				-- 1.0.0: flat added crit chance (e.g. Critical Weakness stacks) is added after scaling and is not affected by % crit chance mods; source: 1.0 patch notes (mirror) "Player Changes"
+				output.CritChance = output.CritChance + (env.mode_effective and enemyDB:Sum("BASE", nil, "AddedCritChance") or 0)
 				local preCapCritChance = output.CritChance
 				output.CritChance = m_min(output.CritChance, skillModList:Override(nil, "CritChanceCap") or skillModList:Sum("BASE", cfg, "CritChanceCap"))
 				if (baseCrit + base) > 0 then

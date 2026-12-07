@@ -116,6 +116,13 @@ statMap = {
 #skill SupportBlindPlayer
 #set SupportBlindPlayer
 #mods
+statMap = {
+	-- 1.0.0: Blind inflicted only on enemies on Full Life (was: any enemy hit); CN original: 被辅助技能击中满血敌人时会施加致盲.
+	-- EN gem name (rename from Blind I) pending official 1.0 notes - may collide with existing Ambush crit support.
+	["global_chance_to_blind_on_hit_%"] = {
+		mod("BlindChance", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "FullLife" }),
+	},
+},
 #skillEnd
 
 #skill SupportBlindPlayerTwo
