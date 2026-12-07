@@ -19,6 +19,7 @@ How the optimizer works and what it cannot see is described in the [build optimi
 - [Runs on the full engine](#runs-on-the-full-engine)
 - [Skills from items and the tree](#skills-from-items-and-the-tree)
 - [Skills from the never-tried screen](#skills-from-the-never-tried-screen)
+- [Unrun skills batch (December 2026)](#unrun-skills-batch-december-2026)
 - [Caveats](#caveats)
 
 ## Settings
@@ -92,7 +93,8 @@ The best full run of every build, with uniques, across both batches.
 
 ### The best build: Blood Mage Hexblast
 
-164.4M DPS with uniques (90.8M rares only).
+164.4M DPS with uniques (90.8M rares only). The December unrun-skills batch later produced a higher score (Hand of Chayula
+193.15M at level 95, a trigger build), see [Unrun skills batch](#unrun-skills-batch-december-2026).
 
 - **Supports**: Considered Casting, Rakiata's Flow, Concentrated Area, Deliberation, Elemental Focus
 - **Uniques**: Trenchtimbre, Mageblood, Prism of Belief (Hexblast), Voices (4 Sinister Sockets)
@@ -798,6 +800,54 @@ Elemental Ailment, Snap + Lightning Warp - as the main skill, while the page sho
 The full report is in `AIProgressFolder/PathOfBuilding-PoE2/poe_ninja_investigate/report.txt`.
 All of the page's prints must be read as poe.ninja's own values (different engine version, different
 tree data, gem-level display convention); nothing about this is a like-for-like like-for-like check.
+
+## Unrun skills batch (December 2026)
+
+The 108 skill gems no earlier run or screen had mentioned (`grep -F` of all 263 granted-effect names against this file) were
+screened by hand-picked class pairings - the damage-capable ones only. Settings: level 95, `--roll 0.6`, `--item-level 75`,
+`--rounds 1 --no-uniques --tree-width 1 --assume sustained --jobs 1`, three optimisers at a time, in the sandbox (LuaJIT, not
+the bundled Windows runtime). Artifacts: `AIProgressFolder/PathOfBuilding-PoE2/d13_maxdps/` (screen `.xml`/`.txt` per combo,
+`full/` for the full runs, `logs/`, `batch.log`).
+
+Screen scores (rares only, one round - kept separate from the full runs):
+
+| Skill | Class (screen) | Screen score |
+|---|---|---:|
+| Hand of Chayula | Witch | 32.17M |
+| Dark Effigy | Witch | 17.37M |
+| Skeletal Frost Mage | Witch | 8.07M |
+| Skeletal Reaver | Witch | 4.47M |
+| Skeletal Arsonist | Witch | 3.80M |
+| Ice-Tipped Arrows | Ranger | 3.42M |
+| Cull the Weak | Huntress | 2.73M |
+| Grim Pillars | Sorceress | 1.86M |
+| Fragments of the Past | Sorceress | 0.94M |
+| Artillery Ballista | Witch | 0.14M |
+| Detonate Minion | Witch | 0.08M |
+
+Notes: the minion gems are named without the "Minion" suffix (`--skill "Skeletal Arsonist"`, not the granted-effect name);
+`Ice-Tipped Arrows` with the hyphen is a valid gem name - the November batch's permanent failure was the unhyphenated spelling.
+The screen failed with "deals no damage" for Elemental Sundering, Mantra of Destruction (a Combo finisher the screen cannot
+charge), Triskelion Cascade and Sniper's Mark - all four are empower/support skills, not damage skills of their own; Explosive
+Demise is the gem `Detonate Minion`.
+
+Full runs (default search, with uniques, `--approx --per-second --unique-variants --jobs 3`, level 95) of the top scorers:
+
+| Skill | Class / ascendancy | Rares only | With uniques |
+|---|---|---:|---:|
+| Hand of Chayula | Witch / Blood Mage | 85.49M | 193.15M |
+| Dark Effigy | Witch / Blood Mage | 28.71M | 37.09M |
+| Skeletal Frost Mage | Witch / Blood Mage (auto pick) | 10.47M | 17.32M |
+
+The Hand of Chayula run is the highest score any run in this document has produced - 193.15M with uniques, above even the
+Blood Mage Hexblast 164.4M record - but read it in context: it is a level-95 run (the batches above were level 92), a single
+run (the November batch ran three per skill), and the score is the group's full DPS: the dash attack itself is 38.1M
+Combined; the rest is the Detonate Dead and Hexblast it triggers through its socketed spells, plus Vulnerability, Voltaic
+Mark and the weapon-set-2 offerings - the same meta family the never-tried screen warned about ("built around Detonate
+Dead, Hexblast ... saying nothing about the skill"). Its gear (Mageblood, Prism of Belief, Rakiata's Flow, Doedre's
+Undoing) and keystones are in `AIProgressFolder/PathOfBuilding-PoE2/d13_maxdps/full/Hand of Chayula Witch (uniques).txt`.
+As a single-skill number the honest reading is: Hand of Chayula as a trigger vehicle is the strongest build found so far;
+Hexblast remains the best single-gem build.
 
 ## Ground surfaces - shocked and ignited close-out (November 2026)
 

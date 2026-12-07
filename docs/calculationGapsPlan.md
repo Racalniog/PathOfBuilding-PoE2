@@ -26,6 +26,10 @@ goal is standing, not finished: the tankiest list is damage-free by construction
 has no canonical weight yet, and EHP is a hit pool, so recovery only counts through the `--recovery`
 term — closing the recovery, Guard and defence gaps above is what raises these targets.
 
+*Update (December 2026, unrun-skills batch):* the highest-DPS target moved — Hand of Chayula / Witch / Blood Mage
+scored 193.15M with uniques at level 95 (above Hexblast's 164.4M), documented in
+[buildOptimizerRuns.md](buildOptimizerRuns.md#unrun-skills-batch-december-2026).
+
 ## Contents
 
 - [Where we stand](#where-we-stand)
