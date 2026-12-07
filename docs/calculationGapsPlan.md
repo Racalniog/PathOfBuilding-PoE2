@@ -2168,3 +2168,44 @@ on-stun (`wing_blast_chance_to_gain_power_charge_on_stun_%` ×2), enemy-type-con
 (`igneous_shield_gain_endurance_charge_on_block` — needs an incoming-hit-rate model). Dead ends
 (re-confirmed by grep this window, no consumer): bolt-load-on-kill, verisium-remnant-on-kill (the
 infusion-rate consumer is a different stat), wild-beast-energy-per-hit.
+
+## Engine E1 second increment (window D2, 2026-12-07) — armour-break charge family, no new rate source
+
+**What shipped** (feat, 3 files):
+- `CalcPerform.lua` `approxCharges`/`sources()`: new per-hit yield channel `kind.."ChargeOnArmourBreakChance"`
+  (percent chance, capped at 100) read from the skill's merged view — the same source as the D1 per-hit
+  channel — × `rates.hits`; new breakdown line "from armour break". This refines the D1 claim that armour
+  break needed a rate source that does not exist: the hit rate plus a config-declared enemy condition
+  covers it, the same shape as the parry gate.
+- `SkillStatMap.lua`: `chance_to_gain_endurance_charge_on_armour_break_%` (Armour Break II/III, 15/20%)
+  → `EnduranceChargeOnArmourBreakChance` BASE gated by `{ type = "ActorCondition", actor = "enemy",
+  var = "ArmourFullyBroken" }` — the established enemy-state pattern (every existing "Fully Broken
+  Armour" consumer uses it). The flag is set by the "Is enemy Armour Broken?" configuration, which is
+  only offered when `Condition:CanArmourBreak` — the paired support stat
+  `armour_break_physical_damage_%_dealt_as_armour_break` grants it, so the gem-pairing guard is
+  structural, not assumed.
+- `TestCharges_spec.lua`: case "armour break charge chance rides the enemy fully-broken condition"
+  (Falling Thunder + Armour Break III + quarterstaff): on → 0.2 × hits × duration (exact, read via
+  `EnduranceChargesDuration`), off → 0, without the support → 0, 90% reduced duration (floored to 1 s)
+  → 20% of the hit rate.
+
+**Ponytail** (marked in code): every declared hit counts as a full break — no re-break window (the
+config tooltip's 12 s Fully Broken state) and no uptime share; the configuration is the user's
+declaration, same shape as the parry-debuff gate. Upgrade path = an armour-break uptime model.
+
+**Verification triple (all green):** TestCharges **14/0/0/0**; full suite **1156/0/0/0** (baseline
+1155 + this one); `reload_check_driver.py` **FAILURES: 0**; census delta == stats wired (1 unique
+stat): support **291 → 290**, active **417** unchanged; `sup_now.txt` refreshed.
+
+**Remaining charge-gain families — recon findings (window D2):**
+- Heavy stun ×2 + on-stun WingBlast ×2: poise buildup per hit already exists (`<Ailment>BuildupAvg`
+  output vs `monsterPoiseThresholdTable`), but there is no stun *event* resolution — no buildup
+  accumulation/decay against the threshold → stuns-per-second. One event model unlocks all four stats.
+- Combo-spend ×1 (`chance_%_to_gain_power_charges_per_combo_spent`): combo stacks are static config
+  with a requirement gate (CalcActiveSkill; window-14 ponytail: no acquisition/consumption model), so
+  "per combo spent" needs the spend-event rate first.
+- Perfect-timing hit ×1 (`chance_to_gain_endurance_charge_on_perfect_timing_hit_%`): needs a
+  perfect-timing hit rate (timing window model).
+- Enemy-type-conditioned ×6 (`skill_grant_X_*_charges_against_*`): needs an enemy-type Condition
+  channel (Normal/Magic/Rare/Unique).
+- On-block ×1 (`igneous_shield_gain_endurance_charge_on_block`): needs an incoming-hit-rate model.
