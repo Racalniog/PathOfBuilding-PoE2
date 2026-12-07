@@ -1024,6 +1024,8 @@ end
 -- expected number of charges. Rules, from the stat descriptions:
 -- - "N% chance to gain a <type> Charge on kill / on Hit / on Critical Hit" per event; "a Power, Frenzy, or Endurance Charge" is one of
 --   the three (ponytail: each a third of the time; upgrade path = the game's rule, if it weighs them).
+-- - A fixed charge yield per hit while a condition holds ("Consume the Parried Debuff on Hitting enemies ... to grant you a
+--   Frenzy Charge": Disengage, Frenzied Riposte) adds charges per hit x hit rate; the stat carries the condition (Condition:ParryActive).
 -- - Resonance ("Gain <a> Charges instead of <b> Charges", keystone_resonance) swaps all its types at once.
 -- - "chance when you gain a (<type>) Charge to gain an additional ..." adds one charge per gain, each stat capped at 100%
 --   (ponytail: the additional charge doesn't roll again); "chance that if you would gain <type> Charges, you instead gain up to maximum"
@@ -1054,9 +1056,16 @@ local function approxCharges(env, charge, rates, key)
 		local kill = m_min(modDB:Sum("BASE", nil, kind.."ChargeOnKillChance") + modDB:Sum("BASE", nil, "RandomChargeOnKillChance") / 3, 100) / 100 * rates.kills
 		local hit = m_min(modDB:Sum("BASE", cfg, kind.."ChargeOnHitChance"), 100) / 100 * (rates.hits or 0)
 		local crit = m_min(modDB:Sum("BASE", cfg, kind.."ChargeOnCritChance"), 100) / 100 * (rates.crits or 0)
-		return kill + hit + crit, kill, hit, crit
+		-- Fixed charges per hit, read from the skill's merged view so gem-sourced stats are visible; its parent carries the
+		-- player modDB, so one read counts every source exactly once (window-14 lesson: never sum both lists). The chance
+		-- channels above stay player-sourced: every stat mapped to them today is item-sourced.
+		-- ponytail: the yield assumes the condition holds for every hit; for the Parried Debuff the "Enemy has Parry Debuff"
+		-- configuration (Condition:ParryActive, which the stat carries) is the user's declaration of it, with no debuff-uptime
+		-- share. Upgrade path = a parry-debuff uptime model.
+		local perHit = (skill and skill.skillModList or modDB):Sum("BASE", cfg, kind.."ChargesPerHit") * (rates.hits or 0)
+		return kill + hit + crit + perHit, kill, hit, crit, perHit
 	end
-	local own, kill, hit, crit = sources(charge)
+	local own, kill, hit, crit, perHit = sources(charge)
 	local swaps = { }
 	for _, swap in ipairs(modDB:List(nil, "ChargeGainInstead")) do
 		swaps[swap.from] = swap.to
@@ -1099,7 +1108,7 @@ local function approxCharges(env, charge, rates, key)
 	end
 	if breakdown and total > 0 then
 		local lines = { }
-		for _, part in ipairs({ { kill, "from kills" }, { hit, "from hits" }, { crit, "from critical hits" } }) do
+		for _, part in ipairs({ { kill, "from kills" }, { hit, "from hits" }, { crit, "from critical hits" }, { perHit, "from charges per hit" } }) do
 			if part[1] > 0 then
 				t_insert(lines, s_format("%s%.2f ^8(%s per second)", #lines > 0 and "+ " or "", part[1], part[2]))
 			end

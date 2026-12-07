@@ -166,4 +166,27 @@ describe("TestCharges", function()
 		-- every consuming use counts (the ponytail rule), even the ones that skipped removing
 		assert.are.near(output.Speed * perUse * 4, output.PowerChargesConsumedRecentlyApprox, 1e-9)
 	end)
+
+	it("gem-sourced per-hit charge gain reads from the skill's merged view", function()
+		local function withRiposte()
+			build.itemsTab:CreateDisplayItemFromRaw("New Item\nWrapped Quarterstaff\n")
+			build.itemsTab:AddDisplayItem()
+			build.skillsTab.socketGroupList = { }
+			build.skillsTab:PasteSocketGroup("Falling Thunder 20/0 1\nFrenzied Riposte 1/0 1\n")
+		end
+		withRiposte()
+		-- "Enemy has Parry Debuff" on: 1 charge per hit x hits per second x 15 s overflows the 3 maximum
+		assert.are.equals(3, setup("", { parryActive = true, useApproximations = true, approxKillsPerSecond = 0 }).FrenzyCharges)
+		-- ... off: there is no debuff to consume, so no gain
+		assert.are.equals(0, setup("", { parryActive = false, useApproximations = true, approxKillsPerSecond = 0 }).FrenzyCharges)
+		-- without the support the stat is not on the skill at all
+		build.skillsTab.socketGroupList = { }
+		build.skillsTab:PasteSocketGroup("Falling Thunder 20/0 1\n")
+		assert.are.equals(0, setup("", { parryActive = true, useApproximations = true, approxKillsPerSecond = 0 }).FrenzyCharges)
+		-- the rate is exact when it does not overflow: 90% reduced duration floors to 1 s, so the count is the hit rate
+		withRiposte()
+		local output = setup("90% reduced Frenzy Charge Duration", { parryActive = true, useApproximations = true, approxKillsPerSecond = 0 })
+		local hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
+		assert.are.near(math.min(3, hits), output.FrenzyCharges, 1e-9)
+	end)
 end)

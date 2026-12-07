@@ -3136,6 +3136,10 @@ return function(mod, flag, skill)
 	skill("parryDebuffDuration", nil),
 	div = 1000,
 },
+-- Disengage and Frenzied Riposte: a fixed Frenzy Charge yield per hit that consumes the Parried Debuff (CalcPerform approxCharges)
+["consume_parry_debuff_on_hit_to_gain_X_frenzy_charges"] = {
+	mod("FrenzyChargesPerHit", "BASE", nil, 0, 0, { type = "Condition", var = "ParryActive" }),
+},
 -- Other
 ["triggered_skill_damage_+%"] = {
 	mod("TriggeredDamage", "INC", nil, 0, 0, { type = "SkillType", skillType = SkillType.Triggered }),
