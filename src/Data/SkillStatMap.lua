@@ -1908,6 +1908,15 @@ return function(mod, flag, skill)
 ["stun_threshold_+%"] = {
 	mod("StunThreshold", "INC", nil),
 },
+["support_steadfast_stun_threshold_+%_final_while_channelling"] = {
+	-- Steadfast support: gem text "You have {0}% more Stun Threshold while Channelling" (MORE, per the
+	-- "+%_final" gem convention). GlobalEffect Buff routes the skill-scoped mod to the player modDB
+	-- (CalcPerform merges env.buffs there); gated on Condition:Channelling, auto-set when the main skill
+	-- is a channel skill. The sibling support_steadfast_ailment_threshold_+%_final_while_channelling
+	-- (Steadfast II) is deliberately unmapped: its only consumer (output.AilmentThreshold via calcLib.val)
+	-- returns 0 without a BASE mod and no BASE source exists (TODO at CalcDefence:2086) — inert today.
+	mod("StunThreshold", "MORE", nil, 0, 0, { type = "GlobalEffect", effectType = "Buff", effectName = "Steadfast" }, { type = "Condition", var = "Channelling" }),
+},
 ["support_apply_daze_on_warcry"] = {
 	mod("EnemyDazeChance", "BASE", nil),
 	value = 100,
