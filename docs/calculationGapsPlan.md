@@ -2964,3 +2964,38 @@ Not resolvable from this environment today; each has a named source to try:
 Everything else remaining on the backlog is INTERNAL (engine design decisions: E4 buffs→modDB
 merge, coverage-model shape; in-game calibration; optimizer perf; Wildshards channel check is
 a local-data grep, not web) — no online research applies.
+
+### D12 addendum 2 — Phase 6 marking + analogy-implementation policy (user directive, 2026-12-07)
+
+**Policy**: every remaining item that online research cannot settle is MARKED PHASE 6 and, when
+implemented, is to be built **by analogy to a confirmed similar implementation** — copy the
+pattern of an existing confirmed mechanic/channel, adapt it, ponytail-mark the guess (ceiling +
+upgrade path), and let Phase 6 in-game measurement calibrate the approximation. No item stays
+blocked on a "user design decision" any more; the decision is made: analogy-guess now, calibrate
+later.
+
+Marked items (non-researchable) and their confirmed analogues to guess from:
+
+| Item | Why not researchable | Confirmed analogue to guess from | Phase 6 calibration target |
+|---|---|---|---|
+| Fissure count→output mapping (E2 increment, ~17 stats) | Reddit guide blocked here; count semantics not on public pages | `approxESRechargeUptime`/`approxFlaskUptime` config-share pattern (facec3c0a, b1d90841c) + totem count channel (ActiveTotemLimit, SkillStatMap:2683) | coverage share vs slam rate in-game |
+| Ground-coverage model (OnJaggedGround / EnemyJaggedGroundMagnitude consumers, ~25-stat track) | shape is an engine-design choice, no public spec | approxFlaskUptime share pattern; Earthquake ground data (4 s / 1.8 m / limit) is confirmed source data | patch-coverage share in packs |
+| E4 env.buffs→modDB merge for defence reads | engine change, internal | existing mergeBuff routing (CalcPerform:2743-2760) — extend the confirmed path, not a guess | full-suite + score gate (not in-game) |
+| Mirage Archer engine model | internal shape | totem entity model (ActiveTotemLimit, CalcOffence:5393-5397) — mirage = dodge-triggered entity using socketed skills, structurally a totem | mirage uptime/damage share |
+| Trail of Caltrops engine model | internal shape | dodge trigger + hazard entity; caltrop own-base-damage line confirmed (poe2vault) | caltrop coverage on dodge |
+| Briarpatch engine model (CORRECTED: spell-cast, not dodge) | internal shape | ComboStacks accumulator channel (064dcbdb8) for the damage store; Thorny Ground = ground-patch model, Earthquake precedent | store-cap + patch uptime |
+| Leech/flask overflow | internal | existing recovery terms (WardRegenRecovery, approxESRechargeUptime, approxFlaskUptime) | overflow behaviour in-game |
+| Minion/ally recovery share (window-9 nil intercepts) | no minion recovery model | flask-share pattern (approxFlaskUptime config-share mirror) + minion Life BASE model | share accuracy vs game |
+| Player-curse duration model (CurseDurationOnSelf) | no player-curse expiry path | Cursed condition path exists (set without expiry) — add duration from gem data | curse uptime on self |
+| ES-simulation / deflection-per-missing-ES | snapshot pins ES=max (CalcDefence:1470-1471) | expose missing-ES share via the same approximation style | deflection value in-game |
+| Spirit Vessel companion engine work | engine calculates nothing for companion (plan L1171); semantics now sourced (D12 addendum) | minion model (companion = minion using copies of socketed skills) | companion DPS vs game |
+| Haemocrystals / Caltrops-support / Toads / Remnants entity models | engine entity build, internal | E1 consume-event + entity-with-timer shape (shapes sourced D12); detonation timer ≈ Earthquake aftershock delay | entity rates in-game |
+| Optimizer perf B1/B2 | internal perf, not mechanics | existing context item-mod sharing path; gate = bit-identical score 1162905.3 | n/a (suite gate, not in-game) |
+| Multi-slam aggregated attack time | needs in-game measurement by definition | single-slam attack-time calc (confirmed) | the Phase 6 row itself |
+
+Not marked (resolvable locally or by research, not Phase 6): Wildshards channel check (local
+data grep), per-gem aftershock constants (poe2db/exileindex at build time), unique rolls
+(poe2db when scheduled).
+
+Supersedes the D10 table row "Fissure (E3 subset) … user answer to the three D7 questions"
+(line ~2714): questions answered in D12; count mapping now governed by this policy.
