@@ -60,4 +60,16 @@ describe("TestGemStats", function()
 			end
 		end
 	end)
+
+	it("converts Wildshards' nova chance into expected additional Projectiles", function()
+		-- Wildshards I: 20% chance to fire 8 additional Projectiles in a circle = expected +1.6,
+		-- merged onto the base ProjectileCount of 1 (window D13: fits the existing count channel).
+		build.skillsTab:PasteSocketGroup("Spark 1/0  1")
+		recalculate()
+		local baseCount = build.calcsTab.mainOutput.ProjectileCount
+		newBuild()
+		build.skillsTab:PasteSocketGroup("Spark 1/0  1\nWildshards I 1/0  1")
+		recalculate()
+		assert.are.near(baseCount + 1.6, build.calcsTab.mainOutput.ProjectileCount, 0.001)
+	end)
 end)

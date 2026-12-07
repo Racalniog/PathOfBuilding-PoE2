@@ -2155,6 +2155,16 @@ return function(mod, flag, skill)
 ["spell_skills_fire_2_additional_projectiles_final_chance_%"] = {
 	mod("TwoAdditionalProjectilesChance", "BASE", nil),
 },
+["spell_skill_%_chance_to_fire_8_additional_projectiles_in_nova"] = {
+	-- Wildshards family: N% chance to fire 8 additional Projectiles in a circle.
+	-- Expected count = N% x 8, same class as TwoAdditionalProjectilesChance (2 x chance/100),
+	-- merged onto the base ProjectileCount of 1. Nova geometry doesn't change the single-target
+	-- count (ponytail: the radial spread may miss the main target; the engine counts every
+	-- additional projectile as a full hit for multishot today, so this keeps that convention.
+	-- Upgrade path = a hit-distribution model).
+	mult = 0.08,
+	mod("ProjectileCount", "BASE", nil),
+},
 ["additional_beam_only_chains"] = {
 	mod("BeamChainCountMax", "BASE", nil),
 },
