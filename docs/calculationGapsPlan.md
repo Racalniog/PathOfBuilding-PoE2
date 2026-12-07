@@ -2721,3 +2721,58 @@ output channel (~17 stats) becomes the next build; (b) pivot to optimizer/UI/per
 engine era behind us; docs/buildOptimizer.md track); (c) approve the E1 bus anyway; (d) something
 else. Recommended: (a) or (b) — (c) does not clear the YAGNI rung at the remaining scope, and
 wiring anything else would mean guessing semantics, which the discipline forbids.
+
+## Window D11 — non-gem gap census (Type 1 vs Type 3) and the first parser-fix increment (in progress)
+
+The gem-census engine era closed at D10. Per the plan's non-gem track, D11 re-ran the **whole-data
+unreadable-line census** (`src/CalcGaps.lua`) and started triaging by mechanic, defence-first.
+
+**Fresh census (ground truth).** `gem_census/gaps_d11.tsv` → **841 unreadable lines** (the plan's
+Nov-2026 table had 892; ~51 lines closed in the passes since). Mechanic-group breakdown:
+Other 361, On-kill/hit/triggers 133, Recovery/leech/regen 93, Ailments 57, Charges 55,
+Spirit/reservation 32, **Stun/block/parry/Guard 27**, Minions 24, Curses 20, Movement 18,
+Ground 11, Flasks/charms 5, Infusion/Archon 4, Thorns 1.
+
+**Triage lens.** Each line is classified **Type 1** (parser gap — a real channel exists, the line
+just doesn't read) vs **Type 3** (missing mechanic — no consumer/channel in the engine). Only
+Type 1 with a live channel gets wired this window; Type 3 is recorded and deferred (no inert
+wirings, no guessing semantics — the standing discipline).
+
+**Increment 1 — "Empowered Attacks have 50% increased Stun Buildup" notable (Type 1, CLOSED).**
+- Gap: `gaps_d11.tsv:381`, source `notable`, group *Stun/block/parry/Guard*. Parsed to **NIL**;
+  also cached as a failure at `ModCache.lua:7181`, so the stale literal short-circuited any fix.
+- Channel + gate already existed: `EnemyHeavyStunBuildup` (`SkillStatMap.lua:1891-1897`, parsed via
+  the "stun buildup" subject at `ModParser.lua:904`); `Condition:Empowered` is live
+  (`CalcSetup.lua:1081`, `CalcActiveSkill.lua:431-439`, `CalcPerform.lua:2839-2842`); the gate
+  convention is `["with empowered attacks"]` (`ModParser.lua:1098`) / `["during empowered attacks"]`
+  (:1903).
+- **Fix:** new `preFlagList` subject entry at `ModParser.lua:1337-1338` —
+  `["^empowered attacks have "] = { flags = ModFlag.Attack, tag = { type = "Condition", var = "Empowered" } }`
+  — placed after `^melee attacks have` (the subject-prefix home, not `specialModList`, so the general
+  form wins the scan). Verified on a fresh parse: `EnemyHeavyStunBuildup INC 50`, `flags=1`
+  (ModFlag.Attack), single `{type=Condition, var=Empowered}` tag.
+- Spec: `TestParserOther_spec.lua` — `it("reads Empowered Attacks stun buildup behind the empowered
+  gate", …)` using the file's `parse()` helper (clears `modLib.parseModCache[line]`), asserting
+  name/type/value/flags + the Empowered condition var.
+- Stale literal `ModCache.lua:7181` deleted (the `0caa77e9b` template: parser fix + spec + delete the
+  stale literal so the census/GUI — which load the cache — reflect the fix). The concatenated variant
+  at :7182 is kept (still leaves an `extra` residue — a separate gap, not in this census).
+- **Verification:** spec 13/0; **full suite 1167/0/0 (837.9 s)** (`full_suite_d11.log`). The
+  in-sandbox `REGENERATE_MOD_CACHE` run errors at item-DB load before `SaveModCache` (headless
+  promptMsg), so cache sync is asserted by CI, not locally; the line exists only in ModCache.lua
+  (not in any `src/Data/*.lua` item-mod file), so CI's itemMods-only regen never re-parses it.
+
+**Adjudicated & deferred this window (Type 3 / blocked — no inert wiring):**
+- **Flask/charm "Recover X Life/Mana when Used" (17 lines: 16 affix + 1 unique).** `FlaskAdditionalLifeRecovery`
+  is real but is a recovery-*on-event* multiplier, not a flat "recover X on use"; the charm pipeline
+  (`Item.lua:2645-2700`) has no recovery fields; source affixes `CharmGainManaOnUse1-4`
+  (`ModCharm.lua:42-45`) carry `statOrder={927}` → wrong description. Rabbit hole — deferred.
+- **"Your Heavy Stun buildup empties 50% faster."** `HeavyStunBuildupAvg` is *offensive* buildup you
+  inflict (`CalcOffence.lua:5765` poise loop); the player-side gauge with decay is not modelled. Type 3.
+- **D11 recovery cluster (93 lines).** No flat-recovery channel for affix text — Type 3, deferred.
+
+**Still to sweep (next increments, same lens):** the remaining Stun/block/parry/Guard lines (27 total),
+the `EXTRA residue` families (`(51-60)% more Recovery if used while on Low Mana` ×5 tiers,
+`10% chance to Recover 10% of maximum Mana when you use a Skill`), and `Life Leech can Overflow
+Maximum Life` (explicitly on the unresolved list). Impale stays untouched (legacy PoE1,
+`output.ImpaleChance`/`ImpaleChanceOnCrit` hard-zeroed at `CalcOffence.lua:~5107`).
