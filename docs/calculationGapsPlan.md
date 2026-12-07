@@ -1978,9 +1978,13 @@ overlap (a stat can match two buckets); they are order-of-magnitude, not a parti
 - **Recovery / cost — ~18.** `recover_%_life_and_mana_per_minute_*` has `LifePerMinute`/
   `ManaPercentPerMinute` channels (CalcOffence.lua:2263-2266) but **no carrier precedent** (no
   SkillStatMap entry feeds them) and the offering-lifetime gate has no offering model (Offering
-  cluster is dead) → inert. `sacrifice_%_life_on_skill_use` / `lose_%_of_life...` need a %-of-max-
-  life per-use cost carrier; the `LifePercent` row exists but the conversion machinery is mana→life
-  hybrid only, no standalone %-life-cost path → **engine mini-task** (cost carrier), not wiring.
+  cluster is dead) → inert. ~~`sacrifice_%_life_on_skill_use` / `lose_%_of_life...` need a
+  %-of-max-life per-use cost carrier → engine mini-task~~ **Corrected in D9**: the channel already
+  exists — `<Resource>CostBase` + `PercentStat(stat, percent=1)` is the engine's percent-valued-stat
+  convention (recover_%_maximum_life_on_cull precedent; item "cost an additional x% of maximum
+  Life/ES/Mana" mods use the same CostBase shape, ModParser:3340/6484/6487). The census stats are
+  wired (window D9); Medved's per-5-Rage variant stays deferred (rage is a multiplier, PercentStat
+  reads stats).
 - **cannot-family — 9.** Adjudicated: `cannot_cause_stun_but_allow_stun_buildup` (Brink ×2) has
   wrong semantics (CalcOffence.lua:5766 zeroes poise buildup on `Cannot<ailment>`, but Brink
   *allows* buildup) and `CannotStun`/`CannotHeavyStun` have **zero real consumers** (inert flags).
@@ -2023,7 +2027,7 @@ overlap (a stat can match two buckets); they are order-of-magnitude, not a parti
 | **E2 entity model** | spawn/count/expire for splinter, fissure, ground, crystal, remnant, toad, caltrop, shard | ~64 |
 | **E3 positional/recent-history** | radius counters (totems/aura/shock in radius), recent-skill/command history | ~35 |
 | **E4 support→player routing** | C2's "buffs never reach modDB" claim corrected in D8: the merge exists (CalcPerform:3777); remaining work = map the player-defence support stats | Steadfast stun half wired (D8); AilmentThreshold deferred on calcLib.val zero-base |
-| **cost carrier** | standalone %-of-max-life per-use cost (sacrifice/lose-life) | ~3 |
+| ~~cost carrier~~ | **done in D9** — reuse of `<Resource>CostBase`+`PercentStat`, no new machinery | 3 wired (sacrifice/lose-life); Medved's rage variant deferred |
 | (window-14) charge-gain events | charge gain-side event model (prereq for charge bonus stats) | ~10 |
 
 **Conclusion:** the support census is fully adjudicated; nothing further can be wired until E1–E4
@@ -2577,3 +2581,60 @@ GlobalEffect + condition tags, no new engine machinery). Remaining E4 = mapping 
 player-defence support stats the census finds, same shape as Steadfast's stun half, each behind
 the same spec pattern. The "buffs→modDB merge decision point" C2 deferred is dissolved — the
 merge was always there.
+
+---
+
+## Window D9 — cost carriers: the "engine mini-task" was already built (committed)
+
+**Verdict correction.** The recovery/cost bullet (~1978) scoped `sacrifice_%_life_on_skill_use` /
+`lose_%_of_life_es_and_mana_when_skill_is_used` as an "engine mini-task (cost carrier)". Recon
+showed the channel already exists and is exercised by items: `<Resource>CostBase` +
+`PercentStat(stat, percent=1)` is the engine's percent-valued-stat convention
+(`recover_%_maximum_life_on_cull`, SkillStatMap:722; item mods "cost an additional x% of maximum
+Life/ES/Mana" use the same CostBase shape, ModParser:3340/6484/6487), and
+`base_skill_ward_cost_as_%_of_life_and_mana_cost` (SkillStatMap:2020) is the precedent for one
+stat feeding several pool-cost mods. No new machinery was needed — D8's lesson (grep the consumer
+before scoping a mini-task) applies again.
+
+**Chain verified end to end.** constantStats → statMap → `mergeStatSet` into the supported skill's
+`skillModList` (CalcActiveSkill:801-803, support gems merged at :803); `skillModList`'s parent is
+the player modDB (CalcActiveSkill:546) and `actor` is inherited (ModStore:67), so `PercentStat`
+reads the player's computed pools via `GetStat`'s `actor.output` path (ModStore:428). CalcOffence
+costs: fixed `costs.order` list (Mana/Life/ES are `upfront=true`, CalcOffence:2253-2255) →
+`CostBase` summed at :2296 → `output.<Resource>Cost` at :2368. The `LifePercent`/`ManaPercent`/
+`WardPercent` rows in `costs.order` are vestigial — nothing feeds their CostBase — which is why
+the item precedent's CostBase+PercentStat shape is the live channel.
+
+**The floor trap.** `PercentStat` with `floor=true` floors `pool × percent/100` *before* scaling
+by the mod value (ModStore:654-700): at `percent=1` that is `floor(pool/100)` = **0 for every pool
+under 100** — a fresh build would pay nothing. The `LifeOnKill` precedent (percent=1, no floor) is
+the correct shape; rounding stays with the engine (`ceil` at mod eval, `floor` at finalBaseCost).
+
+**Wired (SkillStatMap, after the ward-cost entry):**
+- `sacrifice_%_life_on_skill_use` → `LifeCostBase` + PercentStat(Life). Gems: Extraction 10,
+  Sacrificial Offering 15, Guatelitzi's Ablation 25 (the spec caught the initially misremembered
+  values — gem `constantStats` at sup_int.lua:4694/7834/5379 are ground truth, not memory).
+- `lose_%_of_life_es_and_mana_when_skill_is_used` → three mods (Life/ES/Mana CostBase), Atziri's
+  Impatience (value 25, sup_dex.lua:454). Description id 618: "Lose {0}% of maximum Life, Mana,
+  and Energy Shield when you use Supported Skills".
+- **Deferred:** `lose_x%_of_life_per_5_rage_on_supported_skill_use` (Medved's Felling, other.lua)
+  — the per-5-Rage factor has no stat channel (rage is a `Multiplier:RageStack`, PercentStat reads
+  stats); recorded in the SkillStatMap comment.
+
+**Harness note (spec authoring).** Two `PasteSocketGroup`+`OnFrame` cycles on one build leave the
+offence outputs stale (the second frame's `LifeCost` is the previous frame's) even though the main
+skill and socket group update correctly — player stats (Steadfast's StunThreshold) recompute fine,
+per-skill offence outputs do not. `TestCostCarrier_spec.lua` therefore uses one calc per build and
+an explicit `newBuild()` between compared builds. Worth remembering for any future offence-output
+before/after spec.
+
+**Spec** `spec/System/TestCostCarrier_spec.lua` (4/4): Atziri's on Blink (cooldown spell) =
+`ceil(25 × pool/100)` per resource with the mana portion proven by ManaCost; bare Blink stays
+cost-free; Extraction on Spark = `ceil(10 × Life/100)` with mana cost untouched (sacrifice is
+life-only); `+100 to maximum Life` scales the life cost with the pool. Full suite gate:
+1166/1166 (876 s), +4 from this spec.
+
+**Status.** The cost-carrier row in the engine-family backlog is struck through. With D8 (E4
+routing) and D9 (cost carriers) done, the support census has no wireable stats left outside the
+E1–E4 engine families; the "nothing further can be wired until E1–E4 land" conclusion (~2030)
+stands, now with two demonstrated counter-examples of *scope* corrections (not wiring) in D8/D9.
