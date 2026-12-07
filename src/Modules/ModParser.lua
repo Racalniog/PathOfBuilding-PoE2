@@ -1334,6 +1334,8 @@ local preFlagList = {
 	["^grenade skills [hdf][aei][var][el] "] = { tag = { type = "SkillType", skillType = SkillType.Grenade } },
 	["^detonator skills [hd][ae][va][el] "] = { tag = { type = "SkillType", skillType = SkillType.Detonator } },
 	["^melee attacks have "] = { flags = ModFlag.Melee },
+	-- Subject form of the "with/during empowered attacks" tag convention above; gate mirrors "^with empowered attacks"
+	["^empowered attacks have "] = { flags = ModFlag.Attack, tag = { type = "Condition", var = "Empowered" } },
 	["^movement attack skills have "] = { flags = ModFlag.Attack, keywordFlags = KeywordFlag.Movement },
 	["^travel skills have "] = { tag = { type = "SkillType", skillType = SkillType.Travel } },
 	["^link skills have "] = { tag = { type = "SkillType", skillType = SkillType.Link } },

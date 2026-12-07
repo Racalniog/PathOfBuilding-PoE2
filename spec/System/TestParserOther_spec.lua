@@ -82,6 +82,16 @@ describe("TestParserOther", function()
 		assert.are.equals("InDodgeRoll", mod[1].var)
 	end)
 
+	it("reads Empowered Attacks stun buildup behind the empowered gate", function()
+		-- tree notable; the "Empowered Attacks have …" subject form was an unreadable gap until
+		-- the preFlagList entry existed (window D11). Gate mirrors the "with empowered attacks"
+		-- tag convention: Attack flag + Condition:Empowered, on the existing EnemyHeavyStunBuildup channel.
+		local list = parse("Empowered Attacks have 50% increased Stun Buildup")
+		assert.are.equals(1, #list)
+		local mod = check(list[1], "EnemyHeavyStunBuildup", "INC", 50, ModFlag.Attack)
+		assert.are.equals("Empowered", mod[1].var)
+	end)
+
 	it("reads +N to Level of Socketed [Type] Gems as an item-local gem level property", function()
 		-- was misparsed as a live Str BASE 1 before the pattern existed (window-9 task 1)
 		local function gemLevel(line, keyword, value)
