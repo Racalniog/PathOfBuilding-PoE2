@@ -225,7 +225,9 @@ describe("TestCharges", function()
 			build.skillsTab:PasteSocketGroup("Falling Thunder 20/0 1\nEnduring Impact I 1/0 1\n")
 		end
 		withEnduringImpact()
-		local approx = { useApproximations = true, approxKillsPerSecond = 0 }
+		-- the engine's default enemy is boss-type (Unique flag set), which the stat's "non-unique enemy"
+		-- qualifier excludes; declare None so the base scenario describes a normal enemy
+		local approx = { useApproximations = true, approxKillsPerSecond = 0, enemyIsBoss = "None" }
 		-- on: 30% of Heavy Stun events grant a charge; the stun rate is the proportional share of hits that close
 		-- the stun threshold (HeavyStunBuildupAvg is % of threshold per hit)
 		local output = setup("", approx)
@@ -243,6 +245,8 @@ describe("TestCharges", function()
 		hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
 		stunShare = math.min((output.HeavyStunBuildupAvg or 0) / 100, 1)
 		assert.are.near(math.min(3, 0.3 * stunShare * hits), output.EnduranceCharges, 1e-9)
+		-- the stat's "non-unique enemy" qualifier: a declared boss (Unique flag) does not grant
+		assert.are.equals(0, setup("", { useApproximations = true, approxKillsPerSecond = 0, enemyIsBoss = "Boss" }).EnduranceCharges)
 	end)
 
 	it("rarity-scaled charges per kill read the declared enemy rarity", function()

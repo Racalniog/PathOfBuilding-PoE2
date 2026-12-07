@@ -3262,8 +3262,10 @@ return function(mod, flag, skill)
 -- (CalcPerform approxCharges reads it from the skill's merged view; the stun rate is the proportional share of
 -- hits that close the stun threshold). The stat's "non-unique enemy" qualifier has no enemy-type condition yet:
 -- the approximation assumes a normal enemy.
+-- Enduring Impact: grants Endurance Charges on Heavy Stun against NON-UNIQUE enemies — the stat's own qualifier,
+-- gated by the Unique flag the configuration declares (boss/pinnacle/uber set it; rare and normal/magic pass).
 ["chance_to_gain_endurance_charge_on_heavy_stunning_non_unique_enemy_%"] = {
-	mod("EnduranceChargeOnHeavyStunChance", "BASE", nil, 0, 0),
+	mod("EnduranceChargeOnHeavyStunChance", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Unique", neg = true }),
 },
 -- Cull the Weak / Killing Palm: a fixed yield of Frenzy / Power Charges per enemy killed, scaled by enemy rarity
 -- (CalcPerform approxCharges reads kind.."ChargesPerKill" from the skill's merged view off the kill rate). The
