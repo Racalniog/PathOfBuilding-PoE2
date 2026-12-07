@@ -1753,6 +1753,14 @@ Huge sets the radius to 11.
 	{ var = "multiplierImpalesOnEnemy", type = "countAllowZero", label = "# of Impales on enemy (if not maximum):", ifFlag = "impale", apply = function(val, modList, enemyModList)
 		enemyModList:NewMod("Multiplier:ImpaleStacks", "BASE", val, "Config", { type = "Condition", var = "Combat" })
 	end },
+	-- 1.0.0 impale explosion share [NEEDS OFFICIAL CONFIRMATION; source: 1.0 mirror EN L819-823 / CN L813-817].
+	-- Extracting Impale from a Poisoned enemy explodes for secondary Physical damage equal to the stored
+	-- Impale damage (all stacks), to the target and all enemies within 1.5 m, unaffected by damage modifiers.
+	-- PoB has no extraction event; this share approximates the fraction of extractions that occur while
+	-- the enemy is Poisoned. Phase 6: calibrate in game.
+	{ var = "multiplierImpaleExplosionShare", type = "countAllowZero", label = "% of Impale extractions on Poisoned enemy:", defaultPlaceholderState = 0, tooltip = "1.0.0: extracting Impale from a Poisoned enemy explodes for secondary Physical damage equal to the stored Impale damage (all stacks), to the target and all enemies within 1.5 m, unaffected by damage modifiers.\nPoB has no extraction event; this share approximates the fraction of extractions that occur while the enemy is Poisoned. Calibrate in Phase 6.\n^7[NEEDS OFFICIAL CONFIRMATION]^7", apply = function(val, modList, enemyModList)
+		enemyModList:NewMod("ImpaleExplosionShare", "BASE", m_max(m_min(val or 0, 100), 0), "Config", { type = "Condition", var = "Combat" })
+	end },
 	{ var = "multiplierFragileRegrowth", type = "count", label = "# of Fragile Regrowth Stacks:", ifMult = "FragileRegrowthCount", apply = function(val, modList, enemyModList)
 		modList:NewMod("Multiplier:FragileRegrowthCount", "BASE", m_min(val,10), "Config", { type = "Condition", var = "Combat" })
 	end },

@@ -6067,6 +6067,30 @@ function calcs.offence(env, actor, activeSkill)
 			end
 		end
 
+		-- Impale chance wiring (1.0.0 window): the impale block below reads output.ImpaleChance/OnCrit but
+		-- nothing ever set them (legacy PoE1 reset at the top of this pass) - player impale damage was
+		-- unmodelled. The Bleed/Poison pattern above is the confirmed analogue: BASE/INC/MORE/Override from
+		-- skillModList; the crit variant reads under the CriticalStrike condition (skill stat
+		-- "spell_impale_on_crit_%_chance" uses exactly that condition).
+		if skillFlags.hit and not skillModList:Flag(cfg, "CannotImpale") then
+			for _, val in ipairs({ "OnHit", "OnCrit" }) do
+				local critCfg = copyTable(cfg, true)
+				if val == "OnCrit" then
+					critCfg.skillCond.CriticalStrike = true
+				end
+				local base = skillModList:Sum("BASE", critCfg, "ImpaleChance")
+				local inc = skillModList:Sum("INC", critCfg, "ImpaleChance")
+				local more = skillModList:More(critCfg, "ImpaleChance")
+				output["ImpaleChance" .. val] = m_min(100, skillModList:Override(critCfg, "ImpaleChance") or (base * (1 + inc / 100) * more))
+			end
+			-- The impale block below reads output.ImpaleChance as the non-crit chance (it folds in the crit
+			-- chance itself), mirroring how calcAilmentDamage derives output.<Ailment>Chance.
+			output.ImpaleChance = output.ImpaleChanceOnHit
+		else
+			output.ImpaleChance = 0
+			output.ImpaleChanceOnCrit = 0
+		end
+
 		-- Calculate impale chance and modifiers
 		if canDeal.Physical and (output.ImpaleChance + output.ImpaleChanceOnCrit) > 0 then
 			skillFlags.impale = true
@@ -6074,7 +6098,8 @@ function calcs.offence(env, actor, activeSkill)
 			local impaleChance =  (m_min(output.ImpaleChance/100, 1) * (1 - critChance) + m_min(output.ImpaleChanceOnCrit/100, 1) * critChance)
 			local maxStacks = skillModList:Sum("BASE", cfg, "ImpaleStacksMax") * (1 + skillModList:Sum("BASE", cfg, "ImpaleAdditionalDurationChance") / 100)
 			local configStacks = enemyDB:Sum("BASE", cfg, "Multiplier:ImpaleStacks")
-			local impaleStacks = m_min(maxStacks, configStacks)
+			-- "# of Impales on enemy (if not maximum)": 0/unset means use the maximum
+			local impaleStacks = configStacks > 0 and m_min(maxStacks, configStacks) or maxStacks
 
 			local baseStoredDamage = data.misc.ImpaleStoredDamageBase
 			local storedExpectedDamageIncOnBleed = skillModList:Sum("INC", cfg, "ImpaleEffectOnBleed")*skillModList:Sum("BASE", cfg, "BleedChance")/100
@@ -6101,6 +6126,18 @@ function calcs.offence(env, actor, activeSkill)
 			--Using the variable name ImpaleEffect breaks the calculations sidebar (?!)
 			output.ImpaleStoredDamage = impaleStoredDamage * 100
 			output.ImpaleModifier = 1 + impaleDMGModifier
+			-- 1.0.0 impale explosion [NEEDS OFFICIAL CONFIRMATION; source: 1.0 mirror EN L819-823 / CN L813-817]:
+			-- extracting Impale from a Poisoned enemy explodes for secondary Physical damage equal to the stored
+			-- Impale damage (all stacks), to the target and all enemies within 1.5 m, unaffected by damage
+			-- modifiers. Hits that can inflict Impale can never remove it.
+			-- Ponytail: PoB has no impale-extraction event and averages one skill; the configured share
+			-- (default 0) approximates the fraction of extractions that occur while the enemy is Poisoned.
+			-- 1.5 m splash not modelled (single target); dual-wield uses the last impale block (per-hand split
+			-- not modelled - the share approximation dominates). Phase 6: calibrate in game.
+			-- Gated on the enemy Poisoned condition at read time (config mods cannot carry an ActorCondition gate here).
+			local explosionShare = enemyDB:GetCondition("Poisoned") and enemyDB:Sum("BASE", cfg, "ImpaleExplosionShare") or 0
+			output.ImpaleExplosionDamage = impaleHitDamageMod * explosionShare / 100
+			globalOutput.ImpaleExplosionDamage = output.ImpaleExplosionDamage -- carry out of the pass loop, as ImpaleStacks above does
 
 			if breakdown then
 				breakdown.ImpaleStoredDamage = {}
@@ -6558,6 +6595,28 @@ function calcs.offence(env, actor, activeSkill)
 			output.ImpaleDPS = output.ImpaleDPS * quantityMultiplier
 		end
 		output.CombinedDPS = output.CombinedDPS + output.ImpaleDPS
+		-- Impale explosion DPS (1.0.0 [NEEDS OFFICIAL CONFIRMATION]) - model notes in the impale block above
+		if output.ImpaleExplosionDamage and output.ImpaleExplosionDamage > 0 then
+			output.ImpaleExplosionDPS = output.ImpaleExplosionDamage * output.HitChance / 100 * output.DpsMultiplier
+			if not skillData.showAverage then
+				output.ImpaleExplosionDPS = output.ImpaleExplosionDPS * (output.HitSpeed or output.Speed)
+			end
+			if quantityMultiplier > 1 then
+				output.ImpaleExplosionDPS = output.ImpaleExplosionDPS * quantityMultiplier
+			end
+			output.CombinedDPS = output.CombinedDPS + output.ImpaleExplosionDPS
+			if breakdown then
+				breakdown.ImpaleExplosionDPS = {}
+				t_insert(breakdown.ImpaleExplosionDPS, s_format("%.2f ^8(stored impale damage x explosion share, unmodified)", output.ImpaleExplosionDamage))
+				t_insert(breakdown.ImpaleExplosionDPS, s_format("x %.2f ^8(chance to hit)", output.HitChance / 100))
+				if not skillData.showAverage then
+					t_insert(breakdown.ImpaleExplosionDPS, output.HitSpeed and s_format("x %.2f ^8(hit rate)", output.HitSpeed) or s_format("x %.2f ^8(%s rate)", output.Speed, skillFlags.attack and "attack" or "cast"))
+				end
+				if output.DpsMultiplier ~= 1 then
+					t_insert(breakdown.ImpaleExplosionDPS, s_format("x %g ^8(dps multiplier for this skill)", output.DpsMultiplier))
+				end
+			end
+		end
 		if breakdown then
 			breakdown.ImpaleDPS = {}
 			if skillFlags.attack and skillData.combinesHitsWhenDualWielding and skillFlags.bothWeaponAttack then
