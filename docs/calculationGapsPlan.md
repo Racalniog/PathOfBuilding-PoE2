@@ -2794,3 +2794,115 @@ Impale stays untouched (legacy PoE1, `output.ImpaleChance`/`ImpaleChanceOnCrit` 
 the empowered-stun notable (increment 1); the remaining named clusters fail the ladder at the
 missing-mechanic rung — mirroring the gem-census era closing at D10. An exhaustive Type 1 sweep of
 all 841 lines is the only way to find more of increment 1's kind; the named/visible clusters are done.
+
+---
+
+## 2026-12-07 — Window D12: external ground-truth recon for the entity track (research only, no code)
+
+**Directive**: the E2 fissure increment was blocked on damage semantics (D7 questions). The user
+directed a deeper research pass with source discipline: **PoE 2 only — poedb-class databases and
+official-style sources, never PoE 1 data masquerading as PoE 2** — and the same check applied to
+every other open question of this kind, all documented here.
+
+### Source discipline — the PoE 1 trap (recorded so nobody falls into it later)
+
+- `poedb.tw/us/Volcanic_Fissure` returns **PoE 1** text ("winding fissure", "Projectile Speed: 6
+  metres per Second", damage 178–345%) — poedb.tw/us is the PoE 1 database; the PoE 2 data lives
+  under different hosts. **Use**: `poe2db.tw`, `poe2wiki.net`, `poe2dat.com`, `poe2database.com`,
+  `exileindex.com`, `vaal.tools`, `pathofmuffins.com`, mobalytics poe-2.
+- `pathofexile.fandom.com/wiki/Earthshatter` ("Fissure damage only hits enemies 1 time per attack,
+  no matter how many fissures it creates") is the **PoE 1** wiki — that PoE 1 rule must NOT be
+  applied to PoE 2 (PoE 2 fissures aftershock repeatedly, capped per fissure at 0.2 s).
+- **Reddit is hard-blocked from this environment** (reddit-access skill: HTTP 403 ×3, Cloudflare
+  wall, no Wayback snapshot; skill degrades honestly per its own rules). Reddit facts below are
+  cited from search-index snippets with author + date, never invented; load-bearing claims would
+  need the user to paste the thread text.
+
+### Fissure damage semantics — RESOLVED as far as public data goes (was: D7 question 3)
+
+1. **The fissure's damage is the creating skill's own attack damage** — no separate fissure base.
+   Volcanic Fissure has exactly one damage line: 63% at gem 1 → 166% at gem 20 → 319% at
+   gear-extended 40 (exileindex.com, values sourced from poe2db.tw). Community confirmation:
+   "it basically takes your Attack Damage and multiplies that by [the fissure's %]… if you scale
+   your attack damage, you'll scale your fissure damage. Furthermore as 100% of physical dmg gets
+   converted to fire damage, you can also scale it with fire damage" (u/REVATOR,
+   r/pathofexile2builds, 2025-09-20 — the fissure in that thread is a Leap-Slam/Crater-family
+   fissure with its own "Attack Damage: 211%" tooltip line).
+2. **Travel damage = delivery of the skill's area hit** — Earthshatter text: "Deals damage along
+   the fissure's path and in a 1 metre radius around the emerging spike" (poe2database.com). This
+   CONFIRMS D7 inference #1: the fissure-travel part of the hit is already modelled as the area
+   attack; no new source needed for it.
+3. **Aftershock = the fissure's damage dealt AGAIN** to enemies standing on it; triggered by ANY
+   Slam (not only the creating skill — Volcanic Fissure: "Using a different Slam on a Molten
+   Fissure creates a spreading Aftershock"); it propagates to the entire connected web of fissures
+   no matter where the slam lands; **hard per-fissure cooldown 0.2 s, NOT modifiable by any
+   method** (poe2wiki.net/wiki/Fissure; vaal.tools; u/throwaway857482 "The guide to molten
+   fissures no one asked for", r/PathOfExile2, 2026-05-13, 98 points — search-index snippet).
+4. **Per-gem aftershock constants exist as their own damage lines**: Earthquake's Aftershock
+   carries "Attack Damage: (184–666)%" + "Aftershock radius is (0.6–1.2) metres" (poe2wiki.net
+   /wiki/Aftershock). So the general rule "Aftershock deals the same damage as the initial impact,
+   in the same area" is overridden per-gem — the fissure/aftershock damage base is PER-SKILL and
+   must be read from that skill's data, not assumed.
+5. **Still open** (cannot be settled from public pages; recorded honestly):
+   - exact fissure-count → output mapping: additive aftershock instances vs. enemy-coverage
+     (the Reddit guide text cuts off right before the count discussion; Reddit unreachable here);
+   - coverage/uptime approximation is still a design choice — house precedent
+     (`approxESRechargeUptime`, `approxFlaskUptime`) applies: ponytail-marked approximation with
+     the ceiling named.
+
+**Build consequence**: the E2 fissure increment can be built with sourced semantics — fissure
+output = creating-skill damage × per-gem aftershock constant × f(fissure count, slam rate, 0.2 s
+per-fissure cooldown, 12 s duration, web coverage). The only unsourced piece is the count-mapping
+shape, which is a design decision with precedent, not a missing fact.
+
+### Ground mechanics (~25-stat track) — facts established
+
+- **Jagged Ground**: slows enemy movement speed 20% in area (vaal.tools/mechanics/jagged_ground).
+  Earthquake precedent (poe2wiki /wiki/Melee): duration 4 s, radius 1.8 m, Limit (2–4) patches,
+  "Cannot create Jagged Ground on top of an existing patch, or if you already have the maximum
+  number of active patches", and the ground **erupts in an Aftershock after the duration** — the
+  damage source is the eruption (aftershock damage line), the ground itself is a debuff surface.
+- **Ground Surfaces** (mobalytics.gg/poe-2/guides/ground-surfaces — 403 on direct fetch, search
+  snippet): a ground surface applies Buffs to creator/allies or Debuffs to enemies, per-type
+  default effect + base duration table. Ground = condition delivery + (sometimes) eruption damage.
+- Build shape unchanged from D6: radius/duration → enemy-coverage share simulation; the eruption
+  damage rides the same aftershock channel as fissures. The engine's existing ground-condition
+  channels (`OnJaggedGround` etc. — D11 finding: `EnemyJaggedGroundMagnitude` has ZERO Calc
+  consumers) remain inert until a coverage model lands.
+
+### Missing entities — mechanics facts (all PoE 2 sources)
+
+- **Splinter (Splinter Totem I/II)**: totem splinters into SMALLER, LESS-EFFECTIVE versions of
+  itself after it uses an Attack/Spell; splinters recursively up to a maximum; only ONE totem can
+  be splintering at a time; max 1 active totem (poe2db.tw/us/Splinter_Totem_II, mobalytics,
+  fextralife). D6 already scored these census stats as constants — value stays lowest, confirmed.
+- **Wildshards — REFRAMED, not an entity**: Wildshards I is a support gem, category **Additional
+  Projectiles**: "Supported Skills have a 20% chance to fire 8 additional Projectiles in a circle"
+  (poe2wiki.net/wiki/Wildshards_I, poe2db.tw). The 2 census wildshard stats may therefore fit the
+  EXISTING additional-projectiles channel, not the E2 entity build — verify against local data
+  before building anything.
+- **Haemocrystals**: support — supported Attacks cannot cause Bleeding; on Hit they CONSUME
+  Bleeding to create explosive blood-filled crystals; +2 crystals when consuming Aggravated
+  Bleeding; Maximum 20 active; crystals detonate after 1.5 s (PC Gamer preview, 2025-03-27);
+  damage = Physical area damage based on a percentage of the EXPECTED DAMAGE OF THE CONSUMED
+  BLEEDING (poe2skills.com/support/haemocrystals, poe2db.tw). Shape: E1 consume-event + entity
+  with a detonation timer + damage derived from the consumed DoT.
+- **Caltrops**: support — supports Ranged Spear Attacks; supported projectiles create Caltrops
+  (Hazard tag; maims) when they reach the end of their flight (poe2db.tw/us/Caltrops).
+  Trail of Caltrops (lineage skill, Spirit reservation): scatters 3 caltrops on dodge
+  (poe2db.tw/Trail_of_Caltrops). Shape: ground-hazard entity spawned by projectile-end events.
+- **Toads (Witchtoads)**: Doedre's Undoing support — supported Curse Skills create an area which
+  curses enemies and spawns Witchtoads; toads leap at nearby enemies, seek Cursed enemies with
+  higher aggression, and explode on hit (Dark Consequences) (poe2db.tw/us/Trigger).
+- **Remnants**: lingering objects created by player Skills; walking over one collects it for a
+  type-based bonus; they despawn if not collected (poe2wiki.net/wiki/Remnants,
+  pathofmuffins.com/mechanics/remnants). Shape: spawn event (E1) + pickup entity + timeout.
+
+### Status change vs. D6/D7
+
+- D7 question 3 (fissure base damage): **answered** (items 1–4 above) — the E2 fissure increment
+  is unblocked pending only the count-mapping design decision (item 5).
+- D6 entity list: Wildshards reclassified out of the entity track (support-gem channel);
+  Haemocrystals/Caltrops/Remnants shape confirmed as E1-event + entity hybrids; Splinter
+  constants confirmed.
+- No code was written or changed in this window — research + documentation only.
