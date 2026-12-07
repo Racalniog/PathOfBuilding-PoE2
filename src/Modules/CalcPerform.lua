@@ -1084,9 +1084,16 @@ local function approxCharges(env, charge, rates, key)
 		-- Chance per Heavy Stun event caused by the skill's own hits (Enduring Impact support), read from the
 		-- skill's merged view like the two channels above.
 		local heavyStun = m_min((skill and skill.skillModList or modDB):Sum("BASE", cfg, kind.."ChargeOnHeavyStunChance"), 100) / 100 * stunRate
-		return kill + hit + crit + perHit + armourBreak + heavyStun, kill, hit, crit, perHit, armourBreak, heavyStun
+		-- Fixed charges per kill scaled by enemy rarity (Cull the Weak / Killing Palm: "each enemy killed grants
+		-- X charges, with higher Rarity monsters granting additional"), read from the skill's merged view like perHit.
+		-- The rarity stats are mutually exclusive through the enemy rarity conditions the configuration declares:
+		-- Unique alone, RareOrUnique without Unique, or neither — exactly one tier matches the declared enemy.
+		-- ponytail: Cull the Weak grants per Attack that kills at least one enemy; approximated per kill, the two
+		-- coinciding when each killing attack kills one enemy; upgrade path = a kills-per-attack distribution.
+		local perKill = (skill and skill.skillModList or modDB):Sum("BASE", cfg, kind.."ChargesPerKill") * (rates.kills or 0)
+		return kill + hit + crit + perHit + armourBreak + heavyStun + perKill, kill, hit, crit, perHit, armourBreak, heavyStun, perKill
 	end
-	local own, kill, hit, crit, perHit, armourBreak, heavyStun = sources(charge)
+	local own, kill, hit, crit, perHit, armourBreak, heavyStun, perKill = sources(charge)
 	local swaps = { }
 	for _, swap in ipairs(modDB:List(nil, "ChargeGainInstead")) do
 		swaps[swap.from] = swap.to
@@ -1129,7 +1136,7 @@ local function approxCharges(env, charge, rates, key)
 	end
 	if breakdown and total > 0 then
 		local lines = { }
-		for _, part in ipairs({ { kill, "from kills" }, { hit, "from hits" }, { crit, "from critical hits" }, { perHit, "from charges per hit" }, { armourBreak, "from armour break" }, { heavyStun, "from heavy stun" } }) do
+		for _, part in ipairs({ { kill, "from kills" }, { hit, "from hits" }, { crit, "from critical hits" }, { perHit, "from charges per hit" }, { armourBreak, "from armour break" }, { heavyStun, "from heavy stun" }, { perKill, "from charges per kill" } }) do
 			if part[1] > 0 then
 				t_insert(lines, s_format("%s%.2f ^8(%s per second)", #lines > 0 and "+ " or "", part[1], part[2]))
 			end

@@ -135,22 +135,23 @@ describe("TestCharges", function()
 	end)
 
 	it("reads skill-sourced charge bonuses once from the skill's mod list", function()
-		local approx = { useApproximations = true, approxKillsPerSecond = 0.2 }
+		local approx = { useApproximations = true, approxKillsPerSecond = 0.05, enemyIsBoss = "None" }
 		-- Cull the Weak needs a Spear to not be disabled (a disabled skill merges no support mods)
 		build.itemsTab:CreateDisplayItemFromRaw("New Item\nHardwood Spear\n")
 		build.itemsTab:AddDisplayItem()
 		-- Cull the Weak generates charges; Charge Profusion II adds 30% (any type) + 15% (a random type).
 		-- Pasted directly because setup() appends its own " 20/0 1" suffix to the skill argument.
 		build.skillsTab:PasteSocketGroup("Cull the Weak 20/0 1\nCharge Profusion II 1/0 1\n")
-		-- 0.2 kills/s x 30% = 0.06 charges/s, perGain 1.45, x 15 s = 1.305 (at most 3)
-		assert.are.near(math.min(3, 0.06 * 1.45 * 15), setup("30% chance to gain a Frenzy Charge on kill", approx).FrenzyCharges, 1e-9)
+		-- 0.05 kills/s: 30% on-kill (0.015) + Cull the Weak's own yield of 1 Frenzy Charge per normal-and-magic
+		-- kill (0.05) = 0.065 charges/s, perGain 1.45, x 15 s = 1.41375 (at most 3)
+		assert.are.near(math.min(3, 0.065 * 1.45 * 15), setup("30% chance to gain a Frenzy Charge on kill", approx).FrenzyCharges, 1e-9)
 		-- a configuration-sourced bonus and a skill-sourced one each count once (summing both mod lists would double-count)
-		assert.are.near(math.min(3, 0.06 * (1 + 0.10 + 0.30 + 0.15) * 15),
+		assert.are.near(math.min(3, 0.065 * (1 + 0.10 + 0.30 + 0.15) * 15),
 			setup("30% chance to gain a Frenzy Charge on kill\n10% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge", approx).FrenzyCharges, 1e-9)
-		-- without the support the per-gain bonus is gone: 0.06 x 15 = 0.9 (PasteSocketGroup appends, so reset first)
+		-- without the support the per-gain bonus is gone: 0.065 x 15 = 0.975 (PasteSocketGroup appends, so reset first)
 		build.skillsTab.socketGroupList = { }
 		build.skillsTab:PasteSocketGroup("Cull the Weak 20/0 1\n")
-		assert.are.near(0.9, setup("30% chance to gain a Frenzy Charge on kill", approx).FrenzyCharges, 1e-9)
+		assert.are.near(0.975, setup("30% chance to gain a Frenzy Charge on kill", approx).FrenzyCharges, 1e-9)
 	end)
 
 	it("skill-sourced skip-consume chance reduces the removing rate", function()
@@ -242,5 +243,33 @@ describe("TestCharges", function()
 		hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
 		stunShare = math.min((output.HeavyStunBuildupAvg or 0) / 100, 1)
 		assert.are.near(math.min(3, 0.3 * stunShare * hits), output.EnduranceCharges, 1e-9)
+	end)
+
+	it("rarity-scaled charges per kill read the declared enemy rarity", function()
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nWrapped Quarterstaff\n")
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab.socketGroupList = { }
+		build.skillsTab:PasteSocketGroup("Killing Palm 20/0 1\n")
+		-- Killing Palm: each enemy killed grants Power Charges — 1/2/3 against normal-and-magic/rare/unique
+		-- enemies (fixed yields; CalcPerform approxCharges kind.."ChargesPerKill"). 0.5 kills/s and 90% reduced
+		-- Power Charge Duration (floors to 1 s) keep every tier under the maximum of 3, so the count is the exact
+		-- yield; the boss scenario also proves the tiers are exclusive: a Unique enemy matches only the unique stat.
+		local dur = "90% reduced Power Charge Duration"
+		local approx = { useApproximations = true, approxKillsPerSecond = 0.5, enemyIsBoss = "None", conditionEnemyRareOrUnique = false, conditionEnemyMagic = false }
+		local function withBoss()
+			return setup(dur, { useApproximations = true, approxKillsPerSecond = 0.5, enemyIsBoss = "Boss", conditionEnemyRareOrUnique = false, conditionEnemyMagic = false })
+		end
+		local output = withBoss()
+		assert.are.near(math.min(3, 3 * 0.5 * output.PowerChargesDuration), output.PowerCharges, 1e-9)
+		-- rare: the RareOrUnique flag without Unique
+		output = setup(dur, { useApproximations = true, approxKillsPerSecond = 0.5, enemyIsBoss = "None", conditionEnemyRareOrUnique = true, conditionEnemyMagic = false })
+		assert.are.near(math.min(3, 2 * 0.5 * output.PowerChargesDuration), output.PowerCharges, 1e-9)
+		-- magic: neither flag, so the normal-and-magic tier matches
+		output = setup(dur, { useApproximations = true, approxKillsPerSecond = 0.5, enemyIsBoss = "None", conditionEnemyRareOrUnique = false, conditionEnemyMagic = true })
+		assert.are.near(math.min(3, 1 * 0.5 * output.PowerChargesDuration), output.PowerCharges, 1e-9)
+		-- a skill without the stats gains nothing
+		build.skillsTab.socketGroupList = { }
+		build.skillsTab:PasteSocketGroup("Falling Thunder 20/0 1\n")
+		assert.are.equals(0, withBoss().PowerCharges)
 	end)
 end)

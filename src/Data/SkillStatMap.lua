@@ -3265,6 +3265,28 @@ return function(mod, flag, skill)
 ["chance_to_gain_endurance_charge_on_heavy_stunning_non_unique_enemy_%"] = {
 	mod("EnduranceChargeOnHeavyStunChance", "BASE", nil, 0, 0),
 },
+-- Cull the Weak / Killing Palm: a fixed yield of Frenzy / Power Charges per enemy killed, scaled by enemy rarity
+-- (CalcPerform approxCharges reads kind.."ChargesPerKill" from the skill's merged view off the kill rate). The
+-- tiers are exclusive through the rarity conditions the configuration declares: Unique alone (a boss),
+-- RareOrUnique without Unique (rare), or neither (normal and magic — a Magic enemy sets no RareOrUnique/Unique flag).
+["skill_grant_X_frenzy_charges_against_normal_and_magic_monsters"] = {
+	mod("FrenzyChargesPerKill", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "RareOrUnique", neg = true }, { type = "ActorCondition", actor = "enemy", var = "Unique", neg = true }),
+},
+["skill_grant_X_frenzy_charges_against_rare_monsters"] = {
+	mod("FrenzyChargesPerKill", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "RareOrUnique" }, { type = "ActorCondition", actor = "enemy", var = "Unique", neg = true }),
+},
+["skill_grant_X_frenzy_charges_against_unique_monsters"] = {
+	mod("FrenzyChargesPerKill", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Unique" }),
+},
+["skill_grant_X_power_charges_against_normal_and_magic_monsters"] = {
+	mod("PowerChargesPerKill", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "RareOrUnique", neg = true }, { type = "ActorCondition", actor = "enemy", var = "Unique", neg = true }),
+},
+["skill_grant_X_power_charges_against_rare_monsters"] = {
+	mod("PowerChargesPerKill", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "RareOrUnique" }, { type = "ActorCondition", actor = "enemy", var = "Unique", neg = true }),
+},
+["skill_grant_X_power_charges_against_unique_monsters"] = {
+	mod("PowerChargesPerKill", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Unique" }),
+},
 ["chaos_damage_%_dealt_as_armour_break"] = {
 	flag("Condition:CanArmourBreak", { type = "GlobalEffect", effectType = "Buff", effectName = "ArmourBreak" }),
 },
