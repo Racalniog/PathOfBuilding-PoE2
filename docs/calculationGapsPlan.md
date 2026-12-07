@@ -2451,3 +2451,72 @@ discipline forbids.
 E3 (positional, ~35) and E4 (support->player routing) remain as before: E3's radius counters
 share E2's "no entity/position model" blocker; E4 is the buffs->modDB merge decision (touches
 every defence read, needs the full-suite gate).
+
+## Engine E2 fissure recon + E3 per-unit pre-adjudication (window D7, 2026-12-07)
+
+**Scope:** D6 recommended the fissure family (best stats-per-build ratio) as the first E2
+increment. This window reconnoitred it against the gem data before building — plus a quick
+E3 per-unit pass, since E3 was the remaining un-adjudicated direction.
+
+**The fissure mechanics are data-complete except one fact.** All locally verified:
+- **Skills:** Volcanic Fissure (act_str:20042, "branching Molten Fissure that deals damage as it
+  travels and remains for a duration"), Earthshatter (act_str:4290, "fissure that deals area
+  damage to enemies it passes under" + end spike), Forge Hammer (act_str:5836, warcry-shatter
+  releases fissures in a spiral), bear Fury of the Mountain, Molten Crash's fissure variant
+  (Gems.lua:62 `MoltenCrashFissurePlayer`), Tectonic Slams support ("fissure branching chance").
+- **Counts:** `base_number_of_fissures` (Forge Hammer constant 5; gem_stat_descriptions:2831
+  "Creates {0} fissures"), Upheaval I/II/III `base_number_of_additional_fissures` 1/2/3
+  (sup_str:7712/7752/4846), item stat `skill_additional_fissure_chance_%` (stat_descriptions:
+  217200 — also unmapped). Caps: `volcanic_fissure_base_maximum_number_of_fissures` 8 (gem
+  constant; "Limit {0} Fissures"), `forge_hammer_base_maximum_number_of_fissures` 10.
+- **Branching:** Branching Fissures I/II are ALL constants (sup_str:1094-1150): `number_of_
+  branching_fissures` 2, `branching_fissure_damage_+%_final` -40/-30, `branching_fissure_area_of_
+  effect_+%_final` -35 ("Branched Fissures deal {0}% more/less damage", gem_stat_descriptions:205).
+- **Upheaval's costs are ALREADY wired:** its statMap maps `support_additional_fissures_damage_+%_
+  final` -> Damage MORE (Hit) and `support_additional_fissures_skill_speed_+%_final` -> Speed MORE
+  (sup_str:7701-7708); only the count stat is unmapped. Same for the `fissure_skills_limit_+`
+  item stat — ModParser:6510-6520 already maps "(%a+) skills have +N to limit" with
+  fissure -> `CreatesFissure` -> AdditionalCooldownUses.
+- **Duration:** `base_skill_effect_duration` 12000ms -> `skillData.duration` (SkillStatMap:11,
+  /1000). Duration consumers in the engine: totem duration (CalcOffence:2186) and ailment
+  duration scaling (CalcOffence:5367) — nothing zone-damage.
+- **Fissures have their own damage scaling stat id:** `spike_slam_fissure_damage_+%_final`
+  ("Fissures deal {0}% more Damage", skill_stat_descriptions:32584) — referenced only in
+  descriptions; no gem statSet and no engine consumer carries it.
+
+**The missing fact — fissure damage semantics.** The data gives count, branching, caps, and
+duration, but NOT the fissure's damage:
+1. Travel damage: Earthshatter's text ("fissure that deals area damage to enemies it passes
+   under") implies the fissure is the DELIVERY of the skill's area hit — the engine already
+   models that as the area attack hit; nothing to change.
+2. Lingering damage: "remains for a duration" (12 s) is a second damage source with no base
+   value in any stat, no engine consumer, and no local ground truth (PI_OFFLINE; the wiki is
+   not in the repo). `spike_slam_fissure_damage_+%_final` proves fissures scale damage
+   separately, but not the base.
+3. Count scaling: whether N fissures = N additive damage instances (additive DPS) or coverage
+   (same damage, more enemies hit) is undeterminable from the data.
+
+**Verdict:** building the fissure model now would be guessing the one quantity that matters —
+the discipline forbids it. The wiring shape is ready (count/branch/duration channels, the
+CreatesFissure skillType gate, Upheaval costs already applied); ONE user fact unblocks it:
+*what does a fissure actually deal in PoE2 — base damage relative to the slam, hit/tick/DoT
+shape, and how does fissure count scale total output?* With that, the increment is a
+lingering-fissure output channel analogous to BurningGroundDPS (CalcOffence:5585-5612) +
+count/branch scaling + spec (~17 stats move).
+
+**E3 per-unit pre-adjudication (the remaining un-adjudicated direction):** the `PerStat`
+condition channel is real and working (ModStore:605-640; precedents: per-5-rage attack Speed /
+crit SkillStatMap:742/881, PerStat Armour/Evasion :1109/1112, PerStat Int :102, PerStat
+ChainRemaining :2114) and reads any actor-tracked stat with div/limit. But the census per-unit
+stats need models that don't exist: Arctic Armour stacks (engine has only Vaal Arctic Armour
+mitigation, CalcDefence:2214 — no stack counter), Measured Speed stacks (none), Entangle
+applied stacks (none), and the per-ward-spent family x4 (spend events — E1). Rage IS tracked
+(`Multiplier:RageStack` <- config, ConfigOptions:1071) but every census rage stat is a
+gain/lose/skip event (E1), not a scaling stat. -> **E3 per-unit: blocked, no quick win**;
+the rest of E3 (~35) is radius/position + recent-history — the same "no model" verdict the
+support census gave it. No cheaper direction exists outside the E2 builds.
+
+**State of the decision point (unchanged, now sharper):** (a) user provides the fissure damage
+ground truth -> fissure increment (~17 stats, wiring shape ready); (b) ground entity model
+(~25 stats, biggest build); (c) close the engine era — both censuses adjudicated, E1/E2/E3
+backlog fully mapped with upgrade paths.
