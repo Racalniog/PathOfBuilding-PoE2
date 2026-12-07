@@ -215,4 +215,32 @@ describe("TestCharges", function()
 		hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
 		assert.are.near(math.min(3, 0.2 * hits), output.EnduranceCharges, 1e-9)
 	end)
+
+	it("heavy stun charge chance reads the stun buildup rate", function()
+		local function withEnduringImpact()
+			build.itemsTab:CreateDisplayItemFromRaw("New Item\nWrapped Quarterstaff\n")
+			build.itemsTab:AddDisplayItem()
+			build.skillsTab.socketGroupList = { }
+			build.skillsTab:PasteSocketGroup("Falling Thunder 20/0 1\nEnduring Impact I 1/0 1\n")
+		end
+		withEnduringImpact()
+		local approx = { useApproximations = true, approxKillsPerSecond = 0 }
+		-- on: 30% of Heavy Stun events grant a charge; the stun rate is the proportional share of hits that close
+		-- the stun threshold (HeavyStunBuildupAvg is % of threshold per hit)
+		local output = setup("", approx)
+		assert.is_true((output.HeavyStunBuildupAvg or 0) > 0)
+		local hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
+		local stunShare = math.min((output.HeavyStunBuildupAvg or 0) / 100, 1)
+		assert.are.near(math.min(3, 0.3 * stunShare * hits * output.EnduranceChargesDuration), output.EnduranceCharges, 1e-9)
+		-- without the support the stat is not on the skill at all
+		build.skillsTab.socketGroupList = { }
+		build.skillsTab:PasteSocketGroup("Falling Thunder 20/0 1\n")
+		assert.are.equals(0, setup("", approx).EnduranceCharges)
+		-- the rate is exact when it does not overflow: 90% reduced duration floors to 1 s
+		withEnduringImpact()
+		output = setup("90% reduced Endurance Charge Duration", approx)
+		hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
+		stunShare = math.min((output.HeavyStunBuildupAvg or 0) / 100, 1)
+		assert.are.near(math.min(3, 0.3 * stunShare * hits), output.EnduranceCharges, 1e-9)
+	end)
 end)

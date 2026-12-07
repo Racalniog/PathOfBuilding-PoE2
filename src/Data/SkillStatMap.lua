@@ -3258,6 +3258,13 @@ return function(mod, flag, skill)
 ["chance_to_gain_endurance_charge_on_armour_break_%"] = {
 	mod("EnduranceChargeOnArmourBreakChance", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "ArmourFullyBroken" }),
 },
+-- Enduring Impact supports: a chance per Heavy Stun caused by the skill's own hits to gain an Endurance Charge
+-- (CalcPerform approxCharges reads it from the skill's merged view; the stun rate is the proportional share of
+-- hits that close the stun threshold). The stat's "non-unique enemy" qualifier has no enemy-type condition yet:
+-- the approximation assumes a normal enemy.
+["chance_to_gain_endurance_charge_on_heavy_stunning_non_unique_enemy_%"] = {
+	mod("EnduranceChargeOnHeavyStunChance", "BASE", nil, 0, 0),
+},
 ["chaos_damage_%_dealt_as_armour_break"] = {
 	flag("Condition:CanArmourBreak", { type = "GlobalEffect", effectType = "Buff", effectName = "ArmourBreak" }),
 },

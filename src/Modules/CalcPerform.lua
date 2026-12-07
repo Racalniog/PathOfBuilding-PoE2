@@ -594,6 +594,10 @@ local function approxRates(env, output)
 		hits = hits,
 		crits = accuracy > 0 and hits * m_min((output.CritChance or 0) / accuracy, 1) or 0,
 		ignites = hits * m_min(output.IgniteChancePerHit or 0, 100) / 100,
+		-- Heavy Stun events per second (Enduring Impact support): a proportional share of hits closes the stun threshold,
+		-- mirroring the freeze share in doInfusionApprox. Computed here, off the passed output, so the second pass reads it
+		-- from the first pass's output (doActorCharges runs before offence recomputes HeavyStunBuildupAvg).
+		stuns = hits * m_min((output.HeavyStunBuildupAvg or 0) / 100, 1),
 		manaSpent = (output.Mana or 0) > 0 and (output.ManaPerSecondCost or 0) / output.Mana or 0,
 	}
 end
@@ -1052,6 +1056,13 @@ local function approxCharges(env, charge, rates, key)
 	local modDB, output, breakdown = env.player.modDB, env.player.output, env.player.breakdown
 	local skill = env.player.mainSkill
 	local cfg = skill and skill.skillCfg
+	-- Heavy Stun events (Enduring Impact support): PoE2's stun system is Heavy Stun buildup — the engine labels
+	-- HeavyStunBuildupAvg "Stun Buildup" — and the rate mirrors the freeze pattern in doInfusionApprox: a
+	-- proportional share of hits closes the stun threshold, with no accumulation/decay between hits. The share comes
+	-- from rates.stuns (approxRates), which in the second pass reads the first pass's output.
+	-- ponytail: the stat says "non-unique enemy" and no enemy-type condition exists; assume a normal enemy, the
+	-- same Power-1 assumption as the freeze rate; upgrade path = an enemy-type Condition channel.
+	local stunRate = rates.stuns or 0
 	local function sources(kind)
 		local kill = m_min(modDB:Sum("BASE", nil, kind.."ChargeOnKillChance") + modDB:Sum("BASE", nil, "RandomChargeOnKillChance") / 3, 100) / 100 * rates.kills
 		local hit = m_min(modDB:Sum("BASE", cfg, kind.."ChargeOnHitChance"), 100) / 100 * (rates.hits or 0)
@@ -1070,9 +1081,12 @@ local function approxCharges(env, charge, rates, key)
 		-- ponytail: every declared hit counts as a full break, with no re-break window or uptime share;
 		-- upgrade path = an armour-break uptime model.
 		local armourBreak = m_min((skill and skill.skillModList or modDB):Sum("BASE", cfg, kind.."ChargeOnArmourBreakChance"), 100) / 100 * (rates.hits or 0)
-		return kill + hit + crit + perHit + armourBreak, kill, hit, crit, perHit, armourBreak
+		-- Chance per Heavy Stun event caused by the skill's own hits (Enduring Impact support), read from the
+		-- skill's merged view like the two channels above.
+		local heavyStun = m_min((skill and skill.skillModList or modDB):Sum("BASE", cfg, kind.."ChargeOnHeavyStunChance"), 100) / 100 * stunRate
+		return kill + hit + crit + perHit + armourBreak + heavyStun, kill, hit, crit, perHit, armourBreak, heavyStun
 	end
-	local own, kill, hit, crit, perHit, armourBreak = sources(charge)
+	local own, kill, hit, crit, perHit, armourBreak, heavyStun = sources(charge)
 	local swaps = { }
 	for _, swap in ipairs(modDB:List(nil, "ChargeGainInstead")) do
 		swaps[swap.from] = swap.to
@@ -1115,7 +1129,7 @@ local function approxCharges(env, charge, rates, key)
 	end
 	if breakdown and total > 0 then
 		local lines = { }
-		for _, part in ipairs({ { kill, "from kills" }, { hit, "from hits" }, { crit, "from critical hits" }, { perHit, "from charges per hit" }, { armourBreak, "from armour break" } }) do
+		for _, part in ipairs({ { kill, "from kills" }, { hit, "from hits" }, { crit, "from critical hits" }, { perHit, "from charges per hit" }, { armourBreak, "from armour break" }, { heavyStun, "from heavy stun" } }) do
 			if part[1] > 0 then
 				t_insert(lines, s_format("%s%.2f ^8(%s per second)", #lines > 0 and "+ " or "", part[1], part[2]))
 			end
