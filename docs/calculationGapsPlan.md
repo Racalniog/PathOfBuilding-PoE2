@@ -2771,8 +2771,26 @@ wirings, no guessing semantics — the standing discipline).
   inflict (`CalcOffence.lua:5765` poise loop); the player-side gauge with decay is not modelled. Type 3.
 - **D11 recovery cluster (93 lines).** No flat-recovery channel for affix text — Type 3, deferred.
 
-**Still to sweep (next increments, same lens):** the remaining Stun/block/parry/Guard lines (27 total),
-the `EXTRA residue` families (`(51-60)% more Recovery if used while on Low Mana` ×5 tiers,
-`10% chance to Recover 10% of maximum Mana when you use a Skill`), and `Life Leech can Overflow
-Maximum Life` (explicitly on the unresolved list). Impale stays untouched (legacy PoE1,
-`output.ImpaleChance`/`ImpaleChanceOnCrit` hard-zeroed at `CalcOffence.lua:~5107`).
+**Increment 2 — adjudication of the named next clusters (all Type 3 / deferred; no inert wiring).**
+Each was channel-checked by grep before any build:
+- **Stun/block/parry/Guard remainder (26 lines):** almost all on-event ("…when you Heavy Stun…",
+  "…on Block…", "…when you are Stunned…") → E1 event-bus territory (YAGNI-failed at D10), or a
+  missing mechanic. `15% increased Magnitude of Daze` / `25% increased Daze Duration`: **no
+  DazeMagnitude/DazeDuration channel exists** — Daze is only `DazeChance` + the `Dazed` actor
+  condition and is absent from the poise/magnitude ailment loop (`CalcOffence.lua:5748` covers
+  Freeze/Electrocute/HeavyStun/Pin). Type 3.
+- **`Life Leech can Overflow Maximum Life` + flask-overflow uniques (4 lines):** "can Overflow" is a
+  cap-removal toggle. The only overflow channel is `Overflow<resource>Recovery`
+  (`CalcDefence.lua:1772`), a flat additive *recovery magnitude*, not a cap-removal flag; leech
+  capping is a separate system. Type 3.
+- **`(51-100)% more Recovery if used while on Low Mana` ×5 + `10% chance to Recover 10% of maximum
+  Mana when you use a Skill` (6 lines):** the `LowMana` condition is live (`ModParser.lua:1848-1850`)
+  but these ride the flask-recovery pipeline already adjudicated a rabbit hole this window, and the
+  on-skill-use one is on-event recovery. Type 3 / deferred.
+- **Blocked-hit damage / knockback-on-block lines:** on-event + no blocked-hit-damage channel. Type 3.
+
+Impale stays untouched (legacy PoE1, `output.ImpaleChance`/`ImpaleChanceOnCrit` hard-zeroed at
+`CalcOffence.lua:~5107`). **Verdict so far:** the one clear Type 1 win in the defence-first sweep was
+the empowered-stun notable (increment 1); the remaining named clusters fail the ladder at the
+missing-mechanic rung — mirroring the gem-census era closing at D10. An exhaustive Type 1 sweep of
+all 841 lines is the only way to find more of increment 1's kind; the named/visible clusters are done.
