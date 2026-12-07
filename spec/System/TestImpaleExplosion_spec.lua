@@ -37,6 +37,13 @@ describe("TestImpaleExplosion", function()
 		assert.are.near(2 * half.ImpaleExplosionDPS, full.ImpaleExplosionDPS, 1e-6)
 	end)
 
+	it("uses the 1.0 default of 20 stacks when the config is unset", function()
+		-- [NEEDS OFFICIAL CONFIRMATION; source: 1.0 mirror EN L819 / CN L813 "default maximum number of Impale stacks is now 20 was 60"]
+		local output = setup(impale, { conditionEnemyPoisoned = true })
+		assert.are.equals(20, output.ImpaleStacks)
+		assert.are.equals(20, output.ImpaleStacksMax)
+	end)
+
 	it("adds no explosion DPS against a non-Poisoned enemy even with a share", function()
 		local output = setup(impale, { multiplierImpalesOnEnemy = 5, multiplierImpaleExplosionShare = 50 })
 		assert.are.equals(0, output.ImpaleExplosionDamage)
