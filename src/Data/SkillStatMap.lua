@@ -2021,6 +2021,25 @@ return function(mod, flag, skill)
 	mod("WardCostAsPercentOfManaCost", "BASE", nil),
 	mod("WardCostAsPercentOfLifeCost", "BASE", nil),
 },
+-- Window D9 cost carriers (calculationGapsPlan window D9): per-use "%-of-max-pool" costs.
+-- Channel: <Resource>CostBase + PercentStat tag — the engine's percent-valued-stat convention
+-- (recover_%_maximum_life_on_cull above uses PercentStat(stat="Life", percent=1); item mods
+-- "cost an additional x% of maximum Life/ES" use the same CostBase shape, ModParser:6484-6487).
+-- No floor tag on purpose: floor would zero the cost for any pool under 100 (floor(pool/100)=0).
+-- lose_x%_of_life_per_5_rage_on_supported_skill_use (Medved's Felling) stays unmapped: the
+-- per-5-Rage factor has no stat channel (rage is a multiplier; PercentStat reads stats).
+["sacrifice_%_life_on_skill_use"] = {
+	-- "Supported Skills Sacrifice {0}% of Life on use" (Extraction 10, Sacrificial Offering 15,
+	-- Guatelitzi's Ablation 25) — one additive per-use %-of-max-life cost.
+	mod("LifeCostBase", "BASE", nil, 0, 0, { type = "PercentStat", stat = "Life", percent = 1 }),
+},
+["lose_%_of_life_es_and_mana_when_skill_is_used"] = {
+	-- Atziri's Impatience: "Lose {0}% of maximum Life, Mana, and Energy Shield when you use
+	-- Supported Skills" — three additive per-use %-of-max costs (gem value 25).
+	mod("LifeCostBase", "BASE", nil, 0, 0, { type = "PercentStat", stat = "Life", percent = 1 }),
+	mod("ESCostBase", "BASE", nil, 0, 0, { type = "PercentStat", stat = "EnergyShield", percent = 1 }),
+	mod("ManaCostBase", "BASE", nil, 0, 0, { type = "PercentStat", stat = "Mana", percent = 1 }),
+},
 -- Projectiles
 ["skill_can_fire_arrows"] = {
 	skillFlag = "arrow",
