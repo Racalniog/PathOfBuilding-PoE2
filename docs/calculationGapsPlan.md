@@ -2022,7 +2022,7 @@ overlap (a stat can match two buckets); they are order-of-magnitude, not a parti
 | **E1 event/trigger bus** | generic on-hit/kill/stun/use/consume/recently event model (extend CalcTriggers) | ~92 + ~23 buff-on-event + rage/seal/exert events ≈ **120+** |
 | **E2 entity model** | spawn/count/expire for splinter, fissure, ground, crystal, remnant, toad, caltrop, shard | ~64 |
 | **E3 positional/recent-history** | radius counters (totems/aura/shock in radius), recent-skill/command history | ~35 |
-| **E4 support→player routing** | GlobalEffect effectName + buff-pass verify for player-defence support stats | small (Steadfast + few) |
+| **E4 support→player routing** | C2's "buffs never reach modDB" claim corrected in D8: the merge exists (CalcPerform:3777); remaining work = map the player-defence support stats | Steadfast stun half wired (D8); AilmentThreshold deferred on calcLib.val zero-base |
 | **cost carrier** | standalone %-of-max-life per-use cost (sacrifice/lose-life) | ~3 |
 | (window-14) charge-gain events | charge gain-side event model (prereq for charge bonus stats) | ~10 |
 
@@ -2520,3 +2520,60 @@ support census gave it. No cheaper direction exists outside the E2 builds.
 ground truth -> fissure increment (~17 stats, wiring shape ready); (b) ground entity model
 (~25 stats, biggest build); (c) close the engine era — both censuses adjudicated, E1/E2/E3
 backlog fully mapped with upgrade paths.
+
+## E4 Steadfast routing + C2 correction (window D8, 2026-12-07)
+
+**Scope:** with E1/E2/E3 blocked on models that don't exist, E4 ("small") was taken next: route
+Steadfast's player-defence stats. This window **corrects window C2's E4 verdict** and ships the
+first E4 wiring.
+
+**C2 was wrong about the endpoint.** C2 ("E4 is deeper than window C1 estimated") traced the buff
+path only as far as `env.buffs` (CalcPerform:2743-2760) and grepped CalcDefence for `env.buffs`
+reads — zero matches — concluding player-defence stats "do not reach their consumer through the
+existing buff path" and that E4 needed an engine change (merge `env.buffs` into `modDB`). The
+merge **already exists**, two blocks later in the same file: CalcPerform:3775-3783,
+`for _, modList in pairs(buffs) do modDB:AddList(modList) end` — every applied buff is merged into
+the player modDB before defence runs. C2's grep missed it because the merge lives in CalcPerform,
+not CalcDefence. No engine change was needed; the real gap was upstream: Steadfast's stats have
+**no statMap entry at all** (neither in the gem's statSet nor in SkillStatMap), so they never
+become mods.
+
+**The verified chain (all local, all grep/sed-checked before building):**
+1. `constantStats` DO flow through the statMap pipeline: `buildSkillInstanceStats` appends them
+   (CalcTools:243-247) and `mergeStatSet` looks every stat up via `set.statMap[stat]`, whose
+   metatable falls back to the global SkillStatMap (Data.lua:949-960).
+2. A `{ type = "GlobalEffect", effectType = "Buff" }` tag separates the mod from `skillModList`
+   into `activeSkill.buffList` (CalcActiveSkill:1152-1226); non-matching mods are inserted with
+   their tags intact (:1220).
+3. The apply pass scales by the player's BuffEffect (`modStore = modDB` when the mod's source is
+   the support gem, not the main skill — :2789-2797) and `mergeBuff`s into `env.buffs`.
+4. `env.buffs` merges into the player modDB (CalcPerform:3777).
+5. Consumers read the player modDB: `StunThreshold` = `modDB:More("INC", nil, "StunThreshold")`
+   (CalcDefence:2858); `Condition:Channelling` is auto-set when the main skill is a channel skill
+   (CalcPerform:394-396, `doActorAttribsConditions` writes `modDB.conditions` directly) and is the
+   same tag ModParser:1865 gives item mods "while channelling".
+
+**Shipped:** `support_steadfast_stun_threshold_+%_final_while_channelling` -> `StunThreshold`
+MORE 50 (gem text: "You have {0}% more Stun Threshold while Channelling" — MORE per the
+`+%_final` convention), GlobalEffect Buff (effectName "Steadfast", per the Rage precedent at
+SkillStatMap:3216) + `Condition:Channelling` gate (SkillStatMap, after `stun_threshold_+%`).
+Spec `spec/System/TestSteadfastSupport_spec.lua` (4/4): x1.5 StunThreshold with Steadfast I on a
+channel main (Flameblast); Steadfast II keeps the stun half; structural check (condition set +
+gated MORE mod on modDB, source `Skill:SupportSteadfastPlayer`); negative case — channel skill in
+the group but a non-channel main -> StunThreshold unchanged (the gate holds regardless of whether
+the off-main skill's buff is processed). Full suite gate: 1162/1162.
+
+**Deliberate deferral — the AilmentThreshold half.** Steadfast II's
+`support_steadfast_ailment_threshold_+%_final_while_channelling` is left unmapped: its only
+consumer is `output.AilmentThreshold = calcLib.val(modDB, "AilmentThreshold")` (CalcDefence:2087),
+and `calcLib.val` returns 0 when `Sum("BASE") == 0` (CalcTools:51-58) — no BASE source exists
+anywhere (`PlayerAilmentThresholdLifeFactor` in Misc.lua:103 has zero consumers), and the TODO at
+CalcDefence:2086 already flags the calcLib.val refactor. Wiring it now would be inert (the
+comment in the SkillStatMap entry records this). The StunThreshold consumer has no such guard —
+`More()` is an independent multiplier — so that half is live today.
+
+**E4 status:** the routing question is settled (buffs DO reach modDB; the pattern is
+GlobalEffect + condition tags, no new engine machinery). Remaining E4 = mapping any other
+player-defence support stats the census finds, same shape as Steadfast's stun half, each behind
+the same spec pattern. The "buffs→modDB merge decision point" C2 deferred is dissolved — the
+merge was always there.
