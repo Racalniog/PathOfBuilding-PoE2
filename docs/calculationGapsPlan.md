@@ -2023,17 +2023,20 @@ overlap (a stat can match two buckets); they are order-of-magnitude, not a parti
 
 | Family | What to build | Census stats unblocked |
 |---|---|---|
-| **E1 event/trigger bus** | generic on-hit/kill/stun/use/consume/recently event model (extend CalcTriggers) | ~92 + ~23 buff-on-event + rage/seal/exert events ≈ **120+** |
+| **E1 event/trigger bus** | generic on-hit/kill/stun/use/consume/recently event model (extend CalcTriggers) | ~~≈120+~~ **recalculated in D10: ~15–25 pure-stat stats** — charge-gain slice done D1–D5, entity-gated rest belongs to E2, and most pure-event stats lack an effect channel too. See window D10. |
 | **E2 entity model** | spawn/count/expire for splinter, fissure, ground, crystal, remnant, toad, caltrop, shard | ~64 |
 | **E3 positional/recent-history** | radius counters (totems/aura/shock in radius), recent-skill/command history | ~35 |
 | **E4 support→player routing** | C2's "buffs never reach modDB" claim corrected in D8: the merge exists (CalcPerform:3777); remaining work = map the player-defence support stats | Steadfast stun half wired (D8); AilmentThreshold deferred on calcLib.val zero-base |
 | ~~cost carrier~~ | **done in D9** — reuse of `<Resource>CostBase`+`PercentStat`, no new machinery | 3 wired (sacrifice/lose-life); Medved's rage variant deferred |
 | (window-14) charge-gain events | charge gain-side event model (prereq for charge bonus stats) | ~10 |
 
-**Conclusion:** the support census is fully adjudicated; nothing further can be wired until E1–E4
-land. Next window: pick the engine family that unblocks the most (E1 event bus, ~120+ stats) and
-build it behind a spec, then re-run the census against the new channel. Do **not** wire inert
-flags or guess effectNames — the discipline that caught the reverted inert wirings still holds.
+**Conclusion (superseded in D10 — see the window D10 section at the end):** the support census is
+fully adjudicated; nothing further can be wired until E1–E4 land. The "~120+ for E1" figure above
+is stale: D1–D5 closed the charge-gain slice, and the D10 recalculation puts the remaining E1 bus
+at ~15–25 pure-stat stats, most of which lack an effect channel too. The gem-census engine era is
+closed at the current scope; the open decisions are the user's (fissure input, pivot, or approve
+the low-ROI E1 bus). Do **not** wire inert flags or guess effectNames — the discipline that caught
+the reverted inert wirings still holds.
 
 ## Active-census adjudication (window C2, 2026-12-06)
 
@@ -2638,3 +2641,83 @@ life-only); `+100 to maximum Life` scales the life cost with the pool. Full suit
 routing) and D9 (cost carriers) done, the support census has no wireable stats left outside the
 E1–E4 engine families; the "nothing further can be wired until E1–E4 land" conclusion (~2030)
 stands, now with two demonstrated counter-examples of *scope* corrections (not wiring) in D8/D9.
+
+## Window D10 — census refresh, cheap-win sweep, E1 recalculation: the gem-census engine era is closed (committed)
+
+**Census re-run (fresh ground truth).** The snapshots (`sup_now.txt` 289, `act_now.txt` 411) were
+from 2026-12-06; D8/D9 changed the mapping since. Re-ran both. The in-sandbox invocation needed a
+fix — `run.py`/`run_active.py` bootstrap a Windows DLL (`runtime/lua51.dll`) through
+`OptimizeBuild.run`, which does not load on Linux. The census scripts run directly with luajit
+from `src/` plus the runtime lua path (this is the canonical sandbox invocation):
+
+    cd src && luajit -e "package.path='../runtime/lua/?.lua;../runtime/lua/?/init.lua;'..package.path" \
+        <census_script>            # gem_census/unmapped_stats.lua | unmapped_active.lua
+
+(A `run_sandbox.py` wrapper was left in the gem_census folder, but the DLL bootstrap it inherited
+does not work in-sandbox; use the luajit line above.)
+
+- **support: 286 unique unmapped** (was 289). Diff vs `sup_now.txt` = exactly the three D8/D9
+  wirings (`support_steadfast_stun_threshold_+%_final_while_channelling`,
+  `sacrifice_%_life_on_skill_use`, `lose_%_of_life_es_and_mana_when_skill_is_used`) — both windows
+  verified against fresh data, no collateral drift.
+- **active: 411 unique unmapped — unchanged**, list identical to `act_now.txt` (D8/D9 wired only
+  support stats, as expected).
+
+**Cheap-win sweep — the D8/D9 pattern applied once more, found nothing.** Every remaining candidate
+was checked against existing channels before scoping any build:
+
+- `active_skill_stun_threshold_+%_while_performing_action` (Runic Reprieve) and
+  `runic_fortress_stun_threshold_+%_final` (Refutation) target the same `StunThreshold` MORE
+  channel D8 wired — but the required conditions do not exist: zero hits for
+  `Condition:PerformingAction` / `Condition:RunicFortress` anywhere (only `Condition:Channelling`,
+  ConfigOptions.lua:1277/1281). "Performing action" semantics are not adjudicable offline (which
+  engine states count as an action?). Blocked.
+- `recover_%_maximum_mana_on_cull` (ManaOnCullSupport): the `LifeOnKill` precedent is real and
+  live (consumer CalcOffence.lua:4672-4676, display CalcSections.lua:1259) but life-specific; a
+  mana variant needs a new stat + consumer + display + spec for ONE gem stat. Fails the ladder at
+  rung 1 — not worth building at that scope.
+- `support_charged_shots_recover_%_mana_cost_on_use` (value 100): cost-refund semantics ("recover
+  X% of their Mana cost when used"); no refund channel exists. Skip.
+- Guard / Recoup / Maim / Daze channels: Guard exists (CalcDefence.lua:3152 `modDB:Max(nil,
+  "Guard")`) but the census guard stats are on-stun event-gated; Recoup, Maim and Daze have no
+  SkillStatMap channel at all.
+- Act-census defence/cost/recovery sweep over fresh `act_d10.txt`: ward-spent conversions
+  (Animus Exchange, Hollow Shell), bell thresholds, toxic-domain cost quirks, bone-offering hit
+  threshold — all event/entity-gated or missing-channel. Nothing wireable.
+
+**E1 recalculation — the bus no longer pays for itself.** C2's "~120+ stats" predates D1–D5
+(charge-gain slice closed, ledger closed in D5) and D6–D9. Fresh count over `sup_d10.txt` +
+`act_d10.txt`:
+
+- ~55 support + ~19 active stats match event keywords (`on_hit/kill/stun/crit/use/block/consume/
+  recently/trigger_`).
+- Of the examined subset, the large majority are **entity-gated** (haemocrystals, wildshards,
+  verisium remmant, flame pillars, splinter explosions, corpse consumption, ice crystals, bolts,
+  hex transfer, ballistics/shrapnel) → E2, blocked on missing entity data (zero dat hits for
+  splinter/wildshard/haemocrystal/toad/caltrop, per D6/D7), or **enemy-state gated** (vs
+  full-life/bleeding/frozen/pinned enemies, shock-of-X-enemies, within-X-units) → E3.
+- **~15–25 pure-stat candidates remain** (maim_on_hit, instability_on_crit,
+  recoup_on_minion_death, refresh_ignite_on_crit, consume_maim_to_break_armour,
+  consume_power_charge_for_curse_duration, load_a_bolt_on_kill, rage_skip_consume, guard_on_stun,
+  culling_strike_threshold_on_cull, ...). Checked each for an effect channel: the maim/daze/
+  instability/recoup/bolt/curse-duration/armour-break-magnitude channels mostly **do not exist** —
+  the bus alone unblocks almost none of them; each stat would need an event model AND a
+  per-mechanic effect channel.
+
+**Verdict:** the E1 bus fails the ladder at rung 1 (YAGNI) at the remaining scope — a from-scratch
+build (D1–D5 precedent: five windows for ~10 charge-gain stats, several dead ends) for ~15–25
+stats that mostly need a second mechanic each. **The gem-census engine era is closed at the
+current scope.** What remains, by track:
+
+| Track | Stats | Status | What unblocks it |
+|---|---|---|---|
+| Fissure (E3 subset) | ~17 | data-complete, damage semantics unknown | user answer to the three D7 questions |
+| E2 entity model | ~64 | no local entity data | dat/source access for splinter, wildshard, haemocrystal, toad, caltrop, ... |
+| E3 positional/recent-history | ~35 | no model | per-stat design (radius counters, recent history) |
+| E1 event bus | ~15–25 | recalculated, low ROI | user approval to build despite the recalculation |
+
+**Open decisions for the user:** (a) answer the fissure questions / point at a source → the fissure
+output channel (~17 stats) becomes the next build; (b) pivot to optimizer/UI/perf work (the
+engine era behind us; docs/buildOptimizer.md track); (c) approve the E1 bus anyway; (d) something
+else. Recommended: (a) or (b) — (c) does not clear the YAGNI rung at the remaining scope, and
+wiring anything else would mean guessing semantics, which the discipline forbids.
