@@ -282,6 +282,20 @@ describe("BuildOptimizer", function()
 		assert.is_truthy(optimizer.ConfigReport(build, options):match("Recovery in the survivability score: on, 4 seconds"))
 	end)
 
+	it("breaks the tie between endless hit pools by the biggest hit the build survives", function()
+		-- A finite pool below the cap is untouched
+		assert.are.equals(5e4, optimizer.Survivability({ TotalEHP = 5e4 }, 0))
+		-- An endless pool is capped above every finite one, and two endless builds rank by maximum hit taken
+		local small = optimizer.Survivability({ TotalEHP = 1e20, PhysicalMaximumHitTaken = 1000, FireMaximumHitTaken = 500 }, 0)
+		local big = optimizer.Survivability({ TotalEHP = 1e30, PhysicalMaximumHitTaken = 9000, FireMaximumHitTaken = 26000 }, 0)
+		assert.is_true(small > 1e12 and big > small)
+		assert.are.equals(1e12 * (1 + 26000 / 1e4), big)
+		-- The spread between two endless builds stays far above the comparison epsilon (1e-6), so better() can tell them apart
+		assert.is_true(big - small > 1e12 * 1e-6)
+		-- An endless pool without any maximum hit taken still outranks a finite one
+		assert.are.equals(1e12, optimizer.Survivability({ TotalEHP = 1e20 }, 0))
+	end)
+
 	it("restarts the search from the starting build and keeps the best result", function()
 		local setup = { class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark" }
 		local function run(options)

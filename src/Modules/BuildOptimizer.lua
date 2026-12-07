@@ -282,8 +282,18 @@ end
 -- Returns the survivability and the recovery per second
 function optimizer.Survivability(output, horizon, env)
 	-- No (or a broken) hit pool counts as 1, which leaves the damage part alone
-	-- ponytail: a hit pool the engine thinks is endless is capped at 1e12, so such builds rank highest instead of scoring 0
-	local ehp = m_min(tonumber(output.TotalEHP) or 1, 1e12)
+	local ehp = tonumber(output.TotalEHP) or 1
+	if ehp >= 1e12 then
+		-- ponytail: a hit pool the engine thinks is endless (recovery outpaces the default enemy) is capped, so such builds
+		-- rank highest instead of scoring 0; a flat cap would tie them all, so the tie-break is the biggest single hit the
+		-- build survives (a higher maximum hit taken survives bigger hits), scaled by 1e4 to stay far above the comparison
+		-- epsilon (1e-6 of 1e12). Upgrade path = the damage-taken-per-second simulation the recovery term already waits for
+		local maxHit = 0
+		for _, damageType in ipairs({ "Physical", "Fire", "Cold", "Lightning", "Chaos" }) do
+			maxHit = m_max(maxHit, tonumber(output[damageType .. "MaximumHitTaken"]) or 0)
+		end
+		ehp = 1e12 * (1 + maxHit / 1e4)
+	end
 	ehp = ehp >= 1 and ehp or 1
 	if not (horizon > 0) then
 		return ehp, 0
