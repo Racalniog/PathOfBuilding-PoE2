@@ -250,6 +250,9 @@ local modNameList = {
 	["ward"] = "Ward",
 	["runic ward"] = "Ward",
 	["maximum runic ward"] = "Ward",
+	-- 1.0.0: Nightguard reservation pool (keystone "Embrace the Night")
+	["nightguard"] = "Nightguard",
+	["maximum nightguard"] = "Nightguard",
 	["armour and evasion"] = "ArmourAndEvasion",
 	["armour and evasion rating"] = "ArmourAndEvasion",
 	["evasion rating and armour"] = "ArmourAndEvasion",

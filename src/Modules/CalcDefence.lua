@@ -523,6 +523,12 @@ function calcs.reducePoolsByDamage(poolTable, damageTable, actor)
 
 	local ward = poolTbl.Ward or output.Ward or 0
 	local wardApplies = modDB:Sum("BASE", nil, "WardBypass") == 0
+	-- 1.0.0 Nightguard (keystone "Embrace the Night"): damage taken is first Reserved from Nightguard,
+	-- only the remaining damage is taken from Life or Energy Shield.
+	-- Ponytail: the 5-second reservation window is ignored — the remainder is not carried in poolTbl,
+	-- so every hit sees the full pool (ceiling: hits faster than 5s overestimate absorption;
+	-- upgrade path: carry the remainder through poolTbl, or an approxUptime share calibrated in Phase 6).
+	local nightguard = poolTbl.Nightguard or output.Nightguard or 0
 
 	local energyShield = poolTbl.EnergyShield or output.EnergyShieldRecoveryCap
 	local mana = poolTbl.Mana or output.ManaUnreserved or 0
@@ -580,6 +586,13 @@ function calcs.reducePoolsByDamage(poolTable, damageTable, actor)
 				guard.shared = guard.shared - tempDamage
 				damageRemainder = damageRemainder - tempDamage
 				resourcesLostToTypeDamage[damageType].sharedGuard = tempDamage >= 1 and tempDamage or nil
+			end
+			-- 1.0.0: Nightguard reserves the first chunk of any damage taken, before ES/Life
+			if nightguard > 0 then
+				local tempDamage = m_min(damageRemainder, nightguard)
+				nightguard = nightguard - tempDamage
+				damageRemainder = damageRemainder - tempDamage
+				resourcesLostToTypeDamage[damageType].nightguard = tempDamage >= 1 and tempDamage or nil
 			end
 			damageRemaindersBeforeES[damageType] = damageRemainder > 0 and damageRemainder or nil
 		end
@@ -683,13 +696,14 @@ function calcs.reducePoolsByDamage(poolTable, damageTable, actor)
 		end
 	end
 	local hitPoolRemaining = calcLifeHitPoolWithLossPrevention(life, output.Life, output.preventedLifeLoss, lifeLossBelowHalfPrevented) +
-		(MoMPoolRemaining ~= m_huge and MoMPoolRemaining or 0) + (esPoolRemaining ~= m_huge and esPoolRemaining or 0) + (wardApplies and ward or 0)
+		(MoMPoolRemaining ~= m_huge and MoMPoolRemaining or 0) + (esPoolRemaining ~= m_huge and esPoolRemaining or 0) + (wardApplies and ward or 0) + nightguard
 
 	return {
 		AlliesTakenBeforeYou = alliesTakenBeforeYou,
 		Aegis = aegis,
 		Guard = guard,
 		Ward = ward,
+		Nightguard = nightguard,
 		EnergyShield = energyShield,
 		Mana = mana,
 		Life = life,
@@ -1483,6 +1497,9 @@ function calcs.defence(env, actor)
 		output.SpellProjectileEvasion = m_max(round(output.Evasion * calcLib.mod(modDB, nil, "SpellProjectileEvasion")), 0)
 		output.LowestOfArmourAndEvasion = m_min(output.Armour, output.Evasion)
 		output.Ward = m_max(round(output.Ward), 0)
+		-- 1.0.0 Nightguard pool (keystone "Embrace the Night"): fixed reservation pool, BASE only — no inc/more/conversion.
+		-- The keystone itself (base 100, +10 max per level) arrives with the 1.0 tree data import.
+		output.Nightguard = m_max(round(modDB:Sum("BASE", nil, "Nightguard")), 0)
 		output["Gear:Ward"] = gearWard
 		output["Gear:EnergyShield"] = gearEnergyShield
 		output["Gear:Armour"] = gearArmour
