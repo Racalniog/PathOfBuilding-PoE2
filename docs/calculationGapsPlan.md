@@ -2259,3 +2259,55 @@ multi-skill model for the on-stun (Wing Blast) pair.
 **Remaining charge-gain families (after D3):** on-stun Wing Blast ×2 (deferred — multi-skill model);
 combo-spend ×1 (spend-event rate); perfect-timing hit ×1 (timing-window model); enemy-type-conditioned
 ×6 (enemy-type Condition channel); on-block ×1 (incoming-hit-rate model).
+
+## Engine E1 fourth increment (window D4, 2026-12-07)
+
+**Shipped: the enemy-rarity charge family (Cull the Weak / Killing Palm, x6 stats).**
+The `skill_grant_X_{frenzy,power}_charges_against_{normal_and_magic,rare,unique}_monsters`
+stats are a fixed YIELD per enemy killed — 1/2/3 charges against normal-and-magic/rare/unique
+enemies (fixed: no gem-level scaling; the killing_palm stat descriptions print them as plain
+numbers, and the spec confirms level 20) — not a chance. `rates.kills` already existed (config
+`approxKillsPerSecond`), so the only new machinery is the yield channel: `kind.."ChargesPerKill"`
+in `approxCharges/sources()`, read from the skill's merged view like `ChargesPerHit`, breakdown
+"from charges per kill".
+
+**The rarity conditions already existed.** The D3 ponytail predicted "an enemy-type Condition
+channel" as the upgrade path; the recon found the engine already declares enemy rarity for the
+cull model: `conditionEnemyRareOrUnique` ("Is the enemy Rare?") -> `Condition:RareOrUnique`,
+`conditionEnemyMagic` -> `Condition:Magic`, `enemyIsBoss` (list) -> `Condition:Unique` +
+`RareOrUnique`; CalcOffence resolves the tiers Unique > Rare > Magic/Normal for cull thresholds
+and CalcTriggers uses the same flags for Monster Power. The six stats gate on those existing
+flags via `ActorCondition` + `neg` (ModStore ANDs a mod's condition tags and honours per-tag
+negation): unique = `Unique`; rare = `RareOrUnique` and not `Unique`; normal-and-magic =
+neither — exactly one tier matches any declared enemy, so a boss never double-counts. No new
+config option, no new condition, no new rate source.
+
+**Existing case updated, not broken:** "reads skill-sourced charge bonuses once" uses Cull the
+Weak as the main skill; its against-* stats were dead before this increment and now contribute
+(1 charge per NM kill). Expected values updated (0.05 kills/s, explicit `enemyIsBoss = "None"`)
+to include the skill's own yield, keeping every scenario under the maximum of 3.
+
+**Ponytail:** Cull the Weak's text is per *Attack* that kills at least one enemy; approximated
+per kill — the two coincide when each killing attack kills one enemy. Upgrade path = a
+kills-per-attack distribution. (Killing Palm is genuinely per kill.)
+
+**Wing Blast recon (settles the D3 deferral question):** `wing_blast`/`WingBlast` has ZERO
+references in engine code (src/Modules, src/Classes) — the engine does not model secondary
+skill *usage* at all, so a multi-skill charge-gain model would have no consumer to feed. The
+on-stun Wing Blast pair stays deferred; the multi-skill extension is only worth building once
+secondary-skill usage is modeled (or Wing Blast becomes a main-skill scenario).
+
+**Follow-up opportunity:** D3's heavy-stun ponytail ("non-unique enemy" assumed) can now be
+tightened with the same machinery: gate `chance_to_gain_endurance_charge_on_heavy_stunning_non_unique_enemy_%`
+with `{ ActorCondition enemy "Unique", neg = true }`. Deliberately not done here to keep the
+increment single-purpose; one line + a spec scenario when picked up.
+
+**Verification triple green:** TestCharges **16/0** (new case: boss -> 1.5, rare -> 1.0,
+magic -> 0.5 exact at 0.5 kills/s with 90%-reduced Power Charge Duration, control skill -> 0;
+existing perGain case updated); full suite **1158/0/0/0 in 655.8 s** `DONE exit=0` (baseline
+1157 + 1); `reload_check_driver.py` **FAILURES: 0**; census delta == stats wired (6): support
+**289** unchanged, active **417 -> 411**; snapshots refreshed (`act_now.txt` <- d4).
+
+**Remaining charge-gain families (after D4):** on-stun Wing Blast x2 (deferred — no secondary
+skill usage model); combo-spend x1 (spend-event rate); perfect-timing hit x1 (timing-window
+model); on-block x1 (incoming-hit-rate model).
