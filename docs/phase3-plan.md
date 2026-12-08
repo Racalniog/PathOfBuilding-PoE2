@@ -35,12 +35,13 @@ approximations; each needs the design decision or architecture named, or an upst
 
 ### 1. Mirage Archer / Projected Mirage
 
-CLOSED window-11 respecting the upstream disable (`CalcPerform.lua:4157`). The engine model
-already exists and is complete (`CalcMirages.lua`); the calc invocation is an intentional upstream
-disable (601768bd1) that we respect — a parallel approximation would double-count on re-enable.
-Revisit only when upstream re-enables or the user approves; then full suite + reload check +
-output-diff review before believing any number. 1.0 data note (gated on the official drop):
-renamed Projected Mirage, Reservation Efficiency 40%→20%.
+CLOSED window-11 respecting the upstream disable (re-verified 2026-12-08: `CalcPerform.lua:4139`
+"TURNING OFF CALC TRIGGERS AND MIRAGES FOR TIME BEING"; `calcs.mirages` has no call site — the
+local triggers re-enable at :4144 does not touch it). The engine model already exists and is
+complete (`CalcMirages.lua`, 422 lines); a parallel approximation would double-count on
+re-enable. Revisit only when upstream re-enables or the user approves; then full suite +
+reload check + output-diff review before believing any number. 1.0 data note (gated on the
+official drop): renamed Projected Mirage, Reservation Efficiency 40%→20%.
 
 ### 2. Ballista totem-damage model
 
