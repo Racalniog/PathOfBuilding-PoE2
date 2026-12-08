@@ -2892,6 +2892,33 @@ shape, which is a design decision with precedent, not a missing fact.
   channels (`OnJaggedGround` etc. — D11 finding: `EnemyJaggedGroundMagnitude` has ZERO Calc
   consumers) remain inert until a coverage model lands.
 
+**A2 adjudication (2026-12-08, task #7 investigation) — NOT quick stat-wiring; needs a focused engine window.**
+Findings that rule out a fissure-style (A1) share+term build:
+1. **Magnitude channels are inert** — `EnemyJaggedGroundMagnitude` / `JaggedGroundMagnitude`
+   (Misc.lua:90, ModParser:814) have ZERO consumers anywhere in `src/Modules`/`src/Classes`
+   (re-confirmed by grep; `EnemyJaggedGroundMagnitude` appears exactly once in ModCache, parsed
+   never read). Wiring the gem stats to them would be prohibited inert wiring.
+2. **No enemy-movement-speed channel exists** — the 1.0 Jagged Ground slow (−40%, official notes
+   L581) has nowhere to surface; pob2 does not simulate enemy movement, so the slow is out of the
+   output model entirely.
+3. **The `approxFlaskUptime` analogue is a poor fit** — `FlaskUptimeShare` / `ESRechargeUptimeShare`
+   are consumed in **BuildOptimizer survivability** (BuildOptimizer.lua:243/264), not the calc
+   modules. Jagged Ground is a DPS/debuff mechanic, not a survivability/recovery term, so the
+   D12-table analogue (patch-coverage share) does not map onto a clean consumer.
+4. **The functional Jagged Ground DPS effect is already modelled** — the `OnJaggedGround` enemy
+   condition is set by manual config (`conditionEnemyOnJaggedGround`, ConfigOptions:2073) and
+   consumed by wired item/passive mods (ModParser:2616 aggravated-bleed chance, :2618 enemies-in-
+   Jagged-Ground take increased Damage). The census's ~6 jagged gem stats (duration / effect /
+   creation-conditions) have no output consumer without a ground-coverage simulation.
+
+**What a focused window must build (D6 shape):** (a) verify whether the Earthquake/Jagged-Ground
+eruption already rides the aftershock accumulator (`AftershockChance`, SkillStatMap:3044; if it
+does, eruption damage is already covered); (b) design the coverage-share consumption — either a
+new enemy-coverage channel that scales the binary `OnJaggedGround` consumers, or a calc-time
+share-scaled damage-taken term; (c) decide whether the gem duration/effect/creation stats map to
+real channels or are documented dead-ends. Until then the manual `OnJaggedGround` condition
+remains the Jagged Ground model, and no inert wiring is landed.
+
 ### Missing entities — mechanics facts (all PoE 2 sources)
 
 - **Splinter (Splinter Totem I/II)**: totem splinters into SMALLER, LESS-EFFECTIVE versions of
