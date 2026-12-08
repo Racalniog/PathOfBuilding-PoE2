@@ -30,9 +30,14 @@ perf (#5), Phase 4/5/6, the Shadow 1.0 track, and anything gated on the official
 
 ## Not-done items — all blocker families; no clean wiring remains
 
-**Standing decision (windows 13-16): do not drip-feed the blocker families** — semantically wrong
-approximations. Analogy builds (D12 addendum 2 policy) are allowed only when the optimizer
-objective (`CombinedDPS^(1-w) x TotalEHP^w`) makes the term non-inert by construction:
+**Execution policy (superseded 2026-12-08 by the blanket analogy directive, D-001 / charter
+`AGENTS.md`):** every design decision these families need is made by the agent on the spot,
+documented in `docs/phase-decisions.md` the same day, and the build proceeds on it — there is no
+user-decision gate. The windows 13-16 "do not drip-feed" restriction predates the directive and
+is superseded; what survives is a build-quality criterion, not an authority gate: an analogy
+build is worth landing when the optimizer objective (`CombinedDPS^(1-w) x TotalEHP^w`) makes the
+term non-inert by construction, and a structurally-zero or semantically-wrong build is reverted,
+documented, and the next increment continues (the charter revert rule):
 
 - built precedent: A4 Caltrops + A5 Briarpatch (config-share term, default 0, ponytail ceiling,
   Phase 6 calibration);

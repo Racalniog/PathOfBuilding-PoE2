@@ -43,3 +43,13 @@ increment needs is recorded here the day it is made.
     1206/0/0/0 (+3 = the new tests), reload check FAILURES 0 (bit-identical,
     701 + 694 fields), census delta exactly the 3 wired stats (active 384→382,
     support 259→258), minimal optimizer run (--level 1 Lightning Arrow) clean.
+- **D-004 (2026-12-08, user correction + agent):** the "do not drip-feed the blocker
+  families" standing decision (phase2-plan, windows 13-16) and the "declare the blockers
+  the closing state" option (phase3-plan suggested window order) are SUPERSEDED by the
+  blanket analogy directive (D-001 / charter `AGENTS.md`, 2026-12-08): every design
+  decision is made by the agent, documented here the same day, and the build proceeds —
+  there is no user-decision gate on Phase 2/3 work. What survives is a build-quality
+  criterion, not an authority gate: the charter revert rule (structurally-zero or
+  semantically-wrong build → revert + document + continue) and the D12 closure findings
+  (A2, A11, A12, Mirage-Archer double-count, offering dead end). Both plan documents
+  were corrected to match.

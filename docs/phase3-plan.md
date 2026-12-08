@@ -136,12 +136,13 @@ rates in-game. Multi-slam aggregated attack time is Phase 6 by definition (out o
 
 ## Suggested window order
 
-There is no remaining clean wiring in either phase. Window-17+ is either:
-
-1. picking ONE design decision from the list above (each is new architecture or an upstream
-   re-enable — Mirage Archer is the cheapest if upstream re-enables, Spirit Vessel the most
-   self-contained given the minion model), or
-2. declaring the documented blockers the closing state and stopping Phase 2/3 work.
+There is no remaining clean wiring in either phase. Per the charter (`AGENTS.md`) and D-002 the
+remaining items are worked through in order under the blanket analogy directive — decisions are
+made by the agent and documented in `docs/phase-decisions.md`; the mission is to complete both
+phases end to end. Items already CLOSED as structurally-zero / dead-end (1 Mirage Archer —
+upstream-disabled, a parallel build would double-count on re-enable; 6 A11; 7 A12; 8 A2; 10
+offering) are not blind-re-explored: each gets a cheap re-verification (consumers/conditions
+unchanged?) before the next increment continues.
 
 ## Verification tooling (paths)
 
