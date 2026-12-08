@@ -3375,6 +3375,18 @@ return function(mod, flag, skill)
 	mod("EnduranceChargeOnBlockChance", "BASE", nil),
 	mult = 100,
 },
+-- Ailith's Chimes lineage support: a chance per Combo stack expended when the supported skill expends Combo
+-- to gain a Power Charge (CalcPerform approxCharges reads kind.."ChargeOnComboSpentChance" from the skill's
+-- merged view off the use rate x the Combo stacks expended per use).
+["chance_%_to_gain_power_charges_per_combo_spent"] = {
+	mod("PowerChargeOnComboSpentChance", "BASE", nil),
+},
+-- Perfected Endurance support: a chance to gain an Endurance Charge when the supported skill hits an enemy
+-- with Perfect Timing (CalcPerform approxCharges reads kind.."ChargeOnPerfectTimingHitChance" from the skill's
+-- merged view off the hit rate x the perfect-timing-hit share).
+["chance_to_gain_endurance_charge_on_perfect_timing_hit_%"] = {
+	mod("EnduranceChargeOnPerfectTimingHitChance", "BASE", nil),
+},
 -- Cull the Weak / Killing Palm: a fixed yield of Frenzy / Power Charges per enemy killed, scaled by enemy rarity
 -- (CalcPerform approxCharges reads kind.."ChargesPerKill" from the skill's merged view off the kill rate). The
 -- tiers are exclusive through the rarity conditions the configuration declares: Unique alone (a boss),

@@ -324,4 +324,46 @@ describe("TestCharges", function()
 		assert.is_true((output.BlockChance or 0) > 0)
 		assert.are.near(math.min(3, 1.0 * 2 * output.BlockChance / 100), output.EnduranceCharges, 1e-9)
 	end)
+
+	it("combo-spend charges read the Combo stacks expended per use", function()
+		-- Ailith's Chimes lineage support, reached through Combo Finisher I (which grants the ComboStacking type
+		-- and a 3-stack requirement to the supported Melee attack): a chance per Combo stack expended to gain a
+		-- Power Charge. The spend event is each use of the skill (the Combo gate disables it below the
+		-- requirement); the stacks expended are the configured Combo count. 90% reduced Power Charge Duration
+		-- floors to 1 s, so the count is the exact rate: 25% x 3 stacks x uses per second.
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nHardwood Spear\n")
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab.socketGroupList = { }
+		build.skillsTab:PasteSocketGroup("Rake 20/0 1\nCombo Finisher I 1/0 1\nAilith's Chimes 1/0 1\n")
+		local dur = "90% reduced Power Charge Duration"
+		local approx = { useApproximations = true, approxKillsPerSecond = 0, multiplierCombo = 3 }
+		local output = setup(dur, approx)
+		assert.are.near(math.min(3, 0.25 * 3 * output.Speed * output.PowerChargesDuration), output.PowerCharges, 1e-9)
+		-- without the support there is no gain
+		build.skillsTab.socketGroupList = { }
+		build.skillsTab:PasteSocketGroup("Rake 20/0 1\nCombo Finisher I 1/0 1\n")
+		assert.are.equals(0, setup(dur, approx).PowerCharges)
+	end)
+
+	it("perfect-timing charges read the skill's Perfect Timing window", function()
+		-- Perfected Endurance support: an Endurance Charge on hitting an enemy with Perfect Timing. Only
+		-- PerfectTiming skills have a window (output.PerfectTiming); the share of hits landing inside it is the
+		-- occupancy heuristic min(1, window x hits/sec). 90% reduced Endurance Charge Duration floors to 1 s, so
+		-- the count is the exact rate: in-window share x 100% x hits per second.
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nWooden Club\n")
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab.socketGroupList = { }
+		build.skillsTab:PasteSocketGroup("Perfect Strike 20/0 1\nPerfected Endurance 1/0 1\n")
+		local dur = "90% reduced Endurance Charge Duration"
+		local approx = { useApproximations = true, approxKillsPerSecond = 0 }
+		local output = setup(dur, approx)
+		assert.is_true((output.PerfectTiming or 0) > 0)
+		local hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
+		local share = math.min(1, output.PerfectTiming * hits)
+		assert.are.near(math.min(3, share * 1.0 * hits * output.EnduranceChargesDuration), output.EnduranceCharges, 1e-9)
+		-- without the support there is no gain
+		build.skillsTab.socketGroupList = { }
+		build.skillsTab:PasteSocketGroup("Perfect Strike 20/0 1\n")
+		assert.are.equals(0, setup(dur, approx).EnduranceCharges)
+	end)
 end)

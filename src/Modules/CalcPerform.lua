@@ -605,6 +605,11 @@ local function approxRates(env, output)
 		-- ponytail: every enemy hit is assumed blockable (block chance applies to attacks, not spells) and every
 		-- block resolves against the flat BlockChance; upgrade path = an attack-only share of incoming hits.
 		blocks = env.player.modDB:GetMultiplier("ApproxEnemyHitsOnYouPerSecond") * (output.BlockChance or 0) / 100,
+		-- Perfect Timing window (seconds) for PerfectTiming main skills (Perfected Endurance support): the window
+		-- length from the skill's own stat (output.PerfectTiming = PerfectTimingBase x PerfectTiming INC). Computed
+		-- here, off the passed output, so the second pass reads it from the first pass's output (doActorCharges runs
+		-- before offence recomputes PerfectTiming). Skills without the PerfectTiming type get 0.
+		perfectTimingWindow = output.PerfectTiming or 0,
 		manaSpent = (output.Mana or 0) > 0 and (output.ManaPerSecondCost or 0) / output.Mana or 0,
 	}
 end
@@ -1184,9 +1189,35 @@ local function approxCharges(env, charge, rates, key)
 		-- shape: configured enemy hits on you x block chance (approxRates).
 		-- ponytail: every enemy hit is assumed blockable; upgrade path = an attack-only incoming-hit share.
 		local block = m_min((skill and skill.skillModList or modDB):Sum("BASE", cfg, kind.."ChargeOnBlockChance"), 100) / 100 * blockRate
-		return kill + hit + crit + perHit + armourBreak + heavyStun + perKill + block, kill, hit, crit, perHit, armourBreak, heavyStun, perKill, block
+		-- Chance per Combo stack expended when the main skill expends Combo (Ailith's Chimes lineage support), read
+		-- from the skill's merged view. The spend event is each use of a skill requiring Combo stacks: the Combo
+		-- requirement gate (CalcActiveSkill) already disables the skill when the configured Combo is below the
+		-- required count, so rates.speed > 0 implies the gate passed. Stacks expended per use = the configured Combo
+		-- count, capped at the skill's maximum Combo.
+		-- ponytail: each spend is assumed to expend the full configured Combo count; upgrade path = per-skill spend
+		-- semantics (some skills expend a fixed number of stacks, not all).
+		local comboSpent = 0
+		if rates.speed then
+			local requiredComboStacks = (skill and skill.skillModList or modDB):Sum("BASE", cfg, "RequiredComboStacks")
+			if requiredComboStacks > 0 then
+				local comboStacks = modDB:Sum("BASE", nil, "Multiplier:ComboStacks")
+				local maxCombo = modDB:Sum("BASE", nil, "Multiplier:ComboStacksMax")
+				if maxCombo > 0 then comboStacks = m_min(comboStacks, maxCombo) end
+				comboSpent = m_min((skill and skill.skillModList or modDB):Sum("BASE", cfg, kind.."ChargeOnComboSpentChance"), 100) / 100 * comboStacks * rates.speed
+			end
+		end
+		-- Chance per Perfect Timing hit (Perfected Endurance support), read from the skill's merged view. Perfect
+		-- Timing hits are hits within the skill's Perfect Timing window; only PerfectTiming skills have a window
+		-- (output.PerfectTiming, via rates.perfectTimingWindow), so this term is structurally zero otherwise.
+		-- Occupancy heuristic: the window opens on each hit, so the share of hits falling within it is
+		-- min(1, window x hits/sec).
+		-- ponytail: no chain success/failure model (Perfection support's "failing to execute any Perfect Timing
+		-- removes all Perfection") and no window-reopening semantics; the share is an occupancy expectation, not a
+		-- chain resolution. Upgrade path = a skill-chain event model.
+		local perfectTiming = m_min((rates.perfectTimingWindow or 0) * (rates.hits or 0), 1) * m_min((skill and skill.skillModList or modDB):Sum("BASE", cfg, kind.."ChargeOnPerfectTimingHitChance"), 100) / 100 * (rates.hits or 0)
+		return kill + hit + crit + perHit + armourBreak + heavyStun + perKill + block + comboSpent + perfectTiming, kill, hit, crit, perHit, armourBreak, heavyStun, perKill, block, comboSpent, perfectTiming
 	end
-	local own, kill, hit, crit, perHit, armourBreak, heavyStun, perKill, block = sources(charge)
+	local own, kill, hit, crit, perHit, armourBreak, heavyStun, perKill, block, comboSpent, perfectTiming = sources(charge)
 	local swaps = { }
 	for _, swap in ipairs(modDB:List(nil, "ChargeGainInstead")) do
 		swaps[swap.from] = swap.to
@@ -1229,7 +1260,7 @@ local function approxCharges(env, charge, rates, key)
 	end
 	if breakdown and total > 0 then
 		local lines = { }
-		for _, part in ipairs({ { kill, "from kills" }, { hit, "from hits" }, { crit, "from critical hits" }, { perHit, "from charges per hit" }, { armourBreak, "from armour break" }, { heavyStun, "from heavy stun" }, { perKill, "from charges per kill" }, { block, "from blocks" } }) do
+		for _, part in ipairs({ { kill, "from kills" }, { hit, "from hits" }, { crit, "from critical hits" }, { perHit, "from charges per hit" }, { armourBreak, "from armour break" }, { heavyStun, "from heavy stun" }, { perKill, "from charges per kill" }, { block, "from blocks" }, { comboSpent, "from combo spent" }, { perfectTiming, "from perfect timing hits" } }) do
 			if part[1] > 0 then
 				t_insert(lines, s_format("%s%.2f ^8(%s per second)", #lines > 0 and "+ " or "", part[1], part[2]))
 			end
