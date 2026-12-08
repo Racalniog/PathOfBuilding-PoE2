@@ -1264,6 +1264,26 @@ this setup" except the three grenades, which hit the watchdog. Sorted by cause:
   the socketed ranged Attacks), Trail of Caltrops (caltrops on dodge), Briarpatch (stores Physical Attack damage, a Spell turns it into Thorny Ground).
   Approximation, same pattern as the dodge-roll input: Mirage Archer = the group's Attack Full DPS x Mirage uptime from *Dodge rolls per second*; Caltrops =
   hits per dodge x the dodge input; Briarpatch = stored share of Physical Attack damage x Spell casts per second.
+
+  **A3 adjudication (2026-12-08, task #8) — Mirage Archer is ALREADY IMPLEMENTED; its calc is disabled upstream.**
+  Contrary to the "open calculation gap" label above, pob2 has a complete dedicated Mirage model:
+  `src/Modules/CalcMirages.lua` (`calcs.mirages`) handles Mirage Archer (`triggeredByMirageArcher`;
+  count `MirageArcherMaxCount` fed by ModParser:3096 "+X to maximum number of summoned mirage
+  archers"; gem damage via the gem statMap `support_lingering_mirage_damage_+%_final` → Damage MORE
+  −30), plus Reflection/Saviour, Tawhoa's Chosen, Sacred Wisps, and General's Cry. Display stats exist
+  (BuildDisplayStats: MirageDPS / MirageBurningGroundDPS / MirageCausticGroundDPS) and the trigger is
+  wired (SkillStatMap:437: `MirageArcherCanUse` → `triggeredByMirageArcher`). **BUT the calc invocation
+  is disabled upstream** — CalcPerform.lua:4157 `--if not calcs.mirages(env) then` under "TURNING OFF
+  CALC TRIGGERS AND MIRAGES FOR TIME BEING" (commit 601768bd1, PR #2586, 2026-11-10; predates this
+  job), so the mechanic currently produces NO output. 1.0 renamed Mirage Archer → **Projected Mirage**
+  (Reservation Efficiency 40%→20%, official notes L1040/L682) — a data note for re-enable. (`MirageArcherLessDamage`/
+  `MirageArcherLessAttackSpeed` are read by CalcMirages but never set — vestigial; the gem uses the
+  direct Damage MORE instead.) **Decision needed (task #8 blocked):** (a) re-enable `calcs.mirages`
+  (entity model; risky — disabled upstream intentionally, no Mirage spec, changes output for all
+  Mirage builds, needs full-suite verification); (b) build the dodge-roll approximation above (time-
+  based DPS × uptime via `approxDodgeRollsPerSecond`, ConfigOptions:137, already used by Void
+  Illusion); or (c) leave disabled (respect upstream). Not re-enabled unilaterally — overriding an
+  intentional upstream disable without a spec risks regressions.
 - **Grenades (fixed, 3 skills):** Cluster, Explosive and Voltaic Grenade scored 731, 2,810 and 1,300 with a Crossbow in the weapon step and then
   ran into the optimiser's watchdog (Lua memory 309 to 441 MB, 900 s without progress) after the first ascendancy test. The cause was not the
   calculation: the ascendancy phase of the passive tree loop could not terminate (the best candidate was a multiple-choice option node, e.g. Motoric
