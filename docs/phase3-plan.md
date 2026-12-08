@@ -228,6 +228,13 @@ damage-taken/"created Recently" model exists and `bone_offering_damage_taken_+%_
 calc consumers. The "Utmost Offering" tree line (score 62.5) would require a whole new
 offering-entity survivability mechanic for a number the engine computes nowhere.
 
+RE-VERIFIED 2026-12-08 (task #18): blocker holds, no code change. Offerings still buff-only —
+`SkillType.Offering` + `ActiveOfferingTypes` multiplier, treated as always-up buff skills
+(CalcPerform.lua:1972-2019), never damageable entities; `bone_offering_damage_taken` has zero
+calc consumers AND no parse line (grep of src/Modules|Classes|SkillStatMap); "Utmost Offering"
+tree line still present (QueryMods.lua:4335 "Allocates Utmost Offering" -> GrantedPassive "utmost
+offering", also TradeSiteStats.lua:9393). Conditions unchanged -> dead end stands.
+
 ### 11. Entity-model backlog (cross-reference: Phase 2 items 4/7)
 
 Haemocrystals / Caltrops / Toads / Remnants entity shapes: the confirmed analogue is the E1
