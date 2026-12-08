@@ -3031,6 +3031,48 @@ share-scaled damage-taken term; (c) decide whether the gem duration/effect/creat
 real channels or are documented dead-ends. Until then the manual `OnJaggedGround` condition
 remains the Jagged Ground model, and no inert wiring is landed.
 
+**A2 focused window (window 11, 2026-12-08) — all three questions answered; CLOSED as
+documented dead-ends, no wiring landed.**
+- **(a) Aftershock accumulator verified — ground creation does not ride it.** `AftershockChance`
+  (CalcOffence:4177-4190) is a flat damage term: `DpsMultiplier × (1 + chance/100)`, gated on
+  Slam + not-totem + not-triggered, and skipped when the skill carries its own "Aftershock"
+  statSet (Earthquake models its aftershocks as a statSet that already carries its own damage).
+  There is no entity, ground-patch, or eruption instance anywhere in the aftershock path — so
+  `aftershocks_create_jagged_ground` (JaggedGroundSupportTwo, sup_str.lua:4805) has no consumer.
+- **(b) Coverage-share consumption — no clean build exists.** The FlaskUptimeShare analogue fails
+  (finding 3: survivability-only consumer; Jagged Ground is a DPS/debuff mechanic). A mod-level
+  uptime scaling does not exist either: the two `OnJaggedGround` consumers are flat gated mods
+  (`EnemyModifier` DamageTaken INC, ModParser:2631; `AggravateBleedOnHitChance`, :2629) and the
+  engine's established lesson is that flags/text conditions cannot be scaled — only explicitly
+  computed numeric terms average via approxUptime (Onslaught/Arcane-Surge pattern). The
+  established Jagged Ground model is therefore the **user-asserted binary condition**
+  (`conditionEnemyOnJaggedGround`, ConfigOptions:2077-2078) — the same pattern as the
+  maim/hinder/intimidate check-options — and a ground-coverage simulation (patch area, enemy
+  position, patch uptime) is a kind-3 engine mechanic with no confirmed analogue. Left for a
+  future ground-sim window; Phase 6 calibrates if/when built.
+- **(c) Per-stat verdicts (all five remaining census carriers):**
+  - `jagged_ground_effect_+%` (Earthquake constant, 100): the magnitude channel
+    `EnemyJaggedGroundMagnitude` (ModParser:814) has zero consumers (inert, re-confirmed).
+    Dead-end; stays a genuine counted gap — NOT NoCalc'd (conservative rule: it would change
+    numbers if the magnitude channel ever gained a consumer).
+  - `skill_jagged_ground_base_duration_ms` (Stampede carrier): Earthquake maps it via its
+    per-gem statMap (`skill("duration")`, div 1000); Stampede carries it only as a
+    constantStat (act_str.lua:18428) with no statMap and no Duration baseFlag — its jagged
+    ground is created *while moving* (Shield-Charge family; no movement model). Mapping it to
+    skill duration would be wrong. Dead-end, genuine gap.
+  - `aftershocks_create_jagged_ground`: dead-end per (a).
+  - `support_consume_X_endurance_charges_on_use` (JaggedGroundSupport, sup_str.lua:4768): no
+    consumption machinery exists — `SkillType.SkillConsumesEnduranceChargesOnUse` (172) is set
+    on two act_str skills and excluded by this gem, but no Module reads it; the stat name even
+    carries a raw "X" placeholder from the data export. And its purpose (enable ground
+    creation) has no consumer per (b). Dead-end.
+  - `support_create_jagged_ground_if_consumed_endurance_charge` (sup_str.lua:4770): no ground
+    model per (b). Dead-end.
+  - Already NoCalc'd (wave 7 / flags): `support_jagged_ground_base_duration_ms`,
+    `can_create_jagged_ground`, `cannot_create_jagged_ground`. ✓
+- **Net:** no code change; the five carriers stay honest counted gaps, the manual condition
+  remains the model, and the coverage simulation is a named future window (kind-3).
+
 ### Missing entities — mechanics facts (all PoE 2 sources)
 
 - **Splinter (Splinter Totem I/II)**: totem splinters into SMALLER, LESS-EFFECTIVE versions of
@@ -3140,7 +3182,7 @@ Marked items (non-researchable) and their confirmed analogues to guess from:
 | Item | Why not researchable | Confirmed analogue to guess from | Phase 6 calibration target |
 |---|---|---|---|
 | Fissure count→output mapping (E2 increment, ~17 stats) | Reddit guide blocked here; count semantics not on public pages | `approxESRechargeUptime`/`approxFlaskUptime` config-share pattern (facec3c0a, b1d90841c) + totem count channel (ActiveTotemLimit, SkillStatMap:2683) | coverage share vs slam rate in-game |
-| Ground-coverage model (OnJaggedGround / EnemyJaggedGroundMagnitude consumers, ~25-stat track) | shape is an engine-design choice, no public spec | approxFlaskUptime share pattern; Earthquake ground data (4 s / 1.8 m / limit) is confirmed source data | patch-coverage share in packs |
+| Ground-coverage model (OnJaggedGround / EnemyJaggedGroundMagnitude consumers, ~25-stat track) | shape is an engine-design choice, no public spec — **A2 window (window 11): CLOSED, no clean analogue.** FlaskUptimeShare is survivability-only; flag/text mods cannot be uptime-scaled (engine lesson); the five remaining jagged carriers are documented dead-ends (see A2 focused-window block); the user-asserted `OnJaggedGround` condition remains the model | a future ground-sim window (kind-3: patch area + enemy position + uptime) | patch-coverage share in packs |
 | E4 env.buffs→modDB merge for defence reads | engine change, internal | existing mergeBuff routing (CalcPerform:2743-2760) — extend the confirmed path, not a guess | full-suite + score gate (not in-game) |
 | Mirage Archer engine model | internal shape | totem entity model (ActiveTotemLimit, CalcOffence:5393-5397) — mirage = dodge-triggered entity using socketed skills, structurally a totem | mirage uptime/damage share |
 | Trail of Caltrops engine model | internal shape | dodge trigger + hazard entity; caltrop own-base-damage line confirmed (poe2vault) | caltrop coverage on dodge |
