@@ -733,3 +733,33 @@ increment needs is recorded here the day it is made.
 - **Verify:** docs-only change — no code touched. Reload-check **FAILURES 0** (fields 701/694,
   bit-identical); census **380 active / 249 support** (unchanged); full suite **1233/0/0/0** (unchanged —
   no code edit); optimizer build **byte-identical** to increment 11. LF verified (0 CR).
+
+## D-014 increment 13 (2026-12-08): entity-lifecycle family 5 — toads + haemocrystals (ponytail docs, no new code)
+
+- **Goal:** the last entity-lifecycle family — toads (Doedre's Undoing) and haemocrystals (blood-crystal
+  support). Per the A7 lesson ("semantically-wrong terms are not shipped"), this increment is
+  documentation: neither mechanic has a scored consumer that would justify an entity model.
+- **Toads (Doedre's Undoing, a LINEAGE gem):** the toad *explosion* is already modelled —
+  `ChaosFrogExplosionPlayer` ("Dark Consequences", `sup_int.lua:3137`) is a triggered area chaos spell whose
+  `preDamageFunc` scales its hit time by the toad spawn interval (`hitTimeMultiplier = ToadSpawnInterval/1000`;
+  interval 0 disables damage entirely). What is NOT modelled is the toad *spawn lifecycle*:
+  `spawn_doedre_toads_on_cursed_ground`, `max_toads_per_doedre_cursed_ground` (= 4, display-only),
+  `doedre_cursed_ground_toad_spawn_interval_ms` (= 250). Simulating the spawn rate would need a cursed-ground
+  entity model (ground presence + toad cap + interval) that does not exist — and Doedre's Undoing is
+  `isLineage = true`, excluded from the optimizer (`--no-lineage`), so a spawn-lifecycle term could not move
+  the objective anyway. Semantically wrong to model (A7); documented.
+- **Haemocrystals (blood-crystal support):** `SupportHaemocrystalsPlayer` (`sup_str.lua:4047`) makes supported
+  attack skills "consume Bleeding on Hit to create explosive blood-filled crystals" (constantStats:
+  `consume_bleed_to_create_X_haemocrystals` = 4, `support_haemocrystals_maximum_allowed_crystals` = 20,
+  `haemocrystals_X_additional_crystals_on_consuming_aggravated_bleed` = 2). None are mapped in
+  `SkillStatMap`; the `SupportedByHaemoCrystals` (SkillType 243) and `SkillConsumesBleeding` skill types have
+  no module consumers; and there is no crystal-damage channel in `CalcOffence`. Modelling crystals would need
+  a bleed-consumption model + a crystal entity lifecycle + a damage channel — three missing foundations with
+  no scored consumer to justify them. Shipping a crystal-count / crystal-damage term today would be
+  semantically wrong (A7); documented.
+- **Conclusion:** the toad explosion damage is already modelled (hit-time scaling); the toad spawn lifecycle
+  and haemocrystals are unmodelled entity mechanics with no scored consumers. No new code (docs-only).
+- **Verify:** docs-only change — no code touched, so the increment-12 gates apply unchanged to the identical
+  code state: full suite **1233/0/0/0** exit=0; reload-check **FAILURES 0** (fields 701/694); census **380
+  active / 249 support**; optimizer build **byte-identical** (increment 12 vs 11). Quick re-confirm this
+  increment: reload **FAILURES 0**, census **380 / 249**. LF verified (0 CR).
