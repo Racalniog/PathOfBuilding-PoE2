@@ -3641,6 +3641,21 @@ return function(mod, flag, skill)
 ["active_skill_hundred_times_generates_glory_per_shock"] = {
 	skill("gloryPerShock", nil),
 },
+-- HammerOfTheGods: Glory per Heavy Stun. The rate is the declared-event approximation of spearOfSolarisGlory
+-- (stun-buildup share); un-wired 2026-12-04 for a missing HeavyStunChance output, re-wired 2026-12-08 off
+-- HeavyStunBuildupAvg (the Enduring Impact pattern, CalcPerform approxRates).
+["active_skill_generates_mp_%_glory_per_heavy_stun"] = {
+	skill("gloryPerHeavyStun", nil),
+},
+-- Skyfall / Zerphi's Infamy: "Generates X% of Runic Ward / Life spent as Glory for this Skill" — the cost-rate
+-- conversions, consumed by calcs.resourceSpentGlory (CalcTriggers.lua) off output.WardPerSecondCost /
+-- output.LifePerSecondCost. Life spends come from mana-cost-to-life-cost conversion (tree/jewel/rune mods).
+["active_skill_generates_%_of_ward_spent_as_glory"] = {
+	skill("gloryPerWardSpent", nil),
+},
+["active_skill_generates_%_of_life_spent_as_glory"] = {
+	skill("gloryPerLifeSpent", nil),
+},
 ["unleash_the_elements_base_trigger_frequency_ms"] = {
 	skill("unleashIntervalMs", nil),
 },

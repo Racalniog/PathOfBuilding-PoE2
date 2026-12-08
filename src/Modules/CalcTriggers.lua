@@ -1784,8 +1784,10 @@ function calcs.chayulaGlory(env, mainSkill)
 end
 
 -- SpearOfSolaris's Glory rule: Glory builds from inflicting Freeze, Shock or Ignite. Each application generates a percentage of
--- the enemy's Power as Glory (SpearOfSolaris, AncestralCry). Returns Glory per second; there is no buff duration to make an
--- uptime from. Heavy Stun is not covered: the calc has no per-hit Heavy Stun chance output (it runs through poise buildup).
+-- the enemy's Power as Glory (SpearOfSolaris, AncestralCry). Heavy Stun works the same way (HammerOfTheGods), with the
+-- declared-event approximation below standing in for the per-hit chance. Returns Glory per second; there is no buff
+-- duration to make an uptime from. Called at the end of the pass (CalcPerform.lua, after calcs.offence) because the
+-- ailment/heavy-stun chance outputs it reads are offence outputs.
 -- ponytail: the application rates come from the main skill's own ailment chances, not a build-wide event source like
 -- gloryUptime uses; upgrade path = eventSource over ailment applications across the build's skills
 function calcs.spearOfSolarisGlory(env, mainSkill, output)
@@ -1793,10 +1795,12 @@ function calcs.spearOfSolarisGlory(env, mainSkill, output)
 	local parent = groupSkillWith(env, mainSkill, "gloryPerFreeze")
 		or groupSkillWith(env, mainSkill, "gloryPerIgnite")
 		or groupSkillWith(env, mainSkill, "gloryPerShock")
+		or groupSkillWith(env, mainSkill, "gloryPerHeavyStun")
 	if not parent then return end
 
 	-- The required Glory; without it there is nothing to fill
-	if not (parent.skillData.gloryRequired or 0) > 0 then return end
+	-- (plain <=, not "not X > 0": in Lua "not" binds tighter than ">", so that form compares a boolean)
+	if (parent.skillData.gloryRequired or 0) <= 0 then return end
 
 	-- Ailment applications per second: hits per second x hit chance x ailment chance
 	-- (same shape as the ShockSpread approximation in CalcPerform)
@@ -1813,16 +1817,62 @@ function calcs.spearOfSolarisGlory(env, mainSkill, output)
 		end
 	end
 
+	-- Heavy Stun (HammerOfTheGods): there is no per-hit Heavy Stun chance output — the rate is the declared-event
+	-- approximation approxRates uses for the Enduring Impact charges (CalcPerform): a proportional share of hits
+	-- closes the stun threshold, from the offence's HeavyStunBuildupAvg "Stun Buildup".
+	-- ponytail: the buildup share has no accumulation/decay between hits (the same ceiling as the Enduring Impact
+	-- approximation); upgrade path = a stun-event model.
+	local stunPercent = parent.skillData.gloryPerHeavyStun
+	local stunRate = hitSpeed * (hitChance / 100) * m_min(output.HeavyStunBuildupAvg or 0, 100) / 100
+	if stunRate > 0 and stunPercent then
+		glory = glory + stunRate * stunPercent / 100 * power
+		t_insert(lines, s_format("%.2f x %g%% x %g ^8(Heavy Stuns per second x %% of the enemy's Power as Glory x Power)", stunRate, stunPercent, power))
+	end
+
 	-- "increased Glory generation" mods, same as the Glory rule above
 	local gloryGenInc = env.player.modDB:Sum("INC", nil, "GloryGeneration") or 0
 	if gloryGenInc > 0 then
 		glory = glory * (1 + gloryGenInc / 100)
+		t_insert(lines, s_format("x %.2f ^8(increased Glory generation)", 1 + gloryGenInc / 100))
 	end
 	if glory <= 0 then return end
 
-	t_insert(lines, s_format("x %.2f ^8(increased Glory generation)", 1 + gloryGenInc / 100))
 	t_insert(lines, s_format("= %.2f ^8(Glory per second, for the %g Glory the skill needs)", glory, parent.skillData.gloryRequired))
 	return parent, glory, lines
+end
+
+-- Skyfall's / Zerphi's Infamy's Glory rule: the skill spends Runic Ward (Skyfall) or Life (Zerphi's Infamy —
+-- Life spends come from mana-cost-to-life-cost conversion mods) on use; "Generates X% of Runic Ward / Life spent
+-- as Glory for this Skill". Glory per second = the skill's cost rate (CalcOffence's output.<Pool>PerSecondCost —
+-- an exact cost rate, no event approximation needed) x the converted share. Called at the end of the pass
+-- (CalcPerform.lua, after calcs.offence) because the PerSecondCost outputs are offence outputs.
+-- ponytail: like the ailment Glory rule above this feeds the shared "Glory/s" display only; upgrade path = a
+-- per-skill Glory display.
+local spentResourceGloryPools = {
+	{ key = "gloryPerWardSpent", cost = "WardPerSecondCost", label = "Runic Ward spent per second", resource = "Runic Ward" },
+	{ key = "gloryPerLifeSpent", cost = "LifePerSecondCost", label = "Life spent per second", resource = "Life" },
+}
+function calcs.resourceSpentGlory(env, mainSkill, output)
+	for _, pool in ipairs(spentResourceGloryPools) do
+		local parent = groupSkillWith(env, mainSkill, pool.key)
+		-- The required Glory; without it there is nothing to fill (see the <= note in spearOfSolarisGlory)
+		if parent and (parent.skillData.gloryRequired or 0) > 0 then
+			local percent = parent.skillData[pool.key]
+			local rate = output[pool.cost] or 0
+			if rate > 0 and percent then
+				local glory = rate * percent / 100
+				local gloryGenInc = env.player.modDB:Sum("INC", nil, "GloryGeneration") or 0
+				if gloryGenInc > 0 then
+					glory = glory * (1 + gloryGenInc / 100)
+				end
+				local lines = {
+					s_format("%.2f x %g%% ^8(%s x %% of the %s spent as Glory)", rate, percent, pool.label, pool.resource),
+					s_format("= %.2f ^8(Glory per second, for the %g Glory the skill needs)", glory, parent.skillData.gloryRequired),
+				}
+				return parent, glory, lines
+			end
+		end
+	end
 end
 
 local function intervalTrigger(env, actor)
