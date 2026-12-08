@@ -138,3 +138,24 @@ increment needs is recorded here the day it is made.
   (no meta-gem socket tracking), so any analogy would be a circular guess about the build's own
   socket config. Per plan verdict ("Needs the minion/companion model ... blocker is deeper than
   data") + charter revert rule: documented, no code change, next increment continues.
+- **D-009 (2026-12-08, agent):** Phase3 item 6 (A11 minion/ally recovery share) — window-10
+  closure RE-VERIFIED, **holds; no code change (parser already in the correct state).** The four
+  share/redirect lines are already nil-intercepted at ModParser.lua:4502-4505 (".*of life recovery
+  to minions.*", ".*flask life recovery granted to minions.*", ".*recovery from flasks is also
+  applied to minions.*", ".*recovery from flasks is applied to nearby allies.*") — the window-9
+  fix removed the live-wrong MinionModifier{Life BASE} misparse and kept the gap flag, so the
+  current state IS the documented-gap state, not a bug. Re-verified both blocker claims: (1) no
+  player-recovery->minion share channel exists — MinionModifier is a per-mod LIST (e.g.
+  LifeOnKill-on-poisoned-kill at ModParser.lua:5351), not a "share of the player's dynamic recovery
+  rate", and the share lines reference the player's runtime recovery (unknown at parse time);
+  (2) minion/ally survivability is UNSCORED — the objective's survivability term is
+  `optimizer.Survivability(output,...)` over `output.TotalEHP` (BuildOptimizer.lua:285, 357-359),
+  and TotalEHP is the PLAYER hit pool only (CalcDefence.lua:3558 = TotalNumberOfHits x
+  totalEnemyDamageIn); no minion/spectre/companion Life feeds it (minion Life exists only for the
+  fixed-percent TakenFromSpectres/CompanionBeforeYou redirect, CalcDefence:3246/3280). scoreOutput
+  adds minion DPS (output.Minion[metric] x minions) but NOT minion survivability — so a modelled
+  recovery share would be INERT (D12 inert-wiring). The one full-application line is an imperfect
+  FlasksApplyToMinion fit (CalcPerform.lua:2207): that flag applies ALL flask effects to minions
+  (over-applies to non-recovery effects like Quicksilver speed), and is minion-only anyway. Blocker
+  (player/ally recovery-share mechanics + minion survivability scoring) is new architecture, same
+  class as D-005/D-008. Documented, next increment continues.

@@ -147,6 +147,16 @@ full-application line is an imperfect fit for `FlasksApplyToMinion` (CalcPerform
 applies *all* flask effects, over-applying to non-recovery effects. Needs player/ally
 recovery-share mechanics + minion survivability scoring first.
 
+RE-VERIFIED 2026-12-08 (D-009): **closure holds, no code change.** The four share/redirect lines
+are ALREADY nil-intercepted (ModParser.lua:4502-4505) — window-9 removed the live-wrong
+MinionModifier{Life BASE} misparse and kept the gap flag, so the current state IS the
+documented-gap state. Both blocker claims re-confirmed: (1) no player-recovery->minion share
+channel (MinionModifier is a per-mod LIST, not a share of the player's dynamic recovery rate);
+(2) minion survivability UNSCORED — objective survivability = Survivability(output.TotalEHP)
+(BuildOptimizer.lua:285/357-359), TotalEHP = player hit pool only (CalcDefence.lua:3558), no
+minion Life feeds it -> a modelled share is INERT (D12). FlasksApplyToMinion (CalcPerform:2207)
+= all-flask-effects, minion-only = imperfect fit. Blocker = new architecture (D-005/D-008 class).
+
 ### 7. Player-curse duration on self (A12)
 
 CLOSED window-11: inert wiring prohibited. The `self_curse_duration_+%` family (6+ item lines)
