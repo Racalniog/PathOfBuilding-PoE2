@@ -438,3 +438,55 @@ increment needs is recorded here the day it is made.
   rare-only): rc=0, build saved, 0 errors — the `recoveryRate` consumer path executed; the life term
   stays 0 because the rare-only build carries no Life Remnants (see the reachability caveat; the
   engine wiring is spec-proven end-to-end).
+
+## D-014 increment 5 (2026-12-08): charge-gain families — combo spent + perfect-timing hit
+
+- **What shipped:** two new charge-gain sources in `CalcPerform.lua` `approxCharges`, both read off the
+  skill's merged view (the increment-2 per-hit-channel pattern — no new Approximations GUI knob, no
+  guessed default):
+  - **Combo spent** (Ailith's Chimes lineage support `SupportAilithLineagePlayer`): a chance per Combo
+    stack expended to gain a Power Charge. The spend event is each use of a skill with
+    `RequiredComboStacks > 0` — the Combo requirement gate in `CalcActiveSkill.lua` already disables the
+    skill below the threshold, so `rates.speed > 0` implies the gate passed. Stacks expended per use = the
+    configured Combo count (`Multiplier:ComboStacks`, capped by `Multiplier:ComboStacksMax`). Added to the
+    kind's gain rate as `comboSpent`.
+  - **Perfect timing** (Perfected Endurance support `SupportPerfectEndurancePlayer`, `requireSkillTypes =
+    PerfectTiming`): an Endurance Charge on hitting an enemy with Perfect Timing. Only `SkillType.PerfectTiming`
+    skills have a window; `approxRates` now reads `output.PerfectTiming` (computed in `CalcOffence`, so the
+    second pass reads it from `env.approxPrev` — the Archon ordering) as `perfectTimingWindow`. The share of
+    hits landing inside the window is the occupancy heuristic `min(1, window x hits/sec)`. Added as
+    `perfectTiming`.
+- **Stat channels:** 2 new SkillStatMap entries, both previously UNMAPPED — `mergeStatSet`
+  (`CalcActiveSkill.lua`) only iterates mapped stats, so the gem stat was silently dropped and the term was
+  structurally zero: `chance_%_to_gain_power_charges_per_combo_spent` -> `PowerChargeOnComboSpentChance`,
+  `chance_to_gain_endurance_charge_on_perfect_timing_hit_%` -> `EnduranceChargeOnPerfectTimingHitChance`.
+- **Root-cause note:** both gems socketed correctly all along (`canGrantedEffectSupportActiveSkill` true,
+  effectList length 2) — the failure was purely the missing stat mapping. The mapping was the whole fix; the
+  `CalcPerform` terms are the consumers.
+- **Design decisions:**
+  - **No new Approximations knob.** Both families read off the skill's own stats (Combo count, Perfect Timing
+    window) and the offence output (hits/sec), like the existing per-hit charge channels. The modelling
+    assumptions are ponytails, not free-floating guessed counts — there is no default for the user to tune.
+  - **Combo-spend rate = use rate x configured stacks expended per use.** Ponytail: each spend is assumed to
+    expend the full configured Combo count (some skills expend a fixed subset); upgrade path = per-skill spend
+    semantics.
+  - **Perfect-timing rate = occupancy heuristic** `min(1, window x hits/sec)`. Ponytail: no chain
+    success/failure model (Perfection support) and no window-reopening semantics; upgrade path = a skill-chain
+    event model.
+- **Ponytail/caveats:** the combo term assumes a full-stack spend per use; the perfect-timing occupancy has no
+  chain model. Neither family is reachable by the optimizer yet (it does not socket lineage / perfect-timing
+  supports; `--no-lineage` / `--no-aux` in the minimal run excludes them) — the same reachability caveat as
+  increments 3/4; the engine wiring is spec-proven end-to-end.
+- **Verify:** `spec/System/TestCharges_spec.lua` **21/0** (baseline 19 + 2): combo spent (Rake + Combo
+  Finisher I + Ailith's Chimes, Hardwood Spear, 3 Combo, 90% reduced Power Charge Duration floors to 1 s) =
+  `min(3, 25% x 3 x Speed)`, 0 without the support; perfect timing (Perfect Strike + Perfected Endurance,
+  Wooden Club) = `min(3, in-window share x 100% x hits x duration)` with `PerfectTiming > 0`, 0 without the
+  support. Full suite **1222/0/0/0 in 674.3 s** `DONE exit=0` (baseline 1220 + 2); reload-check **FAILURES 0**
+  (fields 701/694, bit-identical — approximations off by default, the new terms stay nil); census delta:
+  active **380 -> 380 (0)** — supports are skipped by the active census — support **258 -> 256 (-2)**, exactly
+  the 2 mapped stats (both were previously-unmapped support-gem stats; verified by running the census at HEAD
+  and at the working tree); the optimizer coverage report independently corroborates: Support gems without a
+  calculation **219 -> 217**. Minimal optimizer run (Warrior/Titan, Hammer of the Gods, `--approx
+  --survivability 0.3 --recovery 4`, rare-only): rc=0, build saved, 0 errors — the charge/approximation path
+  executed; the new terms stay 0 because the rare-only build carries no combo / perfect-timing support (the
+  reachability caveat above).
