@@ -1,5 +1,10 @@
 # Plan: Phase 2 + Phase 3 remainder (scoped 2026-12-08, updated window-16)
 
+**Split 2026-12-08 per user direction:** the authoritative not-done lists now live in
+`phase2-plan.md` (gem-stat wiring) and `phase3-plan.md` (missing mechanics), each reconciled
+against the code. This document stays as the historical record; where it disagrees with the split
+plans, the split plans win (one known stale entry corrected below).
+
 Supersedes the "Remaining tasks" sections of `calculationGapsPlan.md` for planning purposes; that
 document stays as the historical record. **Scope: Phase 2 (gem-stat wiring) and Phase 3 (missing
 mechanics) only.** Excluded by user direction: optimizer perf (#5), Phase 4/5/6, the Shadow 1.0
@@ -8,7 +13,7 @@ track, and anything gated on the official 1.0 data drop.
 ## Where we stand (verified 2026-12-08)
 
 - Branch `build-optimizer`, HEAD `03f3a0b30` (window-16: charge-requirement gates), working tree
-  clean, **7 commits ahead of origin — local-only, never push without the user**.
+  clean, **8 commits ahead of origin — local-only, never push without the user**.
 - Census (window-16 logs, `AIProgressFolder/PathOfBuilding-PoE2/window16/`): **384 active /
   259 support** unmapped gem stats.
 - Verification state: full suite **1203 / 0 / 0 / 0** (663.5 s), reload-check **FAILURES 0**
@@ -111,8 +116,10 @@ Open items are all **design decisions**, not incremental wiring:
   totem-actor damage pipeline (new architecture). Documented, not implemented.
 - **Elemental Sundering consume** — no calc consumer anywhere; needs an "ailments on nearby
   enemies" count + explosion mechanic. Do not partially wire.
-- **Leech and flask overflow** — leech is modelled at the engine's rate; "overflow" has no
-  consumer identified.
+- ~~**Leech and flask overflow**~~ — **STALE, corrected 2026-12-08: DONE (window 10, A10).** The
+  five overflow lines parse to flags (`ModParser.lua:2589-2596`) and `BuildOptimizer.lua:314-315`
+  scores headroom via the `approxOverflowRecovery` config share gated on a life/ward flag (mana
+  parsed, not scored; whole-pool-share guess ponytail'd, Phase 6). See `phase3-plan.md`.
 - **"Sacrifice N% of maximum Life to gain that much Energy Shield when you Cast a Spell"** (item
   line, ModItemExclusive) — known sibling misparse (parses as SkillName "Sacrifice" + Life BASE);
   a per-cast sacrifice-for-ES event channel is new architecture. Do not partially wire.

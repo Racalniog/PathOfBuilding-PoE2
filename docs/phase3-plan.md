@@ -1,0 +1,151 @@
+# Plan: Phase 3 — missing mechanics (not-done list)
+
+Created 2026-12-08, split out of `phase2-phase3-plan.md` per user direction (one plan per phase,
+each listing every point not done yet). The combined plan stays as the historical record,
+`calculationGapsPlan.md` as the longer historical record.
+
+**Scope: Phase 3 only (missing mechanics).** Excluded by the standing scope direction: optimizer
+perf (#5), Phase 4/5/6, the Shadow 1.0 track, and anything gated on the official 1.0 data drop.
+
+## Where we stand (verified 2026-12-08)
+
+- Branch `build-optimizer`, HEAD `4c1f8c641`, working tree clean, **8 commits ahead of origin —
+  local-only, never push without the user**.
+- Phase 3 items 1 (Infusion/Archon), 2 (Charges), 4 (Ailments), 6 (Thorns/ground/overkill/
+  Presence), 7 (Minions/companions/totems) are **done** with specs. Items 3 (recovery in the
+  survivability score) and 5 (guard/block/stun/parry) were residual-checked in the window-14
+  addendum: **no buildable wiring gap remains** — the remainders are Phase 6 calibration (out of
+  scope) or the event models listed below.
+- Also done since the combined plan was first scoped: **leech/flask overflow (window 10, A10)** —
+  the combined plan's §3 "overflow has no consumer identified" entry is STALE; code confirms the
+  wiring (`ModParser.lua:2589-2596` five overflow flags; `BuildOptimizer.lua:314-315`
+  `approxOverflowRecovery` / `OverflowRecoveryShare` gated on a life/ward flag; mana parsed but
+  not scored; whole-pool-share guess ponytail'd, Phase 6 calibrates). **Guard from sacrificed
+  life — static wiring done 2026-12-05** (dodge-roll rune line as a Guard MAX source,
+  approximation-gated; life-flask-based Guard pattern covered by spec).
+- Verification state: full suite **1203 / 0 / 0 / 0** (663.5 s), reload-check **FAILURES 0**.
+
+## Not-done items — all design decisions, new architecture, or upstream blockers
+
+None of these is incremental wiring. Per the windows 13-16 conclusion, do not drip-feed them with
+approximations; each needs the design decision or architecture named, or an upstream change.
+
+### 1. Mirage Archer / Projected Mirage
+
+CLOSED window-11 respecting the upstream disable (`CalcPerform.lua:4157`). The engine model
+already exists and is complete (`CalcMirages.lua`); the calc invocation is an intentional upstream
+disable (601768bd1) that we respect — a parallel approximation would double-count on re-enable.
+Revisit only when upstream re-enables or the user approves; then full suite + reload check +
+output-diff review before believing any number. 1.0 data note (gated on the official drop):
+renamed Projected Mirage, Reservation Efficiency 40%→20%.
+
+### 2. Ballista totem-damage model
+
+Placement/limit channels exist (`CalcOffence.lua:1964-1990`: `BallistaPlacementTime`,
+`ActiveBallistaLimit`, totem life/ES/block/armour), but the bolt damage is still calculated as the
+player's skill and `support_grenade_ballista_damage_+%_final` (act_str.lua:14307) has zero
+consumers. A correct model needs a totem-actor damage pipeline — new architecture. Documented
+2026-12-04, not implemented.
+
+### 3. Elemental Sundering consume
+
+RE-VERIFIED 2026-12-08: `SkillConsumesFreeze/Ignite/Shock` exist only as `Global.lua:475-477`
+enum entries plus hardcoded skill types on `ElementalSunderingPlayer` (act_dex.lua:1652) — no
+module reads them, and the per-ailment explosion is computed nowhere (the CalcActiveSkill:143
+ponytail comment documents an umbrella-merge hazard, not a consumer). The pulse deals no damage;
+each Consumed ailment makes an explosion of that element. Needs an "ailments on nearby enemies"
+count + explosion-damage mechanic. **Do not partially wire.**
+
+### 4. ES-sacrifice sibling misparse
+
+"Sacrifice N% of maximum Life to gain that much Energy Shield when you Cast a Spell" (item line,
+ModItemExclusive) still parses as SkillName "Sacrifice" + Life BASE. A per-cast
+sacrifice-for-ES event channel is new architecture; **do not partially wire**. Distinct from the
+gem-side cost carrier `sacrifice_%_life_on_skill_use` → `LifeCostBase` (Extraction family), which
+is DONE (window D9) — that is a cost, not a gain.
+
+### 5. Spirit Vessel companion
+
+RE-EXAMINED window-10 (A14): still blocked, and the blocker is deeper than data.
+`spiritvessel.ot` exists on disk (untracked) and the exporter's `getOTStats` can read `.ot`
+files, but the `.ot` carries only behaviour flags (`uses_owners_skill_gems`,
+`ignore_skill_weapon_restrictions`, `no_mana_cost`) — no Life/Damage, because the Spirit Vessel's
+stats and skill list derive **dynamically from the player's socketed Bear/Werewolf/Wyvern gems**.
+Needs the minion/companion model (companion = minion using copies of socketed skills; semantics
+sourced D12).
+
+### 6. Minion/ally recovery share (A11)
+
+RE-EXAMINED window-10: confirmed blocked. The share/redirect majority (3 of 4 lines) references
+the player's *dynamic* recovery rate (not known at parse time) with no player-recovery→minion
+channel; minion/ally survivability is unscored, so a modelled share would be inert. The one
+full-application line is an imperfect fit for `FlasksApplyToMinion` (CalcPerform:2218) — that flag
+applies *all* flask effects, over-applying to non-recovery effects. Needs player/ally
+recovery-share mechanics + minion survivability scoring first.
+
+### 7. Player-curse duration on self (A12)
+
+CLOSED window-11: inert wiring prohibited. The `self_curse_duration_+%` family (6+ item lines)
+has zero consumers; the player-side `Condition:Cursed` is only set by the ExtraCurse
+`applyToPlayer` path, and **no data source grants self-curses anywhere in src/Data**. The
+condition is boolean and `Multiplier:CurseOnSelf` an integer count — neither scales with duration
+(engine lesson: flags can't be scaled). Unblock = a data source granting self-curses, or a
+player-curse uptime sim (Onslaught/Arcane-Surge analogue).
+
+### 8. Ground-coverage model (A2)
+
+CLOSED window-11: no clean analogue. The shape is an engine-design choice with no public spec;
+FlaskUptimeShare is survivability-only; flag/text mods cannot be uptime-scaled (engine lesson);
+the five remaining jagged carriers are documented dead-ends. The user-asserted `OnJaggedGround`
+condition remains the model. Future work = a ground-sim window (kind-3: patch area + enemy
+position + uptime). Blocks JaggedGroundSupport's spend conversions (Phase 2 item 3).
+
+### 9. Event-rate blockers (item 5 remainder)
+
+Modelled now: Guard (`sharedGuardAbsorb`, largest source only), Block (chance/max/spell/
+projectile/over-cap), stun threshold, Parry (config + enemy debuff), Avoid Death from Hits
+(approx, capped 99), dodge roll (config condition). Remaining — no PoB event rate exists:
+
+- Armour-break uptime model (the gain channels count every declared hit as a full break).
+- Guard-from-sacrificed-life / life-flask-based Guard event rates (static wiring done — see
+  "where we stand").
+- Thorns on Stun + retaliation cooldowns.
+- Stun / Freeze / Heavy-Stun rates as event sources (the heavy-stun charge channel reads the
+  stun-buildup share as a proxy).
+- Daze magnitude/duration: no channel exists — Daze is only `DazeChance` + the `Dazed` actor
+  condition and is absent from the poise/magnitude ailment loop (CalcOffence.lua:5748 covers
+  Freeze/Electrocute/HeavyStun/Pin).
+
+### 10. Offering entity survivability
+
+DEAD END, do not re-explore: engine offerings (Bone/Pain/Soul) are modelled only as BUFFS
+(`buffNotPlayer`/`buffMinions` toggles), never as damageable entities; no bone-spike HP/shield/
+damage-taken/"created Recently" model exists and `bone_offering_damage_taken_+%_final` has zero
+calc consumers. The "Utmost Offering" tree line (score 62.5) would require a whole new
+offering-entity survivability mechanic for a number the engine computes nowhere.
+
+### 11. Entity-model backlog (cross-reference: Phase 2 items 4/7)
+
+Haemocrystals / Caltrops / Toads / Remnants entity shapes: the confirmed analogue is the E1
+consume-event + entity-with-timer shape (shapes sourced D12; detonation timer ≈ Earthquake
+aftershock delay). The same engine work unblocks both plans' families; Phase 6 calibrates entity
+rates in-game. Multi-slam aggregated attack time is Phase 6 by definition (out of scope here).
+
+## Suggested window order
+
+There is no remaining clean wiring in either phase. Window-17+ is either:
+
+1. picking ONE design decision from the list above (each is new architecture or an upstream
+   re-enable — Mirage Archer is the cheapest if upstream re-enables, Spirit Vessel the most
+   self-contained given the minion model), or
+2. declaring the documented blockers the closing state and stopping Phase 2/3 work.
+
+## Verification tooling (paths)
+
+- Suite runner: `AIProgressFolder/PathOfBuilding-PoE2/window16/full_suite.sh` (sed the window
+  number for a new window; ~11 min, writes its own log).
+- Reload check: `AIProgressFolder/PathOfBuilding-PoE2/optimizer-test/reload-check/
+  reload_check_driver.py`.
+- Census: `AIProgressFolder/PathOfBuilding-PoE2/gem_census/run_active.py` / `run.py`.
+- Lua syntax check + busted: `AIProgressFolder/PathOfBuilding-PoE2/busted-toolchain/run-spec.sh
+  <spec>`.
