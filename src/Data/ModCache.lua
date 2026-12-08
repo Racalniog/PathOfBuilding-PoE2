@@ -2734,7 +2734,6 @@ c["20% chance to gain Onslaught for 3 seconds when you kill an  enemy affected b
 c["20% chance to gain a Frenzy Charge on killing a Frozen enemy"]={nil,"a Frenzy Charge ing a Frozen enemy "}
 c["20% chance to gain a Power Charge on Critical Hit"]={{[1]={flags=0,keywordFlags=0,name="PowerChargeOnCritChance",type="BASE",value=20}},nil}
 c["20% chance to gain a Power Charge on Hit"]={{[1]={flags=0,keywordFlags=0,name="PowerChargeOnHitChance",type="BASE",value=20}},nil}
-c["20% chance to gain an Endurance Charge when you Block"]={nil,"an Endurance Charge when you Block "}
 c["20% chance to inflict Bleeding on Hit"]={{[1]={flags=0,keywordFlags=0,name="BleedChance",type="BASE",value=20}},nil}
 c["20% chance to load a bolt into all Crossbow skills on Kill"]={{}," to load a bolt into all  skills  "}
 c["20% chance to load a bolt into all Crossbow skills on Kill Sacrifice 300 Life to not consume the last bolt when firing"]={{[1]={[1]={type="Condition",var="KilledRecently"},[2]={includeTransfigured=true,skillName="Sacrifice",type="SkillName"},flags=67108864,keywordFlags=0,name="Life",type="BASE",value=20}}," to load a bolt into all  skills 300  to not consume the last bolt when firing "}
@@ -4422,7 +4421,6 @@ c["50% chance to deal your Thorns Damage to Enemies you Hit with Melee Attacks"]
 c["50% chance to double Stun Duration"]={{[1]={flags=0,keywordFlags=0,name="DoubleEnemyStunDurationChance",type="BASE",value=50}},nil}
 c["50% chance to gain Onslaught on Killing Blow with Axes"]={{[1]={[1]={type="Condition",var="KilledRecently"},flags=65540,keywordFlags=0,name="Condition:Onslaught",type="FLAG",value=true}},nil}
 c["50% chance to gain Volatility when you are Stunned"]={nil,"Volatility when you are Stunned "}
-c["50% chance to gain an Endurance Charge when you Block"]={nil,"an Endurance Charge when you Block "}
 c["50% chance to gain an additional Vaal Soul per Enemy Shattered"]={nil,"an additional Vaal Soul per Enemy Shattered "}
 c["50% chance to gain an additional random Charge when you gain a Charge"]={nil,"an additional random Charge when you gain a Charge "}
 c["50% chance to inflict Bleeding on Hit"]={{[1]={flags=0,keywordFlags=0,name="BleedChance",type="BASE",value=50}},nil}

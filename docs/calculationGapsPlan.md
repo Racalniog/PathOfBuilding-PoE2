@@ -391,8 +391,10 @@ Order by the Phase 0 ranking. The census suggests this order:
        uses are only known after offence, so the second pass (Phase 4) feeds the full estimate: the count (charges per use for a consuming
        main skill), the charges consumed Recently, and Nebuloch's share as crit chance.
        Per-charge modifiers count whole charges (multipliers are floored), so a fractional average counts its integer part.
-     - Not modelled: charges on Stun, Block, Heavy Stun, Low Life or maximum Rage and from charm use (no event rate), recovery per consumed
-       charge (Phase 3 item 3), Elemental / Chaotic Surge triggers, charge sharing with allies.
+     - Not modelled: charges on Stun (non-Heavy), Low Life or maximum Rage and from charm use (no event rate), recovery per consumed
+       charge (Phase 3 item 3), Elemental / Chaotic Surge triggers, charge sharing with allies. (Heavy-Stun, armour-break
+       and on-block charge gains are built approximations - see the Engine E1 increments; on-stun Wing Blast is wired but
+       structurally zero until the primed-enemy event model.)
      - Census: 1,126 → 1,076; Charges 105 → 55 (the rest are mostly flask, charm and Energy Shield Recharge lines the group's word match catches).
 3. **Recovery on events**: on kill, in Presence, leech variants (151 lines). Started early, as the
    first user of the approximation model: on-kill recovery uses the kills-per-second rate.
@@ -3491,3 +3493,45 @@ is model upgrades and event-model blockers, not wiring gaps.
 
 Verdict: no buildable wiring gap remains in items 3/5; both reduce to Phase 6 calibration or to models
 that do not exist yet.
+
+## Engine E1 sixth increment (D-014 increment 2, 2026-12-08) — on-block charge family + Wing Blast on-stun wiring (supersedes the D3 deferral)
+
+**Shipped** (feat commit):
+- `src/Modules/CalcPerform.lua` — `approxRates` gains `blocks` = configured enemy hits on you ×
+  `BlockChance / 100`, the same shape as the energy-on-block rate in CalcTriggers
+  (`ApproxEnemyHitsOnYouPerSecond × BlockChance/100`); no new config knob. `approxCharges/sources()`
+  reads the new `kind.."ChargeOnBlockChance"` channel off the skill's merged view (gem + item sources
+  counted exactly once — the window-14 double-count lesson) × `rates.blocks`; breakdown line
+  "from blocks".
+- `src/Data/SkillStatMap.lua` — `igneous_shield_gain_endurance_charge_on_block` (Magma Barrier's
+  Ignores the Shield; the gem carries no % variant) → `EnduranceChargeOnBlockChance` BASE. A valueless
+  flag stat carries statValue 1, so the group `mult = 100` turns it into the every-block-event channel
+  value (see the spec lesson below).
+- `src/Modules/ModParser.lua` — `(%d+)%% chance to gain an endurance charge when you block` (Descent
+  Shield 50%, unique helmet 20%) → `EnduranceChargeOnBlockChance` BASE; the two stale `{nil, rest}`
+  ModCache entries (20%/50% variants) deleted. Pattern lowercase — `scan` lowercases before `find`.
+- `src/Data/SkillStatMap.lua` — `wing_blast_chance_to_gain_power_charge_on_stun_%` →
+  `PowerChargeOnHeavyStunChance` BASE, riding `rates.stuns` (the D3 heavy-stun rate; "on stun" *is*
+  heavy stun). No "non-unique enemy" qualifier, so no enemy-type Condition (unlike Enduring Impact).
+
+**Wing Blast wiring — the D3 deferral resolved as its second option** (Wing Blast-as-main-skill): the
+spec pastes Wing Blast as the main skill, so the merged-view read sees its stat. The honest caveat:
+Wing Blast's own -100% "hit damage stun multiplier" constant maps to `EnemyHeavyStunBuildup` MORE
+(SkillStatMap) and zeroes the buildup share — `rates.stuns` is 0 for a Wing Blast build, so the on-stun
+term is structurally zero (D-014: structurally-zero stays zero). In game the charge comes from stunning
+an enemy Primed for Heavy Stun, which the engine does not model; upgrade path = the primed-enemy event
+model (D-014 event loop). The spec locks the structural zero.
+
+**Block-rate caveat:** `rates.blocks` reads the *configured* enemy-hits-on-you × block chance — a block
+event rate, not a timeline; a build blocking more than the configured hit share overstates it. Upgrade
+path = the entity/enemy-location foundations (D-014).
+
+**Spec lesson (mergeStatSet value precedence):** for a named mod entry, `mergeStatSet`
+(CalcActiveSkill.lua) computes `statValue × (map.mult or 1) × scalar / (map.div or 1) + (map.base or 0)`
+— the mod's own `value` argument is dropped in that branch. A constant must go through the group
+`mult`/`div`/`base` fields (or `nil` + a statValue-carrying stat, the D2/D3 convention). The first
+draft passed 100 as the mod value and silently read the flag stat's statValue 1.
+
+**Remaining charge-gain families (after this increment):** combo-spend ×1 (spend-event rate);
+perfect-timing hit ×1 (timing-window model); enemy-type-conditioned ×6 (enemy-type Condition channel).
+On-stun Wing Blast and on-block are built (Wing Blast structurally zero pending the primed-enemy model).

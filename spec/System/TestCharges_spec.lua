@@ -276,4 +276,52 @@ describe("TestCharges", function()
 		build.skillsTab:PasteSocketGroup("Falling Thunder 20/0 1\n")
 		assert.are.equals(0, withBoss().PowerCharges)
 	end)
+
+	it("wing blast stun charge stays zero on the gem's own no-buildup constant", function()
+		-- Wing Blast (Wyvern shapeshift): "Enemies Primed for Heavy Stun will be stunned ... and have a chance to
+		-- grant you a Power Charge" — the stat rides the engine's only stun rate (rates.stuns, the Heavy Stun
+		-- buildup share, as Enduring Impact). Wing Blast's own hits build no stun: the gem's -100% "hit damage
+		-- stun multiplier" constant maps to EnemyHeavyStunBuildup MORE (SkillStatMap) and zeroes the buildup share,
+		-- so the on-stun term is structurally zero in a Wing Blast build. The in-game trigger is a Primed-enemy
+		-- stun the engine does not model; a non-zero rate needs the primed-enemy event model (D-014 event loop).
+		-- This test locks the honest zero.
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nChangeling Talisman\n")
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab.socketGroupList = { }
+		build.skillsTab:PasteSocketGroup("Wing Blast 20/0 1\n")
+		local approx = { useApproximations = true, approxKillsPerSecond = 0 }
+		local output = setup("", approx)
+		assert.are.equals(0, output.HeavyStunBuildupAvg)
+		assert.are.equals(0, output.PowerCharges)
+	end)
+
+	it("block charge chances read the enemy-hits-on-you block rate", function()
+		-- The block rate: configured enemy hits on you x block chance (approxRates, the energy-on-block shape).
+		-- Splintered Tower Shield grants 26% block; the test declares 2 enemy hits on you per second (the default).
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nSplintered Tower Shield\n")
+		build.itemsTab:AddDisplayItem()
+		local approx = { useApproximations = true, approxKillsPerSecond = 0, approxEnemyHitsOnYouPerSecond = 2 }
+		-- The unique affix "20% chance to gain an Endurance Charge when you Block" (Descent Shield and friends):
+		-- 20% of the block events grant a charge; 90% reduced Endurance Charge Duration floors to 1 s, so the
+		-- count is the exact rate.
+		local output = setup("20% chance to gain an Endurance Charge when you Block\n90% reduced Endurance Charge Duration", approx)
+		assert.is_true((output.BlockChance or 0) > 0)
+		assert.are.near(math.min(3, 0.2 * 2 * output.BlockChance / 100), output.EnduranceCharges, 1e-9)
+		-- ... and without the affix there is no gain
+		assert.are.equals(0, setup("90% reduced Endurance Charge Duration", approx).EnduranceCharges)
+	end)
+
+	it("magma barrier block charge reads the flag stat off the same block rate", function()
+		-- Magma Barrier's Ignores the Shield: a flag stat — an Endurance Charge on every Block (the 100% channel),
+		-- read from the skill's merged view off the same block rate as the affix above.
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nSplintered Tower Shield\n")
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab.socketGroupList = { }
+		build.skillsTab:PasteSocketGroup("Magma Barrier 20/0 1\n")
+		local approx = { useApproximations = true, approxKillsPerSecond = 0, approxEnemyHitsOnYouPerSecond = 2 }
+		-- 100% of the block events grant a charge; 90% reduced Endurance Charge Duration floors to 1 s
+		local output = setup("90% reduced Endurance Charge Duration", approx)
+		assert.is_true((output.BlockChance or 0) > 0)
+		assert.are.near(math.min(3, 1.0 * 2 * output.BlockChance / 100), output.EnduranceCharges, 1e-9)
+	end)
 end)

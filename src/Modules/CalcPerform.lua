@@ -598,6 +598,13 @@ local function approxRates(env, output)
 		-- mirroring the freeze share in doInfusionApprox. Computed here, off the passed output, so the second pass reads it
 		-- from the first pass's output (doActorCharges runs before offence recomputes HeavyStunBuildupAvg).
 		stuns = hits * m_min((output.HeavyStunBuildupAvg or 0) / 100, 1),
+		-- Block events per second (Magma Barrier's Ignores the Shield, the "N% chance to gain an Endurance Charge
+		-- when you Block" unique affixes): the configured enemy hits on you times the block chance, the same shape as
+		-- the energy-on-block event rate in CalcTriggers. Computed here, off the passed output, so the second pass
+		-- reads it from the first pass's output (doActorCharges runs before defence computes BlockChance).
+		-- ponytail: every enemy hit is assumed blockable (block chance applies to attacks, not spells) and every
+		-- block resolves against the flat BlockChance; upgrade path = an attack-only share of incoming hits.
+		blocks = env.player.modDB:GetMultiplier("ApproxEnemyHitsOnYouPerSecond") * (output.BlockChance or 0) / 100,
 		manaSpent = (output.Mana or 0) > 0 and (output.ManaPerSecondCost or 0) / output.Mana or 0,
 	}
 end
@@ -1062,6 +1069,7 @@ local function approxCharges(env, charge, rates, key)
 	-- ponytail: the stat says "non-unique enemy" and no enemy-type condition exists; assume a normal enemy, the
 	-- same Power-1 assumption as the freeze rate; upgrade path = an enemy-type Condition channel.
 	local stunRate = rates.stuns or 0
+	local blockRate = rates.blocks or 0
 	local function sources(kind)
 		local kill = m_min(modDB:Sum("BASE", nil, kind.."ChargeOnKillChance") + modDB:Sum("BASE", nil, "RandomChargeOnKillChance") / 3, 100) / 100 * rates.kills
 		local hit = m_min(modDB:Sum("BASE", cfg, kind.."ChargeOnHitChance"), 100) / 100 * (rates.hits or 0)
@@ -1090,9 +1098,15 @@ local function approxCharges(env, charge, rates, key)
 		-- ponytail: Cull the Weak grants per Attack that kills at least one enemy; approximated per kill, the two
 		-- coinciding when each killing attack kills one enemy; upgrade path = a kills-per-attack distribution.
 		local perKill = (skill and skill.skillModList or modDB):Sum("BASE", cfg, kind.."ChargesPerKill") * (rates.kills or 0)
-		return kill + hit + crit + perHit + armourBreak + heavyStun + perKill, kill, hit, crit, perHit, armourBreak, heavyStun, perKill
+		-- Chance per Block event to gain a charge (Magma Barrier's Ignores the Shield flag stat, or the "N% chance
+		-- to gain an Endurance Charge when you Block" unique affix), read from the skill's merged view — its parent
+		-- carries the player modDB, so gem- and item-sourced sources count exactly once. The rate is the energy-on-block
+		-- shape: configured enemy hits on you x block chance (approxRates).
+		-- ponytail: every enemy hit is assumed blockable; upgrade path = an attack-only incoming-hit share.
+		local block = m_min((skill and skill.skillModList or modDB):Sum("BASE", cfg, kind.."ChargeOnBlockChance"), 100) / 100 * blockRate
+		return kill + hit + crit + perHit + armourBreak + heavyStun + perKill + block, kill, hit, crit, perHit, armourBreak, heavyStun, perKill, block
 	end
-	local own, kill, hit, crit, perHit, armourBreak, heavyStun, perKill = sources(charge)
+	local own, kill, hit, crit, perHit, armourBreak, heavyStun, perKill, block = sources(charge)
 	local swaps = { }
 	for _, swap in ipairs(modDB:List(nil, "ChargeGainInstead")) do
 		swaps[swap.from] = swap.to
@@ -1135,7 +1149,7 @@ local function approxCharges(env, charge, rates, key)
 	end
 	if breakdown and total > 0 then
 		local lines = { }
-		for _, part in ipairs({ { kill, "from kills" }, { hit, "from hits" }, { crit, "from critical hits" }, { perHit, "from charges per hit" }, { armourBreak, "from armour break" }, { heavyStun, "from heavy stun" }, { perKill, "from charges per kill" } }) do
+		for _, part in ipairs({ { kill, "from kills" }, { hit, "from hits" }, { crit, "from critical hits" }, { perHit, "from charges per hit" }, { armourBreak, "from armour break" }, { heavyStun, "from heavy stun" }, { perKill, "from charges per kill" }, { block, "from blocks" } }) do
 			if part[1] > 0 then
 				t_insert(lines, s_format("%s%.2f ^8(%s per second)", #lines > 0 and "+ " or "", part[1], part[2]))
 			end

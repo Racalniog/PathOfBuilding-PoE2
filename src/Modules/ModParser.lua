@@ -4234,6 +4234,10 @@ local specialModList = {
 	["(%d+)%% chance to inflict sap on enemies when you block their damage"] = function(num) return { mod("EnemySapChance", "BASE", num) } end,
 	["(%d+)%% chance to inflict scorch on enemies when you block their damage"] = function(num) return { mod("EnemyScorchChance", "BASE", num) } end,
 	["scorch enemies in close range when you block"] = { mod("EnemyScorchChance", "BASE", 100) },
+	-- Unique affixes (Descent Shield and friends): an Endurance Charge on Block, % chance. Same channel as
+	-- Magma Barrier's Ignores the Shield flag stat (SkillStatMap); CalcPerform approxCharges reads it off the
+	-- block rate (configured enemy hits on you x block chance).
+	["(%d+)%% chance to gain an endurance charge when you block"] = function(num) return { mod("EnduranceChargeOnBlockChance", "BASE", num) } end,
 	["(%d+)%% chance to shock attackers for (%d+) seconds on block"] = { mod("ShockBase", "BASE", data.nonDamagingAilment["Shock"].default) },
 	["shock attackers for (%d+) seconds on block"]  = {
 		mod("ShockBase", "BASE", data.nonDamagingAilment["Shock"].default, { type = "Condition", var = "BlockedRecently" }),

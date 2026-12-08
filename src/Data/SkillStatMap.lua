@@ -3354,6 +3354,27 @@ return function(mod, flag, skill)
 ["chance_to_gain_endurance_charge_on_heavy_stunning_non_unique_enemy_%"] = {
 	mod("EnduranceChargeOnHeavyStunChance", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Unique", neg = true }),
 },
+-- Wing Blast (Wyvern shapeshift): a chance to gain a Power Charge when the skill stuns an enemy Primed for
+-- Heavy Stun (CalcPerform approxCharges reads it from the skill's merged view). PoE2's stun system is Heavy Stun
+-- buildup, so the stat rides the same rates.stuns channel as Enduring Impact; the stat name's "on stun" is the
+-- game's Heavy Stun. Unlike Enduring Impact's stat it carries no "non-unique enemy" qualifier, so it has no
+-- enemy-type condition.
+-- ponytail: Wing Blast's own hits build no stun — the gem's -100% "hit damage stun multiplier" constant maps to
+-- EnemyHeavyStunBuildup MORE (SkillStatMap, above) and zeroes the buildup share, so rates.stuns is 0 for a
+-- Wing Blast build and this term is structurally zero; in game the charge comes from stunning an enemy Primed
+-- for Heavy Stun, which the engine does not model. Upgrade path = the primed-enemy event model (D-014 event loop).
+["wing_blast_chance_to_gain_power_charge_on_stun_%"] = {
+	mod("PowerChargeOnHeavyStunChance", "BASE", nil),
+},
+-- Magma Barrier's Ignores the Shield: a flag stat — an Endurance Charge on every Block (the gem carries no %
+-- variant). A valueless stat carries statValue 1, so the group mult turns it into the 100 = every-block-event
+-- channel value (mergeStatSet computes statValue x map.mult for named mods); the "N% chance to gain an
+-- Endurance Charge when you Block" unique affixes (ModParser) feed the same channel with their own %. (CalcPerform
+-- approxCharges reads it off the block rate: configured enemy hits on you x block chance.)
+["igneous_shield_gain_endurance_charge_on_block"] = {
+	mod("EnduranceChargeOnBlockChance", "BASE", nil),
+	mult = 100,
+},
 -- Cull the Weak / Killing Palm: a fixed yield of Frenzy / Power Charges per enemy killed, scaled by enemy rarity
 -- (CalcPerform approxCharges reads kind.."ChargesPerKill" from the skill's merged view off the kill rate). The
 -- tiers are exclusive through the rarity conditions the configuration declares: Unique alone (a boss),

@@ -302,3 +302,41 @@ increment needs is recorded here the day it is made.
   25); reload-check FAILURES 0 (both fixtures bit-identical at default); census delta 0 (config
   mechanic, no gem stats touched); minimal optimizer run (Titan / Hammer of the Gods, `--approx
   --assume conditionEnemyArmourBroken --config approxArmourBreakUptime=40`) - see commit message.
+
+## D-014 increment 2 (2026-12-08): on-block charge family + Wing Blast on-stun wiring (event-loop foundation)
+
+- **What shipped:** `approxRates` (CalcPerform.lua) gains `blocks` = configured enemy hits on you ×
+  BlockChance/100 — the energy-on-block shape from CalcTriggers, no new config knob (the existing
+  `approxEnemyHitsOnYouPerSecond`, Approximations section, master-toggle gated, is the GUI tag).
+  `approxCharges/sources()` reads the new `kind.."ChargeOnBlockChance"` channel off the skill's merged
+  view (gem + item sources counted exactly once — the window-14 lesson) × `rates.blocks`; breakdown
+  line "from blocks". Two SkillStatMap mappings: `igneous_shield_gain_endurance_charge_on_block`
+  (Magma Barrier's Ignores the Shield; flag stat, group `mult = 100` = every-block-event channel) and
+  `wing_blast_chance_to_gain_power_charge_on_stun_%` (→ `PowerChargeOnHeavyStunChance`, riding
+  `rates.stuns`; no "non-unique" qualifier, so no enemy-type Condition). One ModParser pattern:
+  "N% chance to gain an endurance charge when you block" (Descent Shield 50%, unique helmet 20%) →
+  `EnduranceChargeOnBlockChance`; the two stale `{nil, rest}` ModCache entries deleted.
+- **Wing Blast — D3 deferral resolved as its second option** (Wing Blast-as-main-skill): the spec
+  pastes Wing Blast as the main skill, so the merged-view read sees its stat. Honest caveat: Wing
+  Blast's own -100% "hit damage stun multiplier" constant maps to `EnemyHeavyStunBuildup` MORE
+  (SkillStatMap:1905) and zeroes the buildup share — `rates.stuns` is 0 for a Wing Blast build, so the
+  on-stun term is structurally zero (D-014: structurally-zero stays zero). The in-game trigger is a
+  Primed-enemy stun the engine does not model; upgrade path = the primed-enemy event model. The spec
+  locks the structural zero.
+- **Block-rate caveat (ponytail):** every enemy hit is assumed blockable (block chance applies to
+  attacks, not spells) and every block resolves against the flat BlockChance; the rate is the
+  configured share, not a timeline. Upgrade path = an attack-only share of incoming hits / the
+  enemy-location foundation (D-014).
+- **Spec lesson (mergeStatSet value precedence):** for a named mod entry, `mergeStatSet`
+  (CalcActiveSkill.lua) computes `statValue × (map.mult or 1) × scalar / (map.div or 1) + (map.base
+  or 0)` — the mod's own `value` argument is dropped in that branch. A constant must go through the
+  group `mult`/`div`/`base` fields (or `nil` + a statValue-carrying stat, the D2/D3 convention). The
+  first draft passed 100 as the mod value and silently read the flag stat's statValue 1 (channelSum 1,
+  not 100).
+- **Verify:** TestCharges **19/0** (baseline 16 + 3); full suite **1212/0/0/0 in 747.1 s**
+  `DONE exit=0` (baseline 1209 + 3); reload-check **FAILURES 0** (fixtures bit-identical, fields
+  701/694); census delta == stats wired (active **382 → 380**, the 2 stat names gone, -3 instances;
+  remainder is "e.g." example reordering for shared stats); minimal optimizer run (Warrior/Titan,
+  Hammer of the Gods, `--approx`, rare-only): rc=0, no errors, build saved — the block-rate path
+  executed throughout (the rare-only build carries no block-charge source, so the term stays 0; the
+  channel/rate wiring is spec-proven end-to-end).
