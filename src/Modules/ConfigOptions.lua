@@ -1761,6 +1761,9 @@ Huge sets the radius to 11.
 	{ var = "multiplierImpaleExplosionShare", type = "countAllowZero", label = "% of Impale extractions on Poisoned enemy:", defaultPlaceholderState = 0, tooltip = "1.0.0: extracting Impale from a Poisoned enemy explodes for secondary Physical damage equal to the stored Impale damage (all stacks), to the target and all enemies within 1.5 m, unaffected by damage modifiers.\nPoB has no extraction event; this share approximates the fraction of extractions that occur while the enemy is Poisoned. Calibrate in Phase 6.\n^7[NEEDS OFFICIAL CONFIRMATION]^7", apply = function(val, modList, enemyModList)
 		enemyModList:NewMod("ImpaleExplosionShare", "BASE", m_max(m_min(val or 0, 100), 0), "Config", { type = "Condition", var = "Combat" })
 	end },
+	{ var = "multiplierFissureDamageShare", type = "countAllowZero", label = "% of hit damage per fissure:", defaultPlaceholderState = 0, tooltip = "1.0.0: fissure-creating Slams leave fissure zones that deal the fissure's damage again (Volcanic Fissure \"deals damage as it travels and remains for a duration\"; Molten Fissures \"deal the Fissure's damage again\"; Earthquake aftershock 184-666% of attack damage).\nPoB has no fissure entity; this share approximates fissure damage as a % of the skill's average hit, and count->output as additive (all fissures hit the benchmark target).\nCalibrate in Phase 6 (coverage share vs slam rate).\n^7[NEEDS OFFICIAL CONFIRMATION]^7", apply = function(val, modList, enemyModList)
+		enemyModList:NewMod("FissureDamageShare", "BASE", m_max(m_min(val or 0, 1000), 0), "Config", { type = "Condition", var = "Combat" })
+	end },
 	{ var = "multiplierFragileRegrowth", type = "count", label = "# of Fragile Regrowth Stacks:", ifMult = "FragileRegrowthCount", apply = function(val, modList, enemyModList)
 		modList:NewMod("Multiplier:FragileRegrowthCount", "BASE", m_min(val,10), "Config", { type = "Condition", var = "Combat" })
 	end },

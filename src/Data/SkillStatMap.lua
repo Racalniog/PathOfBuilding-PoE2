@@ -2729,6 +2729,43 @@ return function(mod, flag, skill)
 ["non_modifiable_totem_limit"] = {
 	mod("ActiveTotemLimit", "OVERRIDE", nil),
 },
+-- Fissure count channel (1.0.0 [NEEDS OFFICIAL CONFIRMATION] — count/branch data is gem-local; the
+-- count->output mapping is a Phase 6 calibration target, see docs/calculationGapsPlan.md window D7 + D12 addendum 2).
+-- Fissure-creating skills leave fissure zones that deal damage again; counts/caps/branch mods feed the
+-- FissureDPS term in CalcOffence (gated on SkillType.CreatesFissure + the FissureDamageShare config).
+["base_number_of_fissures"] = {
+	mod("FissureCount", "BASE", nil),
+},
+["base_number_of_additional_fissures"] = {
+	mod("FissureCount", "BASE", nil),
+},
+["molten_crash_number_of_additional_fissures_from_rage_consumption"] = {
+	mod("FissureCount", "BASE", nil),
+},
+["support_fissure_on_landing_create_X_fissures_on_impact"] = {
+	mod("FissureCount", "BASE", nil),
+},
+["number_of_branching_fissures"] = {
+	mod("FissureCount", "BASE", nil),
+},
+["forge_hammer_base_maximum_number_of_fissures"] = {
+	mod("FissureCountCap", "BASE", nil),
+},
+["fury_of_the_mountain_base_maximum_number_of_fissures"] = {
+	mod("FissureCountCap", "BASE", nil),
+},
+["volcanic_fissure_base_maximum_number_of_fissures"] = {
+	mod("FissureCountCap", "BASE", nil),
+},
+["molten_crash_max_number_of_fissures"] = {
+	mod("FissureCountCap", "BASE", nil),
+},
+["branching_fissure_damage_+%_final"] = {
+	mod("FissureBranchingDamage", "MORE", nil),
+},
+["branching_fissure_area_of_effect_+%_final"] = {
+	mod("FissureBranchingAoe", "MORE", nil),
+},
 -- Supports (Cirel's Cultivation / Splinter Totem I-II) cap the supported totem skill to one active totem
 ["number_of_totems_allowed_is_1"] = {
 	mod("ActiveTotemLimit", "OVERRIDE", nil),

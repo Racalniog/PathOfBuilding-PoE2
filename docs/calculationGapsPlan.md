@@ -1492,7 +1492,11 @@ increment:
 
 ### 2. Continue gem-stat wiring (Phase 2, ongoing)
 
-Current gap: **418 active + 298 support** unmapped stats (measured 2026-12-06 on clean HEAD 424/303,
+Current gap: **406 active + 280 support** unmapped stats (re-measured 2026-12-08 post-fissure-wiring;
+census logs `gem_census/census_*_postfissure.log`. A1 fissure channel wired 9 carrier stats / 10 rows —
+411/285 → 406/280; the 2 molten_crash_* fissure stats wired defensively have no carriers in the scanned gem set.
+Previously 411/285 measured 2026-12-08 on HEAD b87858156 (`gem_census/census_*_run_d15.log`, review bucket 490),
+2026-12-06 on clean HEAD 424/303,
 minus the stats wired below — window-14 batch took 419/300 → 418/298, see below; post-sweep, all suffix analogues triaged).
 Method that is working: for each census stat,
 check whether an existing engine channel already consumes the equivalent mod (suffix-analogy sweep

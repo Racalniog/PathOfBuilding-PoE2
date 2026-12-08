@@ -6650,6 +6650,53 @@ function calcs.offence(env, actor, activeSkill)
 		end
 	end
 
+	-- Fissure lingering / aftershock DPS (1.0.0 [NEEDS OFFICIAL CONFIRMATION]) - model notes below.
+	-- Fissure-creating Slams (SkillType.CreatesFissure) leave fissure zones that deal the fissure's damage again:
+	-- Volcanic Fissure "deals damage as it travels and remains for a duration"; Molten Fissures "deal the Fissure's
+	-- damage again"; Earthquake aftershock = 184-666% of attack damage (research 2026-12-08, poe2db/vestigo).
+	-- Count/cap/branch stats feed FissureCount/FissureCountCap/FissureBranchingDamage (SkillStatMap fissure block).
+	-- Ponytail: PoB has no fissure entity and averages one skill. The configured share (default 0, excluded)
+	-- approximates fissure damage as a % of the skill's average damage, and count->output as ADDITIVE (all fissures
+	-- hit the benchmark target). Branching-fissure damage mod applies. Coverage/uptime and per-gem aftershock
+	-- constants are Phase 6 calibration. Single target only; fissure spread to intersecting fissures not modelled.
+	-- Base is output.AverageDamage (already includes hit chance), so no separate HitChance factor is applied; this
+	-- region's `output` is the pass-output scope, where the damage block's AverageHit is not in scope.
+	if activeSkill.skillTypes[SkillType.CreatesFissure] then
+		local fissureCount = skillModList:Sum("BASE", skillCfg, "FissureCount") or 0
+		local fissureCap = skillModList:Sum("BASE", skillCfg, "FissureCountCap") or 0
+		if fissureCap > 0 and fissureCount > fissureCap then
+			fissureCount = fissureCap
+		end
+		output.FissureCount = fissureCount -- count channel is independent of the output share
+		local fissureShare = enemyDB:Sum("BASE", skillCfg, "FissureDamageShare") or 0
+		if fissureCount > 0 and fissureShare > 0 and output.AverageDamage then
+			local branchingMult = calcLib.mod(skillModList, skillCfg, "FissureBranchingDamage")
+			-- expected fissure damage per attack = average damage x share x count (average damage includes hit chance)
+			output.FissureDamage = output.AverageDamage * fissureShare / 100 * fissureCount * branchingMult
+			output.FissureDPS = output.FissureDamage * output.DpsMultiplier
+			if not skillData.showAverage then
+				output.FissureDPS = output.FissureDPS * (output.HitSpeed or output.Speed)
+			end
+			if quantityMultiplier > 1 then
+				output.FissureDPS = output.FissureDPS * quantityMultiplier
+			end
+			output.CombinedDPS = output.CombinedDPS + output.FissureDPS
+			if breakdown then
+				breakdown.FissureDPS = {}
+				t_insert(breakdown.FissureDPS, s_format("%.2f ^8(average damage x %g%% fissure share x %d fissures)", output.AverageDamage, fissureShare, fissureCount))
+				if branchingMult ~= 1 then
+					t_insert(breakdown.FissureDPS, s_format("x %.2f ^8(branching fissure damage)", branchingMult))
+				end
+				if not skillData.showAverage then
+					t_insert(breakdown.FissureDPS, output.HitSpeed and s_format("x %.2f ^8(hit rate)", output.HitSpeed) or s_format("x %.2f ^8(%s rate)", output.Speed, skillFlags.attack and "attack" or "cast"))
+				end
+				if output.DpsMultiplier ~= 1 then
+					t_insert(breakdown.FissureDPS, s_format("x %g ^8(dps multiplier for this skill)", output.DpsMultiplier))
+				end
+			end
+		end
+	end
+
 	-- Thorns damage per hit is the hidden Thorns skill's Average Damage (CalcSetup adds it when you have Thorns damage), from a calculation
 	-- with that skill as the main skill (calcs.getCachedOutputValue: a second environment, so only for builds with these lines). Rules from
 	-- the stat descriptions: "N% chance to deal your Thorns Damage to Enemies you Hit with Melee Attacks" (melee_attack_deal_thorns_damage_
