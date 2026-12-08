@@ -159,3 +159,16 @@ increment needs is recorded here the day it is made.
   (over-applies to non-recovery effects like Quicksilver speed), and is minion-only anyway. Blocker
   (player/ally recovery-share mechanics + minion survivability scoring) is new architecture, same
   class as D-005/D-008. Documented, next increment continues.
+- **D-010 (2026-12-08, agent):** Phase3 item 7 (A12 player-curse duration on self) — window-11
+  CLOSED state RE-VERIFIED, **holds; no code change.** The line ".*duration of curses on you.*"
+  is already nil-intercepted (ModParser.lua:4495); the window-11 fix removed the old live-wrong
+  fall-through to a generic Duration INC (which leaked into every skill duration) and kept the
+  coverage gap flag, so the current state IS the documented-gap state. Re-confirmed zero consumers:
+  grep for self_curse_duration / CurseDurationOnYou / DurationOnYou / CurseDuration across
+  src/Modules|Classes returns nothing. The engine scales curse MAGNITUDE on self
+  (CurseEffectOnSelf, CalcDefence.lua:2120, CalcPerform.lua:2639/3128/3136) but has NO curse
+  DURATION model for curses applied to the player; curses-on-self are only ever applied via
+  ExtraCurse `applyToPlayer` (ModParser.lua:4623-4626 -> CalcPerform.lua:3602), which carries a
+  level, not a duration. Wiring the stat would be INERT (zero consumers) -> D12 inert-wiring
+  PROHIBITS it; a real fix needs a player-curse-duration mechanic first (new architecture). Left
+  intercepted; next increment continues.

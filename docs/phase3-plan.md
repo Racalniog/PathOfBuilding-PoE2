@@ -166,6 +166,14 @@ condition is boolean and `Multiplier:CurseOnSelf` an integer count — neither s
 (engine lesson: flags can't be scaled). Unblock = a data source granting self-curses, or a
 player-curse uptime sim (Onslaught/Arcane-Surge analogue).
 
+RE-VERIFIED 2026-12-08 (D-010): **CLOSED state holds, no code change.** Line already nil-intercepted
+(ModParser.lua:4495; window-11 removed the live-wrong generic-Duration-INC fall-through, kept the
+gap flag). Zero consumers re-confirmed (grep self_curse_duration/CurseDurationOnYou/DurationOnYou/
+CurseDuration across src/Modules|Classes = nothing). Engine scales curse MAGNITUDE on self
+(CurseEffectOnSelf CalcDefence:2120) but has NO curse-DURATION model on self; curses-on-self only
+via ExtraCurse `applyToPlayer` (ModParser:4623-4626 -> CalcPerform:3602, carries level not
+duration). Wiring = INERT -> D12 prohibits; real fix needs a player-curse-duration mechanic.
+
 ### 8. Ground-coverage model (A2)
 
 CLOSED window-11: no clean analogue. The shape is an engine-design choice with no public spec;
