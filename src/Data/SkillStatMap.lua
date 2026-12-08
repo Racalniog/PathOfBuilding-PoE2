@@ -3886,6 +3886,15 @@ return function(mod, flag, skill)
 ["support_chaos_damage_+%_final_per_corpse_consumed_on_use"] = {
 	mod("ChaosDamage", "MORE", nil, 0, 0, { type = "Multiplier", var = "CorpseConsumedRecently", limitVar = "CorpseConsumedMax" }),
 },
+-- Gorge Support: consuming a corpse with the supported skill grants flask charges, per corpse consumed.
+-- The per-second conversion (use rate x corpse availability share) is the corpse lifecycle term in
+-- CalcPerform (doActorMisc), which joins the flask Charges/s channels.
+["support_grants_X_life_flask_charges_on_using_corpse"] = {
+	mod("LifeFlaskChargesOnCorpseUse", "BASE", nil),
+},
+["support_grants_X_mana_flask_charges_on_using_corpse"] = {
+	mod("ManaFlaskChargesOnCorpseUse", "BASE", nil),
+},
 -- Fist of Kalguur: Runically Boosted Slams gain extra Physical damage. The support only ever applies to Slams it
 -- Runically Boosts, so a socketed support is read as "boosted". ponytail: no ward-spend tracking, so the boost
 -- threshold is not checked; upgrade path = gate on the ward spent reaching the boost cost.

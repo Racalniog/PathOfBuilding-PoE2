@@ -972,10 +972,17 @@ local function doActorMisc(env, actor)
 		-- equilibrium off the supported skill's use rate, plus the conservation chance.
 		if modDB:Flag(nil, "Condition:UseApproximations") then
 			local corpseConsumer = false
+			local gorgeLife, gorgeMana = 0, 0
 			for _, corpseSkill in ipairs(env.player.activeSkillList) do
-				if corpseSkill.skillModList:Flag(nil, "ConsumesCorpse") then
+				-- A corpse consumer is either the Profanity supports' declared spend or a skill that
+				-- consumes corpses by design (SkillType.TargetsDestructibleCorpses — "Consumes corpses on
+				-- use"), which is what the Gorge Support / Corpse Conservation requirements key off.
+				if corpseSkill.skillModList:Flag(nil, "ConsumesCorpse") or corpseSkill.skillTypes[SkillType.TargetsDestructibleCorpses] then
 					corpseConsumer = true
-					break
+					-- Gorge Support: consuming a corpse with the supported skill grants flask charges,
+					-- per corpse consumed (the stat lands on the supported skill's mod list).
+					gorgeLife = gorgeLife + corpseSkill.skillModList:Sum("BASE", corpseSkill.skillCfg, "LifeFlaskChargesOnCorpseUse")
+					gorgeMana = gorgeMana + corpseSkill.skillModList:Sum("BASE", corpseSkill.skillCfg, "ManaFlaskChargesOnCorpseUse")
 				end
 			end
 			if corpseConsumer then
@@ -988,6 +995,40 @@ local function doActorMisc(env, actor)
 						actor.breakdown.CorpseAvailabilityShare = {
 							s_format("%.1f%% ^8(corpse availability share per use, approx.)", share),
 						}
+					end
+					-- Gorge: flask charges per second = use rate x charges per corpse x availability
+					-- share. The charges join the flask Charges/s channels (mod + output) so the flask
+					-- section shows them.
+					-- ponytail: the use rate proxies the main skill's action rate (the corpse-consuming
+					-- skill is the skill you spam) and assumes one corpse per use (Profanity II's
+					-- multi-consume is not modelled); upgrade path = a per-skill use-rate and
+					-- consumption-count model.
+					if gorgeLife > 0 or gorgeMana > 0 then
+						local useRate = rates.speed or 0
+						local lifeCharges = useRate * gorgeLife * share / 100
+						local manaCharges = useRate * gorgeMana * share / 100
+						output.CorpseLifeFlaskChargeGen = lifeCharges
+						output.CorpseManaFlaskChargeGen = manaCharges
+						if lifeCharges > 0 then
+							modDB:NewMod("LifeFlaskChargesGenerated", "BASE", lifeCharges, "Corpse consumption (approx.)")
+							if output.LifeFlaskChargeGen then
+								output.LifeFlaskChargeGen = output.LifeFlaskChargeGen + lifeCharges
+							end
+						end
+						if manaCharges > 0 then
+							modDB:NewMod("ManaFlaskChargesGenerated", "BASE", manaCharges, "Corpse consumption (approx.)")
+							if output.ManaFlaskChargeGen then
+								output.ManaFlaskChargeGen = output.ManaFlaskChargeGen + manaCharges
+							end
+						end
+						if actor.breakdown then
+							actor.breakdown.CorpseLifeFlaskChargeGen = {
+								s_format("%.2f ^8(life flask charges per second from corpse consumption, approx.)", lifeCharges),
+							}
+							actor.breakdown.CorpseManaFlaskChargeGen = {
+								s_format("%.2f ^8(mana flask charges per second from corpse consumption, approx.)", manaCharges),
+							}
+						end
 					end
 				else
 					output.ApproxFeedsSecondPass = true

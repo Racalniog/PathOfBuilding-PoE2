@@ -60,4 +60,31 @@ describe("TestCorpseLifecycle", function()
 		local output = setup("Leap Slam 20/0  1\nProfanity I 1/0  1", "", { })
 		assert.is_nil(output.CorpseAvailabilityShare)
 	end)
+
+	-- Gorge Support (increment 9): the consumer gate also accepts SkillType.TargetsDestructibleCorpses
+	-- ("Consumes corpses on use") — Profane Ritual qualifies without any weapon — and Gorge's per-corpse
+	-- flask charges convert to charges/s = use rate x charges per corpse x availability share.
+	it("treats a corpse-targeting skill as a consumer and scales Gorge's charges by the share", function()
+		local full = setup("Profane Ritual 20/0  1\nGorge 20/0  1", "", { useApproximations = true, approxKillsPerSecond = 1, approxCorpseLifetime = 4 })
+		assert.are.equals(100, full.CorpseAvailabilityShare)
+		assert.is_true((full.CorpseLifeFlaskChargeGen or 0) > 0)
+		assert.is_true((full.CorpseManaFlaskChargeGen or 0) > 0)
+		-- Half the availability share halves the charges (same use rate); nil group = no re-paste
+		local half = setup(nil, "", { useApproximations = true, approxKillsPerSecond = 0.25, approxCorpseLifetime = 2 })
+		assert.are.equals(50, half.CorpseAvailabilityShare)
+		assert.are.equals(full.CorpseLifeFlaskChargeGen / 2, half.CorpseLifeFlaskChargeGen)
+		assert.are.equals(full.CorpseManaFlaskChargeGen / 2, half.CorpseManaFlaskChargeGen)
+	end)
+
+	it("has no flask charges without Gorge socketed", function()
+		local output = setup("Profane Ritual 20/0  1", "", { useApproximations = true, approxKillsPerSecond = 1, approxCorpseLifetime = 4 })
+		assert.are.equals(100, output.CorpseAvailabilityShare)
+		assert.is_nil(output.CorpseLifeFlaskChargeGen)
+		assert.is_nil(output.CorpseManaFlaskChargeGen)
+	end)
+
+	it("has no Gorge charges with approximations off", function()
+		local output = setup("Profane Ritual 20/0  1\nGorge 20/0  1", "", { useApproximations = false, approxKillsPerSecond = 1 })
+		assert.is_nil(output.CorpseLifeFlaskChargeGen)
+	end)
 end)
