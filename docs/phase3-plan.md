@@ -242,6 +242,19 @@ consume-event + entity-with-timer shape (shapes sourced D12; detonation timer â‰
 aftershock delay). The same engine work unblocks both plans' families; Phase 6 calibrates entity
 rates in-game. Multi-slam aggregated attack time is Phase 6 by definition (out of scope here).
 
+SCOPED 2026-12-08 (D-013): architectural engine work, NOT built now, no code change. Verified:
+no entity-with-timer/consume-event subsystem exists â€” the named timer analogue (Earthquake
+aftershock) is a HIT-CHANCE repeat (`AftershockChance`, CalcOffence:4184-4198), not a timed entity.
+The bounded analogues that FIT are ALREADY BUILT as config-share terms: A4 Caltrops
+(`multiplierCaltropsTriggerShare`, ConfigOptions:1771) + A5 Briarpatch
+(`multiplierBriarpatchGroundShare`, :1774), default 0, Phase 6 calibration. Remaining families are structurally blocked (the
+entity model would not unblock them): A6 Toads has a spawn flag but NO damage channel; A7
+Haemocrystals is structurally zero (`cannot_cause_bleeding` propagates -> bleeding-anchor collapses
+to nil/0, prior attempt REVERTED); Remnant spawn-orb/storage NoCalc'd pending a recovery-orb event
+model (Phase 2 item 7). Building the subsystem now = guessed entity rates with no Phase 6
+in-game calibration (D12 addendum 2) AND would not unblock the blocked families -> backlog stays
+scoped for when the engine work is scheduled WITH Phase 6 calibration. **THIS CLOSES PHASE 3.**
+
 ## Suggested window order
 
 There is no remaining clean wiring in either phase. Per the charter (`AGENTS.md`) and D-002 the

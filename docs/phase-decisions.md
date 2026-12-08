@@ -217,3 +217,26 @@ increment needs is recorded here the day it is made.
   would ask the user for the modelled quantity (circular, D12 addendum 2) or guess a count
   (semantically wrong); where a user-asserted stopgap fits the shape it is in place (armour-break
   toggle, guard approximation gate). Future work = an event-rate/sim model, not an analogy now.
+- **D-013 (2026-12-08, agent):** Phase3 item 11 (entity-model backlog: Haemocrystals / Caltrops /
+  Toads / Remnants) — SCOPED as architectural engine work; **not built now; no code change.**
+  Verified state: (a) there is NO entity-with-timer / consume-event subsystem — the named timer
+  analogue, Earthquake aftershock, is modelled as a HIT-CHANCE repeat (`AftershockChance`,
+  CalcOffence.lua:4184-4198 "every 100% chance is one more hit per use"), not a timed entity;
+  (b) the bounded analogues that FIT are ALREADY BUILT as config-share terms — A4 Caltrops
+  (`multiplierCaltropsTriggerShare`, ConfigOptions.lua:1771) and A5 Briarpatch
+  (`multiplierBriarpatchGroundShare`, :1774), both default 0 with a ponytail ceiling, Phase 6
+  in-game calibration; (c) the remaining families are structurally blocked, so the entity model
+  would not unblock them anyway — A6 Toads has a spawn flag but NO damage channel (nothing to
+  attach a share to), A7 Haemocrystals is structurally zero (the support's `cannot_cause_bleeding`
+  propagates to the supported skill -> a bleeding-anchor term collapses to nil/0; prior attempt
+  REVERTED), Remnant spawn-orb/storage stats are NoCalc'd pending a recovery-orb event model
+  (Phase 2 item 7, same family as flask-charge generation), and remnant/infusion generation stats
+  already "only feed the approximation" (ModParser.lua:5469). Decision: the confirmed analogue
+  shape (E1 consume-event + entity-with-timer, detonation timer ~ aftershock delay, shapes sourced
+  D12) is a whole new entity-lifecycle subsystem; building it now would require GUESSED entity
+  rates with no Phase 6 in-game calibration (D12 addendum 2: guessed counts are semantically wrong)
+  and would not unblock the structurally-blocked families. Backlog stays scoped for when the engine
+  work is scheduled WITH Phase 6 calibration. Multi-slam aggregated attack time remains Phase 6 by
+  definition (out of scope). THIS CLOSES PHASE 3 — items 1-11 all worked through; per the plan
+  "there is no remaining clean wiring in either phase," every remaining item is a documented
+  blocker / dead-end / scoped backlog, not clean wiring.
