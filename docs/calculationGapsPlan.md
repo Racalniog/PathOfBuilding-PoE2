@@ -1285,6 +1285,23 @@ this setup" except the three grenades, which hit the watchdog. Sorted by cause:
   Illusion); or (c) leave disabled (respect upstream). Not re-enabled unilaterally — overriding an
   intentional upstream disable without a spec risks regressions.
 
+  **A3 focused window (window 11, 2026-12-08) — adjudicated: (c) respect upstream. CLOSED.**
+  - The disable is deliberate and recent: it landed in `601768bd1` ("Update DLLs to
+    SimpleGraphic-v2.5.6"), the same commit family that refreshed the 1.0 gem data, and
+    CalcMirages.lua (421 lines, complete: calculateMirage, copyActiveSkill, `usedByMirage`
+    condition, display stats) has not been touched since. "FOR TIME BEING" reads as upstream
+    knowing the mirage/trigger output was not yet trustworthy and intending to re-verify.
+  - (a) Re-enabling unilaterally is rejected: no spec exists to validate against, and the
+    adjudication above warns a deliberate upstream disable must not be overridden without one.
+  - (b) A parallel dodge-roll approximation is rejected on the reuse ladder: CalcMirages already
+    IS the engine model (the D12 table's "Mirage Archer engine model → totem entity model" row is
+    obsolete — nothing to build); a second approximation would duplicate existing code and
+    double-count the moment upstream re-enables.
+  - Revisit trigger: upstream re-enables the call, or the user explicitly approves re-enabling —
+    then run the full suite + reload check + output-diff review before believing any mirage number.
+  - 1.0 data note stands (recorded above): "Mirage Archer" → "Projected Mirage", reservation
+    efficiency 40%→20%. Trail of Footfalls: no 1.0 support gem found — dead-end, no model needed.
+
   **A4/A5 adjudication (2026-12-08, tasks #9/#10) — dodge/ground hazard entities need focused engine windows.**
   A4 Trail of Caltrops: a dodge-/projectile-triggered hazard that "maims and deals Attack area damage
   when triggered" (TriggeredTrailOfCaltropsPlayer, act_dex.lua:9899; max 20 active). The 4 census
@@ -3184,7 +3201,7 @@ Marked items (non-researchable) and their confirmed analogues to guess from:
 | Fissure count→output mapping (E2 increment, ~17 stats) | Reddit guide blocked here; count semantics not on public pages | `approxESRechargeUptime`/`approxFlaskUptime` config-share pattern (facec3c0a, b1d90841c) + totem count channel (ActiveTotemLimit, SkillStatMap:2683) | coverage share vs slam rate in-game |
 | Ground-coverage model (OnJaggedGround / EnemyJaggedGroundMagnitude consumers, ~25-stat track) | shape is an engine-design choice, no public spec — **A2 window (window 11): CLOSED, no clean analogue.** FlaskUptimeShare is survivability-only; flag/text mods cannot be uptime-scaled (engine lesson); the five remaining jagged carriers are documented dead-ends (see A2 focused-window block); the user-asserted `OnJaggedGround` condition remains the model | a future ground-sim window (kind-3: patch area + enemy position + uptime) | patch-coverage share in packs |
 | E4 env.buffs→modDB merge for defence reads | engine change, internal | existing mergeBuff routing (CalcPerform:2743-2760) — extend the confirmed path, not a guess | full-suite + score gate (not in-game) |
-| Mirage Archer engine model | internal shape | totem entity model (ActiveTotemLimit, CalcOffence:5393-5397) — mirage = dodge-triggered entity using socketed skills, structurally a totem | mirage uptime/damage share |
+| Mirage Archer engine model | internal shape — **A3 window (window 11): CLOSED, row obsolete.** The engine model already exists (CalcMirages.lua, complete); the calc invocation is an intentional upstream disable (601768bd1) that we respect. Revisit only when upstream re-enables or the user approves. | — (nothing to build; a parallel approximation would double-count on re-enable) | mirage uptime/damage share via re-enabled CalcMirages |
 | Trail of Caltrops engine model | internal shape | dodge trigger + hazard entity; caltrop own-base-damage line confirmed (poe2vault) | caltrop coverage on dodge |
 | Briarpatch engine model (CORRECTED: spell-cast, not dodge) | internal shape | ComboStacks accumulator channel (064dcbdb8) for the damage store; Thorny Ground = ground-patch model, Earthquake precedent | store-cap + patch uptime |
 | Leech/flask overflow | internal | existing recovery terms (WardRegenRecovery, approxESRechargeUptime, approxFlaskUptime) — **DONE (window 10, A10):** 5 lines → flags; `approxOverflowRecovery` config share adds pool headroom to the survivability `x` term, gated on a life/ward flag (mana parsed, not scored); whole-pool-share guess ponytail'd | overflow behaviour in-game |
