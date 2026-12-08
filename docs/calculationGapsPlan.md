@@ -1540,8 +1540,11 @@ increment:
 
 ### 2. Continue gem-stat wiring (Phase 2, ongoing)
 
-Current gap: **406 active + 280 support** unmapped stats (re-measured 2026-12-08 post-fissure-wiring;
-census logs `gem_census/census_*_postfissure.log`. A1 fissure channel wired 9 carrier stats / 10 rows —
+Current gap: **405 active + 264 support** unmapped stats (re-measured 2026-12-08 after NoCalc wave 7;
+census logs `gem_census/census_*_wave7.log`. Wave 7 (`87781a1e4`) NoCalc'd 16 Timing-family stats —
+406/280 → 405/264 (`base_combo_stacks_decay_delay_ms` is a dual carrier). Previously 406/280
+re-measured 2026-12-08 post-fissure-wiring (census logs `gem_census/census_*_postfissure.log`);
+A1 fissure channel wired 9 carrier stats / 10 rows —
 411/285 → 406/280; the 2 molten_crash_* fissure stats wired defensively have no carriers in the scanned gem set.
 Previously 411/285 measured 2026-12-08 on HEAD b87858156 (`gem_census/census_*_run_d15.log`, review bucket 490),
 2026-12-06 on clean HEAD 424/303,
@@ -1668,7 +1671,7 @@ the configured count for the per-stack Multipliers' view, the requirement gate k
 configured count, and the cap comes free via each tag's limitVar (ComboStacksMax). ponytail: assumes
 the configured count is the gain-limited equilibrium; upgrade path = a real combo acquisition model
 like approxCharges. Remaining combo family stays dead without that model:
-`base_combo_stacks_decay_delay_ms` (no decay/timing model), `repeat_last_step_of_combo_attack`
+`base_combo_stacks_decay_delay_ms` (no decay/timing model; NoCalc'd wave 7, display-only), `repeat_last_step_of_combo_attack`
 (Crescendo II, no repeat model), `chance_%_to_gain_power_charges_per_combo_spent` (Ailith Lineage —
 needs combo-spend AND charge-gain event models, the task-A2 family),
 `combo_only_stacks_from_hits_with_weapon_restriction` (no gain model). Spec: TestComboStacks
@@ -1747,6 +1750,16 @@ not stat mappings — closed as a family, do not re-investigate without a user d
 - [ ] Borderline lists in the (lost) classification doc survive in memory: immunity flags (A),
       calc-path overrides (B), timing-ms family (C) — all adjudicated report-only or NoCalc; only
       re-open if a per-skill immunity / projectile-range model is ever built.
+      **(C) FINALIZED 2026-12-08 (NoCalc wave 7, `87781a1e4`)**: the census Timing family (23 stats)
+      split per the wave-4/6 precedent — the 16 pure timing/duration stats moved to
+      `SkillStatNoCalc.lua` (Last Gasp, Arcane Surge, Withered, Jagged Ground, Shocking Leap,
+      Spectral Arrows x2, Stunning Magic, Thrill of the Kill, Mothers' Declaration, Hide of Helbrym,
+      Rip, Chilling Ice ground, daze-on-crit, remnant delay, combo-stacks decay); the 7 number-changing
+      names stay as genuine unmapped gaps (armour-break-over-poison-duration, curse-pacify, evasion
+      per-attack-time, life-recovery cooldown, electric-spit charge consume, offerings power-charge
+      generation, support_consume_power_charge curse duration). Verification: TestGemStats/TestSkills/
+      TestAttacks 122/0/0/0 (incl. the no-calc invariant), reload-check both fixtures bit-identical,
+      census delta exactly the 16 (support 280→264, active 406→405).
 - [ ] `frozen_locus_crystal_display_stat` stays EXCLUDED from SkillStatNoCalc (standing user
       decision); never NoCalc a stat referenced by a `ponytail` comment.
 
