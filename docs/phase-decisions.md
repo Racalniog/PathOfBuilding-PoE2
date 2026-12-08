@@ -763,3 +763,33 @@ increment needs is recorded here the day it is made.
   code state: full suite **1233/0/0/0** exit=0; reload-check **FAILURES 0** (fields 701/694); census **380
   active / 249 support**; optimizer build **byte-identical** (increment 12 vs 11). Quick re-confirm this
   increment: reload **FAILURES 0**, census **380 / 249**. LF verified (0 CR).
+
+## D-014 increment 14 (2026-12-08): remnant damage side — survey (docs-only, no new code)
+
+- **Goal:** determine whether remnant/orb entities have a *damage* side (damage effects) as the counterpart
+  to the recovery side completed in increments 3/4/6. Survey first; map or document.
+- **Finding — there is no remnant damage side:** remnants are recovery-only entities (life / mana / ward /
+  rage orbs). No remnant/orb damage channel exists in `CalcOffence` (a grep for remnant/orb damage/dps
+  returns nothing). Evidence:
+  - Sanguine Revelry — the "Furious Remnant" source (`other.lua:15493`) — is a recovery skill: its remnant
+    restores life (`sanguine_revelry_remnant_restore_%_permyriad_of_max_life_per_5_current_rage`) and grants
+    rage on pickup (`sanguine_revelry_rage_gain_per_pickup`), and the skill carries `base_deal_no_damage`.
+    "Furious" refers to the rage mechanic, not damage.
+  - Grim Remnant (`act_int.lua:11141-11203`) is a minion-death recovery orb (spawns on minion death, stores
+    health `grim_remnant_health_stored_in_globe_%`, restores on pickup) — recovery/minion, not damage.
+  - `RemnantEffect` (remnant_effect_+%) is a recovery-side multiplier consumed by the remnant recovery model
+    (`CalcPerform:903, 2271`; ModParser:5955-5956 "remnants have X% increased effect").
+- **Finding — the recovery side is complete:** Remnants of Kalguur recovery (RemnantWardRecovery /
+  RemnantLifeRecovery), spawn chances (on-kill / on-hit / on-stun) and per-globe gains are mapped and
+  consumed (increments 3/4/6).
+- **Unmapped remnant stats (recovery-side / markers — deferred to the increment-15 census tail, none are
+  damage):** `create_furious_remnant_when_hitting_bleeding_enemies_once_every_x_ms` (a Sanguine Revelry
+  constant), `remnants_affect_allies_in_presence_instead`, `rip_support_life_remnant_creation_radius`,
+  `support_lineage_remnants_grant_cdr_buff_on_collection` (a lineage gem), and the gem-family markers
+  `life_remnants` / `mana_remnants` / `remnants_of_kalguur`.
+- **Conclusion:** the remnant damage side does not exist — remnants are recovery entities, so there is
+  nothing to map on the damage side. The unmapped recovery-side / marker remnant stats are deferred to the
+  increment-15 census tail. No new code (docs-only).
+- **Verify:** docs-only change — no code touched, so the increment-13 gates apply unchanged to the identical
+  code state (suite 1233/0/0/0 exit=0; reload FAILURES 0; census 380/249; optimizer byte-identical). Quick
+  re-confirm this increment: reload **FAILURES 0**, census **380 / 249**. LF verified (0 CR).
