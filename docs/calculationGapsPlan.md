@@ -1944,14 +1944,21 @@ grouped into ~35 families. Two structural facts first:
   Cursed condition without any expiry), so the real fix is a player-curse-duration mechanic
   (kind 3) first. Spec: TestParserOther (nil for the family, offensive "Curse Skills have N%
   increased Duration" untouched).
-- ~~Deflection Rating per N missing Energy Shield (2)~~ **DONE (window 9, task 4):** the
-  live-wrong flat misparse is removed — the line cached to a flat `DeflectionRating BASE N`
-  (wrong at full ES, where the true contribution is 0). The snapshot pins
-  `EnergyShield = MaximumEnergyShield` (CalcDefence.lua:1470-1471) and
+- ~~Deflection Rating per N missing Energy Shield (2)~~ **DONE (window 9, task 4), then WIRED
+  (window 10, A13):** window 9 removed the live-wrong flat misparse — the line cached to a flat
+  `DeflectionRating BASE N` (wrong at full ES, where the true contribution is 0). The snapshot
+  pins `EnergyShield = MaximumEnergyShield` (CalcDefence.lua:1470-1471) and
   `conditionLowEnergyShield` only scales recovery caps, not the ES pool, so no missing-ES value
-  exists to scale by — a `DeflectionRatingPerMissingES` stat would be inert wiring. Intercepted
-  as nil: gap kept, flat misparse removed. 3 stale ModCache literals deleted; spec: TestParserOther.
-  Real fix needs an ES-simulation mechanic (kind 3) that exposes missing ES.
+  exists to scale by. Window 9 intercepted the line as nil (gap kept, 3 stale ModCache literals
+  deleted). Window 10 (A13) replaces the intercept with the D12-sanctioned approximation, copied
+  from the confirmed dodge-roll Guard line (ModParser:5445): a `per (%d+) missing energy shield`
+  modTagList pattern wires `DeflectionRating BASE N` + `PerStat EnergyShield div = 2N` +
+  `Condition UseApproximations` — half of ES assumed missing (ponytail), so per-50-missing ≈
+  floor(ES/100) on the pinned max-ES snapshot. Structural precedent: the runic-ward sibling
+  ("per (%d+) maximum runic ward", untouched, regression-asserted). The legacy concatenated
+  line (data-gen artifact) keeps its evasion/ES half flagged unread in the remainder. Spec:
+  TestParserOther; reload-check FAILURES 0. Upgrade path unchanged: missing ES from the EHP
+  simulation (kind 3); Phase 6 calibrates the half-missing guess.
 
 **Live-wrong / no-channel — document:**
 - ~~Level of Socketed [Type] Gems (11 total)~~ **DONE (window 9, task 1, commit `0caa77e9b`):**
@@ -1993,6 +2000,10 @@ grouped into ~35 families. Two structural facts first:
   via nil intercept (task 4, commit `5275b0e01`); Maces-or-Sceptres documented partial-by-design
   (task 5); CritLucky channel verified end-to-end by spec (task 6); slowing-potency concat
   split into both mods (task 7, this commit).
+- Window 10: A13 deflection-per-missing-ES WIRED — the window-9 nil intercept is replaced by the
+  Guard-style approximation (`per (%d+) missing energy shield` → PerStat EnergyShield div=2N +
+  UseApproximations, half-missing guess ponytail'd); spec TestParserOther rewritten (13/13),
+  reload-check FAILURES 0.
 - Everything else above is documented, not wired: the confirmed-channel families are either
   informational (debuff chances), ambiguous (aura magnitude), or missing their consumer
   channel. Do not re-explore the no-channel families without a new engine mechanic.
@@ -3111,7 +3122,7 @@ Marked items (non-researchable) and their confirmed analogues to guess from:
 | Leech/flask overflow | internal | existing recovery terms (WardRegenRecovery, approxESRechargeUptime, approxFlaskUptime) | overflow behaviour in-game |
 | Minion/ally recovery share (window-9 nil intercepts) | no minion recovery model | flask-share pattern (approxFlaskUptime config-share mirror) + minion Life BASE model | share accuracy vs game |
 | Player-curse duration model (CurseDurationOnSelf) | no player-curse expiry path | Cursed condition path exists (set without expiry) — add duration from gem data | curse uptime on self |
-| ES-simulation / deflection-per-missing-ES | snapshot pins ES=max (CalcDefence:1470-1471) | expose missing-ES share via the same approximation style | deflection value in-game |
+| ES-simulation / deflection-per-missing-ES | snapshot pins ES=max (CalcDefence:1470-1471) | expose missing-ES share via the same approximation style — **DONE (window 10, A13):** Guard-line style wired (PerStat EnergyShield div=2N + UseApproximations, half-missing guess ponytail'd); Phase 6 calibrates | deflection value in-game |
 | Spirit Vessel companion engine work | engine calculates nothing for companion (plan L1171); semantics now sourced (D12 addendum) | minion model (companion = minion using copies of socketed skills) | companion DPS vs game |
 | Haemocrystals / Caltrops-support / Toads / Remnants entity models | engine entity build, internal | E1 consume-event + entity-with-timer shape (shapes sourced D12); detonation timer ≈ Earthquake aftershock delay | entity rates in-game |
 | Optimizer perf B1/B2 | internal perf, not mechanics | existing context item-mod sharing path; gate = bit-identical score 1162905.3 | n/a (suite gate, not in-game) |

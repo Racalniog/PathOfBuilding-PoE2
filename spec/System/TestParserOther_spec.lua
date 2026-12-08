@@ -196,21 +196,42 @@ describe("TestParserOther", function()
 		check(list2[1], "FlaskLifeRecovery", "INC", 10)
 	end)
 
-	it("refuses deflection-per-missing-ES instead of a flat DeflectionRating", function()
-		-- the snapshot pins ES to max, so a missing-ES-scaled rating has no consumer value;
-		-- the line must stay a gap, not leak a flat DeflectionRating BASE (window-9 task 4)
-		for _, line in ipairs({
-			"+100 to Deflection Rating per 50 missing Energy Shield",
-			"+85 to Deflection Rating per 50 missing Energy Shield",
-			"+100 to Deflection Rating per 50 missing Energy Shield 300% increased Evasion and Energy Shield",
-		}) do
-			modLib.parseModCache[line] = nil
-			local list = modLib.parseMod(line)
-			assert.is_nil(list, line)
+	it("wires deflection-per-missing-ES as an approximation-gated PerStat rating", function()
+		-- window-10 A13: replaces the window-9 nil intercept with the confirmed missing-ES
+		-- approximation style (the dodge-roll Guard line): half of ES assumed missing, so
+		-- per-50-missing ~= floor(ES / 100) on the pinned max-ES snapshot, gated by
+		-- UseApproximations. Upgrade path = missing ES from the EHP simulation.
+		for _, num in ipairs({ 100, 85 }) do
+			local line = "+" .. num .. " to Deflection Rating per 50 missing Energy Shield"
+			local list = parse(line)
+			assert.are.equals(1, #list, line)
+			assert.are.equals("DeflectionRating", list[1].name, line)
+			assert.are.equals("BASE", list[1].type, line)
+			assert.are.equals(num, list[1].value, line)
+			assert.are.equals("PerStat", list[1][1].type, line)
+			assert.are.equals("EnergyShield", list[1][1].stat, line)
+			assert.are.equals(100, list[1][1].div, line)
+			assert.are.equals("Condition", list[1][2].type, line)
+			assert.are.equals("UseApproximations", list[1][2].var, line)
 		end
+		-- the runic-ward sibling is untouched
+		local list2 = parse("+3 to Deflection Rating per 10 maximum Runic Ward")
+		check(list2[1], "DeflectionRating", "BASE", 3)
+		assert.are.equals("PerStat", list2[1][1].type)
+		assert.are.equals("Ward", list2[1][1].stat)
+		assert.are.equals(10, list2[1][1].div)
 		-- plain deflection-rating mods still parse
-		local list2 = parse("10% increased Deflection Rating")
-		check(list2[1], "DeflectionRating", "INC", 10)
+		local list3 = parse("10% increased Deflection Rating")
+		check(list3[1], "DeflectionRating", "INC", 10)
+		-- the concatenated legacy line (data-gen artifact): deflection half wires, the
+		-- evasion/ES half stays flagged unread in the remainder
+		local concat = "+100 to Deflection Rating per 50 missing Energy Shield 300% increased Evasion and Energy Shield"
+		modLib.parseModCache[concat] = nil
+		local list4, extra4 = modLib.parseMod(concat)
+		assert.is_truthy(list4, concat)
+		assert.are.equals("DeflectionRating", list4[1].name, concat)
+		assert.are.equals(100, list4[1].value, concat)
+		assert.is_truthy(extra4, concat)
 	end)
 
 	it("splits the concatenated slowing-potency / movement-speed-penalty line into both mods", function()

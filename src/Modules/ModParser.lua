@@ -1651,6 +1651,11 @@ local modTagList = {
 	["per (%d+) evasion rating"] = function(num) return { tag = { type = "PerStat", stat = "Evasion", div = num } } end,
 	["per (%d+) evasion rating, up to (%d+)%%"] = function(num, _, limit) return { tag = { type = "PerStat", stat = "Evasion", div = num, limit = tonumber(limit), limitTotal = true } } end,
 	["per (%d+) maximum energy shield"] = function(num) return { tag = { type = "PerStat", stat = "EnergyShield", div = num } } end,
+	-- ponytail: assumes half of Energy Shield is missing (same guess as the dodge-roll Guard line);
+	-- the doubled divisor folds the guess into PerStat — per-N-missing ~= floor(ES / 2N) on the
+	-- pinned max-ES snapshot (CalcDefence pins EnergyShield = MaximumEnergyShield). Gated by
+	-- UseApproximations. Upgrade path = missing ES from the EHP simulation (kind 3).
+	["per (%d+) missing energy shield"] = function(num) return { tagList = { { type = "PerStat", stat = "EnergyShield", div = num * 2 }, { type = "Condition", var = "UseApproximations" } } } end,
 	["per (%d+) maximum life"] = function(num) return { tag = { type = "PerStat", stat = "Life", div = num } } end,
 	["per (%d+) life"] = function(num) return { tag = { type = "PerStat", stat = "Life", div = num } } end,
 	["per (%d+) current life"] = function(num) return { tag = { type = "PerStat", stat = "LifeUnreserved", div = num } } end,
@@ -4486,13 +4491,6 @@ local specialModList = {
 	-- have no recovery model (Life BASE only; flasks-apply-to-minions is a separate full-effect
 	-- path), so a share channel would be inert wiring — the real fix needs a minion/ally
 	-- recovery mechanic. Intercepted as nil: gap flag kept, misparse removed.
-	-- "+N to Deflection Rating per 50 missing Energy Shield" (window 9, task 4): misparses to a
-	-- flat DeflectionRating BASE N (live-wrong: the snapshot pins EnergyShield = MaximumEnergyShield,
-	-- so the true contribution is 0 at full ES and unbounded below it; conditionLowEnergyShield only
-	-- scales recovery caps, not the ES pool). No missing-ES value exists to scale by, so a
-	-- DeflectionRatingPerMissingES stat would be inert wiring — intercepted as nil: gap kept, flat
-	-- misparse removed. Real fix needs an ES-simulation mechanic (kind 3) that exposes missing ES.
-	[".*to deflection rating per 50 missing energy shield.*"] = function() return nil end,
 	[".*of life recovery to minions.*"] = function() return nil end,
 	[".*flask life recovery granted to minions.*"] = function() return nil end,
 	[".*recovery from flasks is also applied to minions.*"] = function() return nil end,
