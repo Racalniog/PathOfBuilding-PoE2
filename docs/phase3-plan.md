@@ -182,6 +182,14 @@ the five remaining jagged carriers are documented dead-ends. The user-asserted `
 condition remains the model. Future work = a ground-sim window (kind-3: patch area + enemy
 position + uptime). Blocks JaggedGroundSupport's spend conversions (Phase 2 item 3).
 
+RE-VERIFIED 2026-12-08 (D-011): **CLOSED state holds, no code change.** No ground-sim model exists;
+only ground term = Briarpatch share approx (ConfigOptions:1774, tooltip: "PoB has no ground-patch
+or enemy-coverage model"). Intended stopgap in place: `OnJaggedGround` = USER-ASSERTED config
+checkbox (ConfigOptions:2083-2084 -> Condition:OnJaggedGround FLAG), consumed as ActorCondition var
+by jagged-ground mods (ModParser:2629/2631/814/2633). No clean analogue — real model needs a
+kind-3 ground-sim window (patch area + enemy position + uptime), no public spec; flag/text mods
+cannot be uptime-scaled. Future work = ground-sim window, not an analogy now.
+
 ### 9. Event-rate blockers (item 5 remainder)
 
 Modelled now: Guard (`sharedGuardAbsorb`, largest source only), Block (chance/max/spell/

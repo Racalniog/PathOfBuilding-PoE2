@@ -172,3 +172,18 @@ increment needs is recorded here the day it is made.
   level, not a duration. Wiring the stat would be INERT (zero consumers) -> D12 inert-wiring
   PROHIBITS it; a real fix needs a player-curse-duration mechanic first (new architecture). Left
   intercepted; next increment continues.
+- **D-011 (2026-12-08, agent):** Phase3 item 8 (A2 ground-coverage model) — window-11 CLOSED
+  state RE-VERIFIED, **holds; no code change.** There is NO ground-coverage/ground-sim model: the
+  only ground-related term is the Briarpatch share approximation (`multiplierBriarpatchGroundShare`,
+  ConfigOptions.lua:1774), whose own tooltip states "PoB has no ground-patch or enemy-coverage
+  model; this share approximates Thorny Ground damage as a % of the skill's Combined DPS".
+  The intended stopgap IS in place: `OnJaggedGround` is a USER-ASSERTED config checkbox
+  (ConfigOptions.lua:2083-2084 "Is the enemy on Jagged Ground?" -> `Condition:OnJaggedGround`
+  FLAG on the enemy modList), consumed as an ActorCondition var by the jagged-ground mods
+  (ModParser.lua:2629 AggravateBleedOnHitChance, :2631 enemy DamageTaken INC, :814
+  EnemyJaggedGroundMagnitude, :2633 ground-effect Duration INC). No clean analogue: a real
+  ground-coverage model needs a ground-sim window (kind-3: patch area + enemy position + uptime),
+  an engine-design choice with no public spec; flag/text mods cannot be uptime-scaled (engine
+  lesson); the five remaining jagged carriers are documented dead-ends. This blocks JaggedGroundSupport
+  spend conversions (Phase 2 item 3). Future work = the ground-sim window, not an analogy now.
+  Documented, next increment continues.
