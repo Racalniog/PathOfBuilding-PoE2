@@ -12,3 +12,34 @@ increment needs is recorded here the day it is made.
   (3 glory-conversion stats + `base_debuff_slow_magnitude_+%`) runs first as
   the only clean remaining wiring; the design-decision builds follow in plan
   order (phase3-plan items 1-11).
+- **D-003 (2026-12-08, agent):** item-12 sweep results — 3 wired, 1 blocked.
+  - The 3 glory-conversion stats pass the ladder by reuse, no new event model:
+    heavy-stun (HammerOfTheGods) off `HeavyStunBuildupAvg` (the Enduring Impact
+    declared-event approximation; the `3daad5a19` un-wire reason was stale);
+    ward-spent (Skyfall) + life-spent (Zerphi's Infamy) off the exact cost rates
+    `output.WardPerSecondCost` / `output.LifePerSecondCost` in one shared
+    `calcs.resourceSpentGlory` pool table. They are not the item-11 spend-tracking
+    blocker family — that family is recovery-per-spend, these consume cost rates
+    the engine already computes.
+  - Fixed two latent bugs the trace exposed: (1) Lua precedence `not (X or 0) > 0`
+    (boolean vs number) in both glory guards, present since `0615c4cdc` — the
+    engine's PCall swallowed the error and left a stale env, silently killing the
+    whole SpearOfSolaris/AncestralCry/HammerOfTheGods glory path; (2) the glory
+    computation ran in `doActorMisc` (performPass step 7) before the offence
+    outputs it reads exist (step 8) — moved to the end of the pass, after
+    `calcs.offence`. Debugging note worth reusing: wrap `calcs.buildOutput` in
+    `pcall` + `debug.traceback` to surface errors the engine's PCall swallows.
+  - Glory generation is display-only (`Glory/s`, BuildDisplayStats:252) — inert
+    for the optimizer objective by construction; the minimal optimizer run is a
+    smoke test (no crash, selection unchanged), not a path-reaching test.
+  - `base_debuff_slow_magnitude_+%` fails the ladder: no consumer. It belongs to
+    Slow Potency Support (`sup_dex.lua:5262`; the plan's WhirlingSlash attribution
+    was wrong). The engine models only player-side "Slow on You" (`SlowPotency`
+    INC, CalcDefence:2028 / CalcPerform:1453); no model of enemy-slow inflicted
+    by the player → inert-wiring discipline. Stays a genuine gap (number-changing
+    stat, item-10 policy), not NoCalc.
+  - Verification: TestGloryGeneration_spec 3/0/0 (new); TestIntervalTriggers 16/0/0,
+    TestRecentlyConsumed 5/0/0, TestGemStats 4/0/0 (regression); full suite
+    1206/0/0/0 (+3 = the new tests), reload check FAILURES 0 (bit-identical,
+    701 + 694 fields), census delta exactly the 3 wired stats (active 384→382,
+    support 259→258), minimal optimizer run (--level 1 Lightning Arrow) clean.

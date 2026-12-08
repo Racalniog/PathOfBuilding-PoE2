@@ -20,8 +20,13 @@ perf (#5), Phase 4/5/6, the Shadow 1.0 track, and anything gated on the official
 - Census (window-16 logs, `AIProgressFolder/PathOfBuilding-PoE2/window16/`): **384 active /
   259 support** unmapped gem stats — every one belongs to a blocker family below or to the NoCalc
   display-only policy.
-- Verification state: full suite **1203 / 0 / 0 / 0** (663.5 s), reload-check **FAILURES 0**
-  (bit-identical, 701 + 694 fields), census delta exactly the wired/NoCalc'd stats.
+- **Item-12 increment (2026-12-08, D-003):** the 4 unadjudicated census stats are resolved —
+  3 glory-conversion stats wired, `base_debuff_slow_magnitude_+%` blocked (no consumer). Census
+  is now **382 active / 258 support** (`gem_census/census_{active,support}_item12.log`); delta
+  exactly the wired stats, no regressions.
+- Verification state (item-12 increment, 2026-12-08): full suite **1206 / 0 / 0 / 0** (+3 =
+  TestGloryGeneration), reload-check **FAILURES 0** (bit-identical, 701 + 694 fields), census
+  delta exactly the wired/NoCalc'd stats, minimal optimizer run clean.
 
 ## Not-done items — all blocker families; no clean wiring remains
 
@@ -150,22 +155,44 @@ census logs:
   each needs the E2 entity shape.
 - `main_hand_weapon_range_+` — known-inert implementation, do not re-explore (C2).
 
-### 12. Unadjudicated candidates — cheap-win check before declaring full closure (audit 2026-12-08)
+### 12. Unadjudicated candidates — cheap-win check (audit 2026-12-08; ADJUDICATED 2026-12-08, D-003)
 
-Found while auditing the plan against the census; NOT asserted blocked:
+Found while auditing the plan against the census; resolved by the item-12 sweep:
 
-- **Glory conversion stats** (3): `active_skill_generates_%_of_ward_spent_as_glory` (Skyfall),
-  `active_skill_generates_%_of_life_spent_as_glory`,
-  `active_skill_generates_mp_%_glory_per_heavy_stun` (HammerOfTheGods). The `GloryGeneration`
-  channel exists and is consumed (`gloryUptime`, CalcTriggers, Archon uptime), but these are
-  conversion semantics depending on resource-spend tracking (item 11) and a heavy-stun event rate
-  (item 2). `support_glory_required_+%_final` is already adjudicated dead (`gloryRequired` is a
-  skillData read, CalcTriggers.lua:1749).
-- `base_debuff_slow_magnitude_+%` (WhirlingSlash): no channel found; `SlowPotency`
-  (ModParser:3346/3351) is the player-side "slowing potency of debuffs on you" model only.
+- **Glory conversion stats (3): WIRED (2026-12-08).** All three passed the ladder by reusing
+  existing channels — no new event model needed:
+  - `active_skill_generates_mp_%_glory_per_heavy_stun` (HammerOfTheGods) re-wired off
+    `HeavyStunBuildupAvg` — the declared-event approximation the Enduring Impact charges already use
+    (CalcPerform approxRates). The `3daad5a19` un-wire reason ("no HeavyStunChance output exists")
+    was stale: the offence now exposes the stun-buildup share (CalcOffence ~:5761).
+  - `active_skill_generates_%_of_ward_spent_as_glory` (Skyfall) and
+    `active_skill_generates_%_of_life_spent_as_glory` (Zerphi's Infamy support) share one
+    `calcs.resourceSpentGlory` pool table (CalcTriggers.lua) over the exact per-second cost rates
+    `output.WardPerSecondCost` / `output.LifePerSecondCost` (CalcOffence cost machinery) — no event
+    approximation. These are NOT the item-11 "ward/life-spend conversion" blocker family: that family
+    is recovery-per-spend tracking with no spend model; these consume cost rates the engine already
+    computes. (Life spends reach the rate via mana-cost-to-life-cost conversion mods, e.g. the
+    "Skill Mana Costs Converted to Life Costs" jewel/rune mod.)
+  - Two latent bugs found and fixed while tracing: (1) Lua precedence — `not (X or 0) > 0` compares
+    a boolean with a number, in BOTH glory guards since `0615c4cdc`; the engine's PCall swallows the
+    error and leaves a stale env, silently killing the whole SpearOfSolaris/AncestralCry/
+    HammerOfTheGods glory path. (2) The glory computation ran in `doActorMisc` (performPass step 7)
+    before the offence outputs it reads exist (step 8) — moved to the end of the pass, after
+    `calcs.offence` (CalcPerform.lua). Display-only (`Glory/s`, BuildDisplayStats:252) — inert for
+    the optimizer objective by construction.
+  - Spec: `spec/System/TestGloryGeneration_spec.lua` (3 tests: HotG Heavy Stun, Skyfall Ward,
+    Zerphi Life). Census delta: active 384→382 (ward + heavy-stun), support 259→258 (life).
+- **`base_debuff_slow_magnitude_+%`: BLOCKED — no consumer.** The stat belongs to Slow Potency
+  Support (`sup_dex.lua:5262`, "causing inflicted Slows to be more powerful"; the plan's earlier
+  "WhirlingSlash" attribution was wrong — WhirlingSlash carries its own unmapped
+  `active_skill_base_slow_debuff_movement_speed_+%_final` instead). The engine models only
+  player-side "Slow on You" (`SlowPotency` INC consumed at CalcDefence:2028 / CalcPerform:1453);
+  there is no model of enemy-slow inflicted by the player — `base_debuff_slow_magnitude_+%` has no
+  SkillStatMap entry and no scored consumer, so inert-wiring discipline applies. Number-changing
+  stat, so it stays a genuine gap (item-10 policy), not NoCalc.
 
-Both are single-stat cheap-win checks (D10 sweep precedent); if they fail the ladder, they join
-the families above.
+With these, the item-12 sweep is closed: every census stat is now either mapped, NoCalc'd, or
+belongs to a blocker family above.
 
 ## Standing rules
 
