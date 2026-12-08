@@ -669,3 +669,34 @@ increment needs is recorded here the day it is made.
   1345574, saved build XML **and** TXT **byte-identical** to increment 9's (lineage gems are excluded by
   `--no-lineage` and absent from the coverage report, so — unlike increment 9's Gorge — coverage does not
   shift).
+
+## D-014 increment 11 (2026-12-08): entity-lifecycle family 3 — traps and mines (survey: no new code)
+
+- **Goal:** the trap/mine family on the entity-lifecycle foundation. Surveyed the existing trap/mine
+  handling to decide what (if anything) to build.
+- **Finding — trap/mine stats are already mapped:** the trap/mine stat families are comprehensively
+  mapped in `SkillStatMap` (2644-2712): trap/mine damage %, throwing/laying speed, additional
+  traps/mines, trigger radius, crit chance/multiplier, detonation radius, and the trap/mine supports.
+- **Finding — limit channels exist with consumers:** `ActiveTrapLimit` / `ActiveMineLimit`
+  (`CalcOffence:764-765`) are consumed by the display sections, the "per trap/mine" PerStat mods
+  (`ModParser:3462-3463`), and the "additional traps/mines" mods; the base limits come from character
+  constants (`CalcSetup:1047-1048`).
+- **Finding — Explosive Spear's mine stats have no consumer:** `remote_spear_mine_minimum_target_distance`
+  and `base_number_of_remote_spear_mines_allowed` appear only in StatDescriptions + skill data — no calc
+  reads them. The spear-mine limit is skill-specific (lodged spears), not the global `ActiveMineLimit`, so
+  it does not cleanly map to an existing channel. Per the A7 lesson (don't ship semantically wrong or
+  consumer-less terms), these are left unmapped and documented here.
+- **Finding — no consumer for a trigger-rate lifecycle:** the engine models trap/mine via condition flags
+  (`DetonatedMinesRecently` / `TriggeredTrapsRecently`, consumed by mods like Phasing) + `TrapTriggerRadius`
+  (`CalcOffence:1865-1868`), not an entity-with-timer lifecycle. Trap/mine skills are computed per-use
+  (damage per detonation), not sustained DPS x trigger rate. A trigger-rate approximation would be an inert
+  term with no scored consumer in the current data — deferred, mirroring the Bitter Dead / Corpse
+  Conservation deferrals. The rare-only optimizer build (Hammer of the Gods) is not a trap/mine skill, so a
+  lifecycle term could not move the objective anyway.
+- **Conclusion:** traps/mines are adequately handled by the existing stat mappings + condition flags. No
+  new code this increment (docs-only). The trap/mine lifecycle foundation is deferred until a scored
+  consumer (e.g. a sustained trap/mine DPS channel) exists.
+- **Verify:** docs-only change — no code touched. Reload-check **FAILURES 0** (fields 701/694,
+  bit-identical); census **380 active / 249 support** (unchanged); full suite **1233/0/0/0** (unchanged —
+  no code edit); optimizer build **byte-identical** to increment 10 (no code change affects the calc).
+  LF verified (0 CR).
