@@ -518,3 +518,37 @@ increment needs is recorded here the day it is made.
   line 26, xml `SkillGemRemnantsOfKalguur`); coverage unchanged (Skill 182/263, Support 217/567) — expected,
   the change selects existing gems rather than mapping new stats. This retires the remnant-family
   reachability caveat: the increment 3/4 terms are now reachable by the optimizer end-to-end.
+
+## D-014 increment 7 (2026-12-08): Enduring Impact unique-enemy channel — flat charges per Heavy Stun
+
+- **Gap:** `gain_x_endurance_charges_on_heavy_stunning_unique_enemy` (Enduring Impact I/II, sup_str.lua) was
+  unmapped — the unique-enemy counterpart of the already-mapped non-unique chance channel (flagged at the end
+  of increment 5). `mergeStatSet` silently drops unmapped stats, so the gems' unique-side stat was
+  structurally zero.
+- **Semantics:** a flat count (Enduring Impact I: 1 charge, II: 3) per Heavy Stun event caused on a unique
+  enemy — not a chance roll.
+- **Mapping:** new channel `EnduranceChargeOnHeavyStunUniqueCount` with `ActorCondition enemy var="Unique"`
+  (no neg) — the mirror of the non-unique channel's condition, so the two channels are mutually exclusive
+  through the same enemy-type declaration (boss/pinnacle/uber set Unique; none/rare/magic pass).
+- **Consumer:** new `heavyStunUnique` component in `approxCharges` — gated on sources' `kind == "Endurance"`
+  (the stat name hard-codes Endurance; gating on the kind, not the outer charge, keeps ChargeGainInstead
+  swaps reading it under the right type) x `rates.stuns`, the same Heavy Stun rate as the chance channel.
+  Breakdown label "from heavy stuns on unique enemies".
+- **Ponytail:** every stun is assumed to land on the declared enemy type — a mixed encounter has no share
+  model; the non-unique channel makes the same assumption in reverse. Upgrade path = a mixed enemy-type stun
+  distribution.
+- **Test updates:** the existing "heavy stun charge chance" test's boss assertion went stale — it expected 0
+  charges under a declared boss, but the gem now grants its unique-side count there. Updated to assert the
+  flat unique-count formula instead of 0.
+- **Verify:** `TestCharges_spec.lua` **22/0** (baseline 21 + 1): Enduring Impact I under a declared boss =
+  `min(3, 1 x stunShare x hits x duration)` (exact with the 1 s duration floor), Enduring Impact II = 3 per
+  stun, a declared normal enemy leaves only the 30% non-unique channel, and no support = 0. Full suite
+  **1224/0/0/0 in 786.0 s** `DONE exit=0` (baseline 1223 + 1); reload-check **FAILURES 0** (fields 701/694,
+  bit-identical — approximations off by default, the new term stays nil); census delta: active **380 -> 380
+  (0)** — supports are skipped by the active census — support **256 -> 255 (-1)**, exactly the one newly
+  mapped stat. Minimal optimizer run (Warrior/Titan, Hammer of the Gods, `--approx --survivability 0.3
+  --recovery 4`, rare-only, aux enabled): rc=0 and the saved build XML is **identical** to increment 6's
+  (score 1345574) — the rare-only build sockets no Enduring Impact, so the new channel stays structurally 0
+  and the mapping perturbs nothing; the coverage report independently corroborates the mapping: Support gems
+  without a calculation **217 -> 215** (the two gems share the one stat name: the census counts -1 unique
+  stat while the coverage report drops both gems, -2).
