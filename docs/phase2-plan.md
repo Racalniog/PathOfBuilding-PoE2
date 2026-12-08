@@ -12,8 +12,8 @@ perf (#5), Phase 4/5/6, the Shadow 1.0 track, and anything gated on the official
 
 ## Where we stand (verified 2026-12-08)
 
-- Branch `build-optimizer`, HEAD `4c1f8c641`, working tree clean, **8 commits ahead of origin —
-  local-only, never push without the user**.
+- Branch `build-optimizer`, HEAD `dd9dd5a4d` (item-12 increment; + docs fixup), working tree
+  clean, **13 commits ahead of origin — local-only, never push without the user**.
 - **Phase 2 wiring is CLOSED** (window-16, `03f3a0b30` + docs `4c1f8c641`): the census long tail
   has no clean channel mappings left (windows 13/14/15 adjudications, suffix-analogy sweep
   finished 2026-12-04).
