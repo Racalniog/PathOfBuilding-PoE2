@@ -1,5 +1,9 @@
 # Plan: closing the calculation gaps in PoB2
 
+> **2026-12-08:** the forward-looking plan is now [phase2-phase3-plan.md](phase2-phase3-plan.md)
+> (Phase 2 + Phase 3 only, per user direction). This document remains the historical record; its
+> "Remaining tasks" sections are superseded.
+
 Path of Building for PoE2 cannot yet calculate a large share of the game's modifiers. A modifier the
 engine can't read is worth nothing to the calculation, and so also to the [build optimizer](buildOptimizer.md),
 however strong it is in the game. This plan measures the gaps, sorts them by what it takes to close
