@@ -2796,6 +2796,37 @@ return function(mod, flag, skill)
 	mod("TotemDuration", "BASE", nil),
 	div = 1000
 },
+-- Cirel's Cultivation (Greatwood): caps the supported totem skill to one active totem and scales the
+-- supported totem's benefits by the allied totems in radius, capped by the gem's own maximum. The
+-- per-totem scaling follows the engine's PerStat-on-TotemsSummoned convention (Hierophant's regen,
+-- "+Armour per Summoned Totem"), capped via limitVar; the per-minute regen folds to per-second with
+-- div = 60 like the sibling totems_regenerate_%_life_per_minute.
+-- The mods carry no KeywordFlag.Totem: they live on the supported (totem-only) skill's own mod list,
+-- so every read of this skill's damage/AoE/regen is already a totem use — the keyword would only hide
+-- the mods from standard reads without narrowing the applied scope (cf. ModParser's Hierophant regen,
+-- which needs the keyword because it sits on the player modDB alongside non-totem regen).
+-- ponytail: "allied totems in radius" is approximated by all summoned totems (no radius geometry, and
+-- the supported totem counts as one ally); upgrade path = a totem-position/radius count model.
+-- ponytail (regen): the per-totem LifeRegenPercent lands on the supported skill's list; whether the
+-- engine routes it to totem sustain or player recovery is unverified — upgrade path = the regen-path
+-- audit (mirror ModParser:3309's player-modDB placement if player recovery is the intent).
+-- deferred: supported_by_greatwood is a SkillStatNoCalc marker (like supported_by_inevitable_criticals)
+-- with no consumer — left unmapped on purpose. support_greatwood_number_of_active_totems_in_base_
+-- radius_to_track (=40) is a radius-tracking limit with no engine consumer (radius geometry not
+-- modelled) — see docs/phase-decisions.md.
+["support_greatwood_maximum_number_of_active_totems_in_radius_for_effects"] = {
+	mod("Multiplier:GreatwoodTotemCap", "BASE", nil),
+},
+["damage_+%_final_per_totem_in_radius_from_support_greatwood"] = {
+	mod("Damage", "MORE", nil, 0, 0, { type = "PerStat", stat = "TotemsSummoned", limitVar = "GreatwoodTotemCap" }),
+},
+["area_of_effect_+%_per_totem_in_radius_from_support_greatwood"] = {
+	mod("AreaOfEffect", "INC", nil, 0, 0, { type = "PerStat", stat = "TotemsSummoned", limitVar = "GreatwoodTotemCap" }),
+},
+["support_greatwood_life_regeneration_rate_per_minute_%_per_totem_in_radius"] = {
+	mod("LifeRegenPercent", "BASE", nil, 0, 0, { type = "PerStat", stat = "TotemsSummoned", limitVar = "GreatwoodTotemCap" }),
+	div = 60,
+},
 ["spell_totem_damage_+%_final_per_power_charge_consumed"] = {
 	mod("Damage", "MORE", nil, 0, KeywordFlag.Totem, { type = "Multiplier", var = "RemovablePowerCharge" }),
 },
