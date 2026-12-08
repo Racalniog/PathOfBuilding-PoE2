@@ -885,7 +885,14 @@ local function doActorMisc(env, actor)
 		end
 		if enemyDB:Flag(nil, "Condition:ArmourFullyBroken") then
 			-- 1.0.0: Fully Broken Armour now 25% increased physical damage taken (was 20%). [source: official 1.0 EN notes L572]
-			local effect = 25 * (1 + modDB:Sum("INC", nil, "FullyBrokenArmourEffect") / 100)
+			-- ponytail: D-014 approximation - the engine has no armour-break timeline, so the gain is scaled by the
+			-- configured armour-break uptime share (env.player config; approximations-off or 100% = unchanged).
+			-- Upgrade path = an armour-break event/uptime model. See ConfigOptions approxArmourBreakUptime.
+			local uptimeShare = 1
+			if env.player.modDB:Flag(nil, "Condition:UseApproximations") then
+				uptimeShare = m_min(m_max(env.player.modDB:Sum("BASE", nil, "ArmourBreakUptimeShare") / 100, 0), 1)
+			end
+			local effect = 25 * uptimeShare * (1 + modDB:Sum("INC", nil, "FullyBrokenArmourEffect") / 100)
 			if modDB:Flag(nil, "FullyBrokenArmourIncreasesAllDamageFromHits") then
 				enemyDB:NewMod("DamageTaken", "INC", effect, "Fully Broken Armour", ModFlag.Hit)
 			else

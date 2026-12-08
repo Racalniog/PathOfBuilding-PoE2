@@ -240,3 +240,65 @@ increment needs is recorded here the day it is made.
   definition (out of scope). THIS CLOSES PHASE 3 — items 1-11 all worked through; per the plan
   "there is no remaining clean wiring in either phase," every remaining item is a documented
   blocker / dead-end / scoped backlog, not clean wiring.
+
+## D-014 (2026-12-08, USER): "never a blocker — implement it and tag it as an approximation"
+
+- **Directive (verbatim intent):** "implement event loop, entity lifecycle and enemy location
+  approximation. in general when something is missing implement it and document it. these
+  implementations need to be marked as approximation in the pob2 gui. everything you come up by
+  yourself without hard data backing it needs an approximation tag in the gui! this means there is
+  never a blocker and you can always implement everything, it just needs to be documented and get
+  an approximate tag. note this down and implement everything for phase 2."
+- **This OVERRIDES the blocker stance** that produced D-005/D-006/D-008/D-011/D-012/D-013 and the
+  D12 addendum-2 "guessed counts are semantically wrong -> do not build" rule. New policy: a
+  missing mechanic is **never a reason to stop**. Implement it as an approximation, document it, and
+  tag it as an approximation in the GUI.
+- **The tagging mechanism = the existing Approximations subsystem** (ConfigOptions.lua "Approximations"
+  section, `docs/calculationGapsPlan.md` "The approximation model"): a master `useApproximations`
+  toggle -> `Condition:UseApproximations`, plus per-mechanic `Approx*` config options each with a
+  guessed `defaultState` + a `ponytail:` comment naming the guess and its Phase-6 calibration path +
+  a tooltip that says what it approximates. Every new approximation MUST follow this shape so it is
+  user-visible and honestly labelled. Anything invented without hard data backing gets this tag.
+- **The three named foundations to build out:** (1) **event loop** = event-rate approximations
+  (how often discrete events fire: charge generation, armour-break uptime, stun/freeze rates,
+  thorns-on-stun, consume events); (2) **entity lifecycle** = entity-with-timer approximations
+  (totems, traps/mines, orbs, ground patches, toads, haemocrystals, remnants, corpses — spawn,
+  persist, deal damage, expire); (3) **enemy location** = enemy-position/coverage approximation
+  (AOE geometry, knockback distance, targeting/range, ground coverage). The engine already has the
+  count-shaped halves (`approxEnemiesNearTarget`, `approxEnemiesAroundYou`, `approxKillsPerSecond`,
+  `approxEnemyHitsOnYouPerSecond`, …); extend the pattern to the missing mechanics.
+- **Honest caveats (recorded, not blockers):** (a) an approximation for a stat with **no scored
+  consumer** (inert) still cannot move the optimizer objective — implement + tag it, but its value is
+  display/completeness, not build ranking, until a consumer exists; (b) a term that is **structurally
+  zero** (e.g. haemocrystals' `cannot_cause_bleeding` anchor) stays zero under any share; (c) every
+  guessed default is a placeholder pending **Phase 6 in-game calibration**. None of these stop the
+  work; they shape what each approximation can and cannot yet contribute.
+- **Scope of this directive:** implement everything for **Phase 2** (the not-done families and the
+  generic census tail) as tagged approximations, building the three foundations as needed. Work
+  proceeds incrementally; each approximation lands with its GUI tag, doc, and a runnable check.
+
+## D-014 increment 1 (2026-12-08): armour-break uptime approximation (event-loop foundation)
+
+- **What shipped:** new `approxArmourBreakUptime` count option (approximations-gated via
+  `ifOption = "useApproximations"`, default 100) -> `ArmourBreakUptimeShare` BASE (ConfigOptions.lua,
+  next to the other `approx*` options, ponytail-marked); `CalcPerform.lua` `doActorMisc` scales the
+  +25% Fully Broken Armour damage-taken gain by `uptimeShare` (`ArmourBreakUptimeShare / 100`, clamped
+  0..1) when `Condition:UseApproximations` is on, else `uptimeShare = 1` (pre-existing behaviour).
+  GUI tag = the option lives in the Approximations section behind the master toggle, so it is
+  user-visible and labelled as an approximation, per the D-014 directive.
+- **Design decision:** the engine has no armour-break timeline (D-012/D12 addendum-2 triaged this as
+  event-rate), so the gain is a configured time-average share: 100% = broken the whole fight (the
+  toggle's pre-existing semantics, hence default 100 and a bit-identical reload check), lower for
+  builds that must re-break. Upgrade path = an armour-break event/uptime model (Phase 6), the same
+  path the window-D2 charge-channel ponytail named.
+- **Boundary:** the window-D2 `EnduranceChargeOnArmourBreakChance` channel is deliberately NOT scaled
+  by this share - it keeps its declared-hit-equals-full-break ponytail; this increment touches only
+  the +25% gain channel (task 20 scope).
+- **Spec lesson:** `ModDB:Sum(type, nil, name)` matches only UNFLAGGED mods
+  (`band(0, mod.flags) == mod.flags`, ModDB.lua SumInternal); the gain is a `ModFlag.Hit` mod, so the
+  spec reads it with `{ flags = ModFlag.Hit }`. A `cfg = nil` read silently returns 0 - the first
+  spec draft tripped on exactly that.
+- **Verify:** `spec/System/TestArmourBreakUptime_spec.lua` 3/3 (100% -> 25, 40% -> 10, approx-off ->
+  25); reload-check FAILURES 0 (both fixtures bit-identical at default); census delta 0 (config
+  mechanic, no gem stats touched); minimal optimizer run (Titan / Hammer of the Gods, `--approx
+  --assume conditionEnemyArmourBroken --config approxArmourBreakUptime=40`) - see commit message.
