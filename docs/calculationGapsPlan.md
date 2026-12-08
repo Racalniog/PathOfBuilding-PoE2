@@ -1190,7 +1190,7 @@ cooldown, with a message in the calculation. Every assumed default is a `ponytai
   without a Talisman weapon). Missing: the Spirit Vessel monster in `Export/Minions/Minions.txt` (its Metadata path isn't in the repo) and the exporter run, a
   `minionList`, a minion skill list built from the socketed Bear / Werewolf / Wyvern gems (`minionSkillList` is static), and the 20% per socketed skill
   mapping; using the player's own damage x 1.2 per skill was judged not a clean approximation. The optimiser step would follow `optimizeMetaSpell` (19 gems
-  with those skill types, Pounce and Ferocious Roar are Meta and excluded).
+  with those skill types, Pounce and Ferocious Roar are Meta and excluded). **RE-EXAMINED window 10 (A14): still blocked, and the blocker is deeper than data.** `spiritvessel.ot` does exist on disk (untracked) and the exporter's `getOTStats` can read `.ot` files directly, but the `.ot` carries only behaviour flags (`uses_owners_skill_gems = 1`, `ignore_skill_weapon_restrictions`, `no_mana_cost`) — no Life/Damage, because the Spirit Vessel is a shapeshift companion whose stats and skill list derive **dynamically from the player's socketed Bear/Werewolf/Wyvern gems** (20% per socketed skill). The engine's minion model is the opposite: Minions.txt references static monster Metadata, `minionSkillList` is static per minion, and no confirmed implementation derives a minion's skills/stats from the player's socket gems — so there is no analogy to copy (the player-damage×1.2 guess was already rejected as unclean). A real build is a new gem-derived companion minion model, not stat wiring.
 
 **3. Correct as they are: no hit of their own (not gaps)**
 
