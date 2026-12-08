@@ -84,18 +84,18 @@ describe("TestAilmentGaps", function()
 		assert.is_nil(base.BleedAggravatedApprox)
 		-- every landed hit applies a Bleeding: a = hits per second
 		local hits = base.Speed * base.HitChance / 100
-		assert.are.equals(5, base.BleedDuration)
-		-- older than 4 seconds: aggravated if one was applied in the last 5 - 4 = 1 second
+		assert.are.equals(8, base.BleedDuration)
+		-- older than 4 seconds: aggravated if one was applied in the last 8 - 4 = 4 seconds
 		local output = setup(bleed .. "\nAttack Hits Aggravate any Bleeding on targets which is older than 4 seconds", approx)
-		local fromAge = 1 - math.exp(-hits * 1)
+		local fromAge = 1 - math.exp(-hits * 4)
 		assert.are.near(fromAge * 100, output.BleedAggravatedApprox, 1e-6)
 		assert.are.near(base.BleedDPS * (1 + fromAge), output.BleedDPS, 1e-6)
-		-- decimal ages: 5 - 1.5 = 3.5 seconds
+		-- decimal ages: 8 - 1.5 = 6.5 seconds
 		output = setup(bleed .. "\nAttack Hits Aggravate any Bleeding on targets which is older than 1.5 seconds", approx)
-		assert.are.near((1 - math.exp(-hits * 3.5)) * 100, output.BleedAggravatedApprox, 1e-6)
-		-- 20% chance on Hit: an aggravating hit in the last 5 seconds, rate 0.2 x hits per second
+		assert.are.near((1 - math.exp(-hits * 6.5)) * 100, output.BleedAggravatedApprox, 1e-6)
+		-- 20% chance on Hit: an aggravating hit in the last 8 seconds, rate 0.2 x hits per second
 		output = setup(bleed .. "\n20% chance to Aggravate Bleeding on targets you Hit with Attacks", approx)
-		local fromHits = 1 - math.exp(-hits * 0.2 * 5)
+		local fromHits = 1 - math.exp(-hits * 0.2 * 8)
 		assert.are.near(fromHits * 100, output.BleedAggravatedApprox, 1e-6)
 		assert.are.near(base.BleedDPS * (1 + fromHits), output.BleedDPS, 1e-6)
 		-- both, independent
@@ -105,10 +105,10 @@ describe("TestAilmentGaps", function()
 		output = setup(bleed .. "\n20% chance to Aggravate Bleeding on targets you Hit with Attacks\nAggravate Bleeding on targets you Critically Hit with Attacks", approx)
 		local critShare = math.min(output.CritChance / output.AccuracyHitChance, 1)
 		assert.is_true(critShare > 0)
-		assert.are.near((1 - math.exp(-hits * (1 - 0.8 * (1 - critShare)) * 5)) * 100, output.BleedAggravatedApprox, 1e-6)
-		-- a 50% Bleed chance halves the application rate for the age rule
+		assert.are.near((1 - math.exp(-hits * (1 - 0.8 * (1 - critShare)) * 8)) * 100, output.BleedAggravatedApprox, 1e-6)
+		-- a 50% Bleed chance halves the application rate for the age rule: rate hits x 0.5, window 8 - 4 = 4 seconds
 		output = setup("Adds 10 to 20 Physical damage to Attacks\n50% chance to inflict Bleeding on Hit\nAttack Hits Aggravate any Bleeding on targets which is older than 4 seconds", approx)
-		assert.are.near((1 - math.exp(-hits * 0.5)) * 100, output.BleedAggravatedApprox, 1e-6)
+		assert.are.near((1 - math.exp(-hits * 0.5 * 4)) * 100, output.BleedAggravatedApprox, 1e-6)
 		-- a moving enemy's Bleeding already deals the extra damage
 		output = setup(bleed .. "\nAttack Hits Aggravate any Bleeding on targets which is older than 4 seconds", { useApproximations = true, conditionEnemyMoving = true })
 		assert.is_nil(output.BleedAggravatedApprox)

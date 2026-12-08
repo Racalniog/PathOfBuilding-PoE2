@@ -882,7 +882,7 @@ local function doActorMisc(env, actor)
 		if modDB:Max(nil, "WitherEffectStack") then
 			modDB:NewMod("Condition:CanWither", "FLAG", true, "Config")
 			local effect = modDB:Max(nil, "WitherEffectStack")
-			-- 1.0.0: Wither now increases damage over time taken (was chaos damage taken); source: 1.0 patch notes (mirror) "Player Changes"
+			-- 1.0.0: Wither now increases damage over time taken (was chaos damage taken), max 10 stacks. [source: official 1.0 EN notes L579]
 			enemyDB:NewMod("DamageTakenOverTime", "INC", effect, "Withered", { type = "Multiplier", var = "WitheredStack", limit = 10 } )
 		end
 		if modDB:Flag(nil, "Condition:CanInflictIncision") then
@@ -891,11 +891,11 @@ local function doActorMisc(env, actor)
 		end
 		if modDB:Flag(nil, "Condition:CanBeWithered") then
 			local effect = 5 * (100 + modDB:Sum("INC", nil, "WitherEffectOnSelf")) / 100 * modDB:More(nil, "WitherEffectOnSelf")
-			-- 1.0.0: Wither on you now increases damage over time taken (was chaos damage taken); source: 1.0 patch notes (mirror) "Player Changes"
+			-- 1.0.0: Wither on you now increases damage over time taken (was chaos damage taken), max 10 stacks. [source: official 1.0 EN notes L579]
 			modDB:NewMod("DamageTakenOverTime", "INC", effect, "Withered", { type = "Multiplier", var = "WitheredStack", limit = 10 } )
 		end
 		if enemyDB:Flag(nil, "Condition:ArmourFullyBroken") then
-			-- 1.0.0: Fully Broken Armour now 25% increased physical damage taken (was 20%); source: 1.0 patch notes (mirror) "Player Changes"
+			-- 1.0.0: Fully Broken Armour now 25% increased physical damage taken (was 20%). [source: official 1.0 EN notes L572]
 			local effect = 25 * (1 + modDB:Sum("INC", nil, "FullyBrokenArmourEffect") / 100)
 			if modDB:Flag(nil, "FullyBrokenArmourIncreasesAllDamageFromHits") then
 				enemyDB:NewMod("DamageTaken", "INC", effect, "Fully Broken Armour", ModFlag.Hit)
