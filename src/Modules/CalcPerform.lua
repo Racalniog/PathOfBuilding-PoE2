@@ -959,6 +959,41 @@ local function doActorMisc(env, actor)
 					end
 				end
 			end
+		-- Entity lifecycle foundation, family 1: Corpses (D-014 increment 8). Kills leave corpses on the
+		-- ground and a skill flagged ConsumesCorpse (the Profanity supports declare it) finds one on use.
+		-- Steady-state corpses = kill rate x corpse lifetime (each despawns after the configured lifetime —
+		-- the entity-with-timer shape of the remnant pickup share); the availability share per corpse-
+		-- consuming use = min(1, steady state), as a percent. Like the remnant terms it needs the second
+		-- pass's rates. Inert for now: no scored consumer is wired yet — Corpse Conservation's not-consume
+		-- chance and the corpse-side effects (Gorge's flask charges, Bitter Dead's consume count) are the
+		-- next increment's consumers.
+		-- ponytail: one corpse per kill (not every kill leaves a consumable one) and no use-rate model for
+		-- the consuming skills, so concurrent consumption is ignored; upgrade path = a supply/demand
+		-- equilibrium off the supported skill's use rate, plus the conservation chance.
+		if modDB:Flag(nil, "Condition:UseApproximations") then
+			local corpseConsumer = false
+			for _, corpseSkill in ipairs(env.player.activeSkillList) do
+				if corpseSkill.skillModList:Flag(nil, "ConsumesCorpse") then
+					corpseConsumer = true
+					break
+				end
+			end
+			if corpseConsumer then
+				if env.approxPrev then
+					local rates = approxRates(env, env.approxPrev)
+					local lifetime = modDB:GetMultiplier("ApproxCorpseLifetime")
+					local share = m_min((rates.kills or 0) * lifetime, 1) * 100
+					output.CorpseAvailabilityShare = share
+					if actor.breakdown then
+						actor.breakdown.CorpseAvailabilityShare = {
+							s_format("%.1f%% ^8(corpse availability share per use, approx.)", share),
+						}
+					end
+				else
+					output.ApproxFeedsSecondPass = true
+				end
+			end
+		end
 		end
 		if modDB:Max(nil, "WitherEffectStack") then
 			modDB:NewMod("Condition:CanWither", "FLAG", true, "Config")

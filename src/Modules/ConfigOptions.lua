@@ -160,6 +160,11 @@ local configSettings = {
 	{ var = "approxRemnantPickupShare", type = "float", label = "Remnant orb pickup share (%):", ifOption = "useApproximations", defaultState = 50, tooltip = "Share of spawned remnant orbs you pick up before they despawn (Remnants of Kalguur and similar).\nOrbs despawn after their duration if not collected; 50 is a guess.", apply = function(val, modList, enemyModList)
 		modList:NewMod("Multiplier:ApproxRemnantPickupShare", "BASE", m_min(m_max(val, 0), 100), "Config", { type = "Condition", var = "UseApproximations" })
 	end },
+	-- ponytail: the corpse lifetime isn't in the game data; 4 s is a guess (PoE1's Desecrate corpses lasted
+	-- 6 s); upgrade path = measure it in the game (plan Phase 6)
+	{ var = "approxCorpseLifetime", type = "float", label = "Corpse lifetime (s):", ifOption = "useApproximations", defaultState = 4, tooltip = "How long a corpse stays on the ground before it despawns.\nCorpse-consuming skills find a corpse with a share of the kill rate x this lifetime.\nNot in the game data: 4 seconds is a guess.", apply = function(val, modList, enemyModList)
+		modList:NewMod("Multiplier:ApproxCorpseLifetime", "BASE", m_max(val, 0), "Config", { type = "Condition", var = "UseApproximations" })
+	end },
 	-- ponytail: the Archon recovery period isn't in the game data (the Archon Buff durations are, data.archonBuffs), 10 s is a guess;
 	-- upgrade path = measure it in the game
 	{ var = "approxArchonRecovery", type = "float", label = "Archon recovery period (s):", ifOption = "useApproximations", defaultState = 10, tooltip = "Base time after losing an Archon Buff before you can gain one again.\nNot in the game data: 10 seconds is a guess.", apply = function(val, modList, enemyModList)
