@@ -69,3 +69,23 @@ increment needs is recorded here the day it is made.
   rate + routing), not a config-share term (A4/A5 shape); lifting the totem hit-exclusion would
   cascade into every totem build. Per charter: documented, no code change, next increment
   continues.
+- **D-006 (2026-12-08, agent):** Phase3 item 3 (Elemental Sundering consume) re-adjudicated
+  empirically (probe33): **blocked, do not partially wire — verdict stands, reasoning corrected.**
+  The earlier claim "the per-ailment explosion is computed nowhere" was wrong: the gem's three
+  explosion stat sets (Cold/Fire/Lightning, act_dex.lua:1771/1839/1901, baseMultiplier 3.5/1.25/1.4,
+  100% physical conversion) DO compute through the standard damage pipeline (baseMultiplier at
+  CalcOffence.lua:4267 — probe33 measured 4.62/1.08/1.27 AverageDamage), and the optimizer reaches
+  them via `chooseStatSet` every round (BuildOptimizer.lua:3940→:3867): when the selected Pulse set
+  deals nothing, the best-scoring explosion set is kept — so Sundering builds are scored as ONE
+  explosion per pulse of the best element (a conservative floor, never zero).
+  The real gaps: (1) the consume count — up to 20 ailments/pulse, one explosion each
+  (`elemental_sundering_number_of_explosion_allowed`, unmapped, active-census line 114) vs the
+  modeled one; (2) the ailment source is external — Sundering applies no ailments itself
+  (`active_skill_never_freeze_shock_ignite`, Pulse deals no damage), and the engine models ailment
+  application only for the main skill's own hits (Infusion-Remnant rates, CalcPerform.lua:1610-1622);
+  build-wide ailment state on nearby enemies is an E2/entity-class gap; (3) multi-element
+  aggregation — one pulse consumes all three ailment types at once, the engine calculates one stat
+  set at a time. A guessed consume count would violate D12 addendum 2 (semantically-wrong
+  approximation); a config input for the consumed count is circular. The floor under-values but
+  never over-values, so the conservative state is safe to leave. No code change; next increment
+  continues.

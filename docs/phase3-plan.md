@@ -70,12 +70,36 @@ actor). **Adjudicated blocked, documented 2026-12-04, re-confirmed 2026-12-08.**
 
 ### 3. Elemental Sundering consume
 
-RE-VERIFIED 2026-12-08: `SkillConsumesFreeze/Ignite/Shock` exist only as `Global.lua:475-477`
-enum entries plus hardcoded skill types on `ElementalSunderingPlayer` (act_dex.lua:1652) — no
-module reads them, and the per-ailment explosion is computed nowhere (the CalcActiveSkill:143
-ponytail comment documents an umbrella-merge hazard, not a consumer). The pulse deals no damage;
-each Consumed ailment makes an explosion of that element. Needs an "ailments on nearby enemies"
-count + explosion-damage mechanic. **Do not partially wire.**
+RE-ADJUDICATED 2026-12-08 (D-006, probe33 empirical): the window-7/this-morning wording ("the
+per-ailment explosion is computed nowhere") was wrong. The gem carries four stat sets — Pulse
+(act_dex.lua:1713, `base_deal_no_damage`, radius 50, `elemental_sundering_number_of_explosion_allowed`
+= 20) plus one explosion set per element: Cold (:1771, baseMultiplier 3.5), Fire (:1839, 1.25),
+Lightning (:1901, 1.4), each converting the skill's physical damage 100% to its element. The
+explosion sets DO compute through the standard damage pipeline (`baseMultiplier` at
+CalcOffence.lua:4267 — the Caltrops/TriggeredTrail shape): probe33 measured AverageDamage 4.62 /
+1.08 / 1.27 for Cold / Fire / Lightning on a Hardwood Spear. The optimizer reaches them: every
+round calls `chooseStatSet` (BuildOptimizer.lua:3940 → :3867), which, when the selected set deals
+nothing (the Pulse), cycles all sets and keeps the best-scoring one — so a Sundering build is
+scored as ONE explosion per pulse of the best element: a conservative floor, not zero.
+
+The real gaps, unchanged in verdict:
+
+- **Consume count**: up to 20 ailments consumed per pulse, one explosion each
+  (`elemental_sundering_number_of_explosion_allowed` — unmapped, tracked in the active census,
+  line 114). Pob2 models one explosion per pulse.
+- **External ailment source**: Sundering applies no ailments itself (explosion sets carry
+  `active_skill_never_freeze_shock_ignite`; the Pulse deals no damage). The ailments it consumes
+  come from OTHER build skills — and the engine models ailment application only for the main
+  skill's own hits (Infusion-Remnant rates at CalcPerform.lua:1610-1622 are per-main-skill;
+  Freeze rate from `FreezeBuildupAvg`, Ignite/Shock from chance×`approxRateWhileUnaffected`).
+  Build-wide ailment state on nearby enemies is an E2/entity-model-class gap.
+- **Multi-element aggregation**: one pulse consumes Freeze+Shock+Ignite together → explosions of
+  several elements at once; the engine calculates one stat set at a time.
+
+A consume-count term built on a guessed ailment count would be a semantically-wrong approximation
+(D12 addendum 2), and a config input for "ailments available" asks the user for the modeled
+quantity — circular. The current floor is safe (under-values, never over-values). **Do not
+partially wire; adjudicated blocked, re-confirmed 2026-12-08 with corrected reasoning.**
 
 ### 4. ES-sacrifice sibling misparse
 
