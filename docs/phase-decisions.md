@@ -111,3 +111,30 @@ increment needs is recorded here the day it is made.
   (blocked by the stale ModCache entry, and does not match the shipped range form) and would only
   suppress an already-inert mod. Per plan "do not partially wire" + A7 dead-end precedent:
   documented, no code change, next increment continues.
+- **D-008 (2026-12-08, agent):** Phase3 item 5 (Spirit Vessel companion) re-verified:
+  **blocked, new architecture, no bounded analogy — documented, no code change.** The Spirit
+  Vessel is a Meta gem granted by a body-armour unique (Uniques/body.lua:760 "Grants Skill: Level
+  (1-20) Spirit Vessel"; SpiritVesselPlayer at Skills/other.lua:17357, `fromItem=true`, skillTypes
+  Meta/CreatesCompanion/CreatesMinion): "Summons a Shapeshifting Spirit Vessel Companion that uses
+  copies of socketed Bear, Werewolf, and Wyvern Skills." The engine HAS a companion/minion model
+  (SkillType.Companion, calcMinionLifePool CalcPerform:4016, companion Life for
+  TakenFromCompanionBeforeYou :4058, companion-slot counting :1828+, createMinionSkills
+  CalcActiveSkill:1271) — but `createMinionSkills` builds the minion skill list from a STATIC
+  `grantedEffect.minionSkillList or minionData.skillList`, and SpiritVesselPlayer has NO static
+  list (its companion's skills are dynamic copies of the player's socketed shapeshift gems), so it
+  would fall back to the "MeleeAtAnimationSpeed" placeholder (CalcActiveSkill:1288-1290). The
+  missing pieces are ALL new architecture: (1) meta-gem socket tracking — no MetaGem/socketedInMeta/
+  copySocketed mechanism exists anywhere in src/Modules|Classes, so the engine cannot know which
+  skills are socketed in the Spirit Vessel; (2) a dynamic companion skill list (copies of socketed
+  skills) — createMinionSkills supports static lists only; (3) the damage-scaling stat
+  `spirit_vessel_damage_+%_final_per_skill_socketed_in_meta_gem` (20%/skill, constantStats
+  other.lua:17416) is UNMAPPED — zero consumers in src (grep-verified), not in the gem census;
+  (4) companion stats derive dynamically from the player's socketed gems — spiritvessel.ot (untracked)
+  carries only behaviour flags (uses_owners_skill_gems, ignore_skill_weapon_restrictions, no_mana_cost),
+  no Life/Damage. No bounded analogy: the core missing mechanism (socketed-skills -> companion skill
+  copies) IS the feature; a static-list analogy (e.g. a fixed Bear/Werewolf/Wyvern set) would be
+  semantically wrong (the companion uses the player's socketed subset, not a fixed set ->
+  over/under-count), violating D12 addendum 2, and the engine cannot recover the real socketed set
+  (no meta-gem socket tracking), so any analogy would be a circular guess about the build's own
+  socket config. Per plan verdict ("Needs the minion/companion model ... blocker is deeper than
+  data") + charter revert rule: documented, no code change, next increment continues.

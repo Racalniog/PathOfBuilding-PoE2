@@ -128,6 +128,16 @@ stats and skill list derive **dynamically from the player's socketed Bear/Werewo
 Needs the minion/companion model (companion = minion using copies of socketed skills; semantics
 sourced D12).
 
+RE-VERIFIED 2026-12-08 (D-008): **closed, no code change.** The engine's companion model exists
+(SkillType.Companion, calcMinionLifePool, companion-slot counting) but `createMinionSkills`
+(CalcActiveSkill:1271) builds skill lists from a STATIC `minionSkillList`/`skillList`; SpiritVesselPlayer
+has none (dynamic copies of socketed shapeshift gems) -> placeholder fallback. Missing = all new
+architecture: meta-gem socket tracking (no mechanism in src), dynamic companion skill list, the
+UNMAPPED `spirit_vessel_damage_+%_final_per_skill_socketed_in_meta_gem` stat (zero consumers,
+grep-verified), and dynamic companion stats (.ot carries only behaviour flags). No bounded analogy:
+the missing socketed-skills->companion-copy mechanism IS the feature, and a static-list analogy
+would be semantically wrong (D12 addendum 2). See D-008.
+
 ### 6. Minion/ally recovery share (A11)
 
 RE-EXAMINED window-10: confirmed blocked. The share/redirect majority (3 of 4 lines) references
