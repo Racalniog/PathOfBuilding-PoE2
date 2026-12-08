@@ -3438,3 +3438,27 @@ families — each a documented model blocker, not a wiring shortcut. Phase 3 ite
 has all its offence-side pieces built (Thorns + Presence-Ignited-Ground + the Briarpatch ground share).
 Remaining Phase 3 dependants (item 3 leech/flask-overflow recovery models; item 5 block/stun/parry
 survivability score) need models that do not exist yet.
+
+### Window 14 (2026-12-08) — A7 Haemocrystals build attempt CLOSED as blocker; 3 stats NoCalc'd
+
+**A7 Haemocrystals** was attempted as a config-share build (the A4/A5 pattern) anchoring on the
+supported skill's own `output.BleedDPS`, gated on `SkillType.SupportedByHaemoCrystals` + a
+`HaemocrystalDamageShare` config (default 0). The term was **reverted**: the anchor is
+structurally zero. Empirical proof (spec harness): a bleeding Punch (`10% chance to inflict
+Bleeding on Hit` custom mod) yields `BleedDPS = 0.35`; socketing Haemocrystals into the same
+group drops it to **nil** — the support's `cannot_cause_bleeding` stat maps to the `CannotBleed`
+flag (`src/Data/SkillStatMap.lua:1793`) and propagates to the supported skill, which is exactly
+the gem's stated semantics ("Skill Gems Supported by this Gem Cannot themselves cause Bleeding").
+The consumed bleed therefore must come from a **cross-skill bleed pool** that the engine does not
+model (`TotalBleedDPS` is never assigned; `CombinedDPS` is hit-based, `BleedDPS` a separate DoT).
+This refines the window-13 adjudication with the mechanistic cause. Faithful model = bleed-
+consumption + explosion + remaining-bleed tracking across skills; upgrade path unchanged.
+
+**3 support stats NoCalc'd** (`src/Data/SkillStatNoCalc.lua`) — the crystal count/cap family,
+honest classification with no event model (caltrops precedent): `consume_bleed_to_create_X_haemocrystals`,
+`haemocrystals_X_additional_crystals_on_consuming_aggravated_bleed`,
+`support_haemocrystals_maximum_allowed_crystals`. The `cannot_cause_bleeding` stat stays mapped
+(it is a real flag consumed by the ailment gate).
+
+- Census **263 → 260** support (delta = exactly the 3 NoCalc'd stats, zero additions).
+- No CalcOffence / ConfigOptions change ships (the share term never fires); tree otherwise clean.
