@@ -269,10 +269,14 @@ local function recoveryRate(output, env)
 	end
 	-- Runic ward regeneration is a deterministic engine output (zero for builds without ward),
 	-- so it needs no approximation gate; mana recovery stays out — mana is not a survivability pool.
-	-- Remnant orb ward recovery (Remnants of Kalguur, D-014 entity-lifecycle) is approximated in the
-	-- engine and gated on Condition:UseApproximations there, so output.RemnantWardRecovery is nil (counted
-	-- as 0) without it and needs no gate here.
-	return life + shield + (output.LifeLeechRate or 0) + (output.LifeOnHitRate or 0) + (output.EnergyShieldLeechRate or 0) + (output.EnergyShieldOnHitRate or 0) + (output.WardRegenRecovery or 0) + (output.RemnantWardRecovery or 0)
+	-- Remnant orb recovery (D-014 entity-lifecycle: ward from Remnants of Kalguur, life from Life
+	-- Remnants) is approximated in the engine and gated on Condition:UseApproximations there, so
+	-- output.RemnantWardRecovery / RemnantLifeRecovery are nil (counted as 0) without it and need no
+	-- gate here. Mana Remnants recovery (output.RemnantManaRecovery) stays out — mana is not a
+	-- survivability pool.
+	-- ponytail: the remnant terms are per-second rates off configured event rates, like the rest of this
+	-- function; upgrade path = the damage-taken-per-second simulation the recovery term already waits for.
+	return life + shield + (output.LifeLeechRate or 0) + (output.LifeOnHitRate or 0) + (output.EnergyShieldLeechRate or 0) + (output.EnergyShieldOnHitRate or 0) + (output.WardRegenRecovery or 0) + (output.RemnantWardRecovery or 0) + (output.RemnantLifeRecovery or 0)
 end
 
 -- The survivability of an output: its effective hit pool plus what the horizon's worth of recovery

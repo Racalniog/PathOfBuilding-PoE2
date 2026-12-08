@@ -387,3 +387,54 @@ increment needs is recorded here the day it is made.
   build saved, 0 errors — the recovery consumer path executed; the term stays 0 because the rare-only
   build carries no remnant skill (see the optimizer-reachability caveat; the engine wiring is
   spec-proven end-to-end).
+
+## D-014 increment 4 (2026-12-08): remnant recovery family extension — life + mana remnants
+
+- **What shipped:** the increment-3 remnant-orb term in `CalcPerform.lua` `doActorMisc` generalised
+  from ward-only to three resource families. Per `SkillType.GeneratesRemnants` skill it now reads
+  ward/life/mana per orb (`WardGainPerRemnant` / `LifeGainPerRemnant` / `ManaGainPerRemnant` x
+  `RemnantEffect`, floored) and computes one recovery term each, all x the same
+  `ApproxRemnantPickupShare` pickup share:
+  - **Ward** (Remnants of Kalguur): on kill + on stun, the stun spawn capped at
+    1/`WardRemnantSpawnOnStunCooldown` s — unchanged from increment 3 -> `output.RemnantWardRecovery`.
+  - **Life** (Life Remnants, the tree gem): on kill x `LifeRemnantSpawnOnKillChance` + unconditioned
+    on-hit spawn capped at 1/`LifeRemnantSpawnOnHitCooldown` s -> `output.RemnantLifeRecovery`.
+  - **Mana** (Mana Remnants): on kill x `ManaRemnantSpawnOnKillChance` + on-crit spawn capped at
+    1/`ManaRemnantSpawnOnCritCooldown` s, both gated on `ailedShare` -> `output.RemnantManaRecovery`.
+  `BuildOptimizer.lua` `recoveryRate` adds `output.RemnantLifeRecovery or 0` (life is a survivability
+  pool); mana stays out — mana is not a survivability pool, the term is display-only.
+- **Stat channels:** 4 moved to SkillStatMap (2 new, 2 out of NoCalc):
+  `life_remnants_chance_to_spawn_orb_on_killing_enemy_%` -> `LifeRemnantSpawnOnKillChance`,
+  `life_remnants_spawn_remnant_on_hit_vs_enemy_every_X_ms` -> `LifeRemnantSpawnOnHitCooldown`,
+  `mana_remnants_chance_to_spawn_orb_on_killing_enemy_with_elemental_ailment_%` ->
+  `ManaRemnantSpawnOnKillChance`, `mana_remnants_spawn_remnant_on_crit_vs_elemental_ailment_enemy_
+  every_X_ms` -> `ManaRemnantSpawnOnCritCooldown`. The per-globe gain channels
+  (`life_remnants_gain_per_globe`, `mana_remnants_mana_gain_per_globe`) were already mapped.
+- **Design decisions:**
+  - **Grim Feast is deliberately NOT in the life family.** Its gem description: the stored Minion Life
+    is consumed by Grim Resurrection to *revive minions* — it is not player Life recovery, so folding
+    it into `RemnantLifeRecovery` would be semantically wrong (the A7 Haemocrystals lesson: a structurally
+    wrong term gets reverted, not shipped). The minion-revival side already exists in `CalcDefence`
+    (`ApproxMinionDeathsPerSecond` revival estimate). Recorded as a ponytail, not built.
+  - **The mana ailment gate is a derived floor, not a new knob.** `ailedShare` = min(100,
+    `IgniteChancePerHit` + `ShockChance` + `FreezeChance`)/100 off the first pass's offence output —
+    the per-hit chances that an enemy carries an Elemental Ailment. A floor because other ailment
+    sources (e.g. allies, ground) are not counted; upgrade path = an enemy-ailment-uptime model.
+    No new config option: the gate is a property of the build's own offence, not a guess.
+  - **Life Remnants is `fromTree`** (an ascendancy gem), so the optimizer still cannot socket it as a
+    main skill; the same aux-candidate reachability caveat as increment 3 applies (increment 6 task).
+- **Ponytail/caveats:** the pickup share is still the flat increment-3 guess shared by all three
+  families (a single knob — pickup is a property of the orb, not the resource); the on-hit/on-crit
+  "every X ms" caps are per-skill cooldowns read from the gem's own stats; `rates.hits`/`rates.crits`
+  are the main skill's (the remnant buff lands no hits of its own).
+- **Verify:** `spec/System/TestRemnantOrbRecovery_spec.lua` **8/0** — the 4 increment-3 tests unchanged
+  (ward term still exact) + 4 new: Life Remnants kill-spawn 1 kill/s x 25% x 410 x 100% = 102.5 life/s;
+  Fireball main skill adds the on-hit term (directional `> 102.5`); Mana Remnants alone -> 0 (ailment
+  share 0); Fireball (ignites) + Mana Remnants -> `> 0`. Full suite **1220/0/0/0 in 768.4 s**
+  `DONE exit=0` (baseline 1216 + 4); reload-check **FAILURES 0** (fields 701/694, bit-identical —
+  approximations off by default, the new terms stay nil); census delta **0** (active 380 -> 380 —
+  the 4 channels were NoCalc/unmapped gem stats the census never counted as active-skill stats);
+  minimal optimizer run (Warrior/Titan, Hammer of the Gods, `--approx --survivability 0.3 --recovery 4`,
+  rare-only): rc=0, build saved, 0 errors — the `recoveryRate` consumer path executed; the life term
+  stays 0 because the rare-only build carries no Life Remnants (see the reachability caveat; the
+  engine wiring is spec-proven end-to-end).

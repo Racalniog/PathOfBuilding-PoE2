@@ -139,8 +139,6 @@ return {
 	["lightning_strike_maximum_action_distance_+_when_empowered"] = true,
 	["magma_orb_minimum_action_distance"] = true,
 	["maintain_projectile_direction_when_using_contact_position"] = true,
-	["mana_remnants_chance_to_spawn_orb_on_killing_enemy_with_elemental_ailment_%"] = true,
-	["mana_remnants_spawn_remnant_on_crit_vs_elemental_ailment_enemy_every_X_ms"] = true,
 	["mana_tempest_effects_linger_X_ms"] = true,
 	["melee_conditional_step_distance"] = true,
 	["melee_dash_placement_added_range"] = true,

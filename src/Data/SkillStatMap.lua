@@ -3554,9 +3554,10 @@ return function(mod, flag, skill)
 	mod("WardGainPerRemnant", "BASE", nil),
 },
 -- Remnant orb spawn events (D-014 entity-lifecycle foundation, recovery side): Remnants of Kalguur
--- spawns Runic Ward Remnants on kill / stun; the orb-recovery term in CalcPerform (doActorMisc) reads
--- these channels x the event rates (approxRates) x the configured pickup share. The cooldown caps the
--- stun spawn rate (min(rate, 1/cooldown)); base_remnant_duration_ms is the entity timer behind the
+-- spawns Runic Ward Remnants on kill / stun, Life Remnants on kill / hit, Mana Remnants on kill / crit
+-- vs an elementally-ailed enemy; the orb-recovery term in CalcPerform (doActorMisc) reads
+-- these channels x the event rates (approxRates) x the configured pickup share. A cooldown stat caps
+-- its spawn rate (min(rate, 1/cooldown)); base_remnant_duration_ms is the entity timer behind the
 -- pickup-share approximation.
 ["ward_remnants_chance_to_spawn_orb_on_killing_enemy_%"] = {
 	mod("WardRemnantSpawnOnKillChance", "BASE", nil),
@@ -3566,6 +3567,18 @@ return function(mod, flag, skill)
 },
 ["ward_remnants_spawn_remnant_on_stun_cooldown_ms"] = {
 	mod("WardRemnantSpawnOnStunCooldown", "BASE", nil),
+},
+["life_remnants_chance_to_spawn_orb_on_killing_enemy_%"] = {
+	mod("LifeRemnantSpawnOnKillChance", "BASE", nil),
+},
+["life_remnants_spawn_remnant_on_hit_vs_enemy_every_X_ms"] = {
+	mod("LifeRemnantSpawnOnHitCooldown", "BASE", nil),
+},
+["mana_remnants_chance_to_spawn_orb_on_killing_enemy_with_elemental_ailment_%"] = {
+	mod("ManaRemnantSpawnOnKillChance", "BASE", nil),
+},
+["mana_remnants_spawn_remnant_on_crit_vs_elemental_ailment_enemy_every_X_ms"] = {
+	mod("ManaRemnantSpawnOnCritCooldown", "BASE", nil),
 },
 ["breach_flame_life_leech_%"] = {
 	mod("BreachFlameLifeLeech", "BASE", nil),

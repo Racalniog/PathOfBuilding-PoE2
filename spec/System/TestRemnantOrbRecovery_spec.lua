@@ -56,4 +56,43 @@ describe("TestRemnantOrbRecovery", function()
 		local output = setup(kalguur, "", { })
 		assert.is_nil(output.RemnantWardRecovery)
 	end)
+
+	-- Life Remnants at level 20 / quality 0: 410 life per orb, 25% chance to spawn an orb on kill, plus an
+	-- unconditioned on-hit spawn capped at one per 3000 ms. It is a persistent buff, so on its own it lands
+	-- no hits. (D-014 increment 4: the life family; Grim Feast is not part of it — its remnants feed the
+	-- minion-revival side in CalcDefence, not player recovery.)
+	local lifeRemnants = "Life Remnants 20/0 1"
+	-- Mana Remnants at level 20 / quality 0: 281 mana per orb, 25% chance to spawn on killing an enemy
+	-- affected by an Elemental Ailment, plus an on-crit spawn vs an ailed enemy (capped at one per 2000 ms).
+	-- Both events are ailment-gated. Mana is not a survivability pool, so the term is display-only.
+	local manaRemnants = "Mana Remnants 20/0 1"
+
+	it("recovers life per second from Life Remnant orbs spawned on kill", function()
+		-- 1 kill/s x 25% x 410 life per orb x 100% pickup = 102.5 life/s; on its own it lands no hits, so the
+		-- on-hit term is 0
+		local output = setup(lifeRemnants, "", { useApproximations = true, approxKillsPerSecond = 1, approxRemnantPickupShare = 100 })
+		assert.are.near(102.5, output.RemnantLifeRecovery, 1e-9)
+	end)
+
+	it("adds the on-hit term when the main skill lands hits", function()
+		-- Fireball is the main skill (socket group 1) and Life Remnants the buff (group 2). The kill term is
+		-- still 102.5; Fireball's hits spawn extra orbs on top (capped at one per 3 s)
+		local output = setup("Fireball 20/0 1\n" .. lifeRemnants, "", { useApproximations = true, approxKillsPerSecond = 1, approxRemnantPickupShare = 100 })
+		assert.is_true(output.RemnantLifeRecovery > 102.5)
+	end)
+
+	it("gates the mana recovery on enemies affected by elemental ailments", function()
+		-- Mana Remnants alone: no hits and no ailments, so the ailment share is 0 and the term is 0 even with
+		-- a configured kill rate
+		local idle = setup(manaRemnants, "", { useApproximations = true, approxKillsPerSecond = 1, approxRemnantPickupShare = 100 })
+		assert.are.equals(0, idle.RemnantManaRecovery)
+	end)
+
+	it("recovers mana when the main skill afflicts elemental ailments", function()
+		-- Fireball is the main skill (socket group 1) and Mana Remnants the buff (group 2). Fireball's fire
+		-- damage ignites, so the ailment share is nonzero and the kill/crit terms recover mana (a tiny amount —
+		-- the ailment share is the per-hit ignite chance)
+		local output = setup("Fireball 20/0 1\n" .. manaRemnants, "", { useApproximations = true, approxKillsPerSecond = 1, approxRemnantPickupShare = 100 })
+		assert.is_true(output.RemnantManaRecovery > 0)
+	end)
 end)
