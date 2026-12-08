@@ -47,6 +47,20 @@ describe("TestParserOther", function()
 		end
 	end)
 
+	it("reads the overflow family as pool-cap-lift flags", function()
+		for _, case in ipairs({
+			{ "Life Leech can Overflow Maximum Life", "LifeLeechOverflow" },
+			{ "Life Recovery from Flasks can Overflow Maximum Life", "LifeFlaskOverflow" },
+			{ "Mana Recovery from Flasks can Overflow maximum Mana during Effect", "ManaFlaskOverflow" },
+			{ "Runic Ward recovery can Overflow maximum Runic Ward", "RunicWardOverflow" },
+			{ "Mana Recovery from Regeneration Overflows maximum Mana", "ManaRegenOverflow" },
+		}) do
+			local list = parse(case[1])
+			assert.are.equals(1, #list, case[1])
+			check(list[1], case[2], "FLAG", true)
+		end
+	end)
+
 	it("scales damage and crit chance with times pierced", function()
 		local list = parse("Projectiles deal 64% increased Damage with Hits for each time they have Pierced")
 		local mod = check(list[1], "Damage", "INC", 64, 0, KeywordFlag.Hit)

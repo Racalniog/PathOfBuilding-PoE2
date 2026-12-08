@@ -301,6 +301,21 @@ function optimizer.Survivability(output, horizon, env)
 	local rate = recoveryRate(output, env)
 	local pool = m_max((output.LifeRecoverable or output.Life or 0) + (output.EnergyShieldRecoveryCap or output.EnergyShield or 0) + (output.Ward or 0), 1)
 	local x = rate * horizon / pool
+	-- Overflow headroom: "X recovery can Overflow Maximum X" lets recovery push the resource past its cap;
+	-- the engine models pools as static (no over-cap buffer), so the buffer is approximated as a config-gated
+	-- share of the pool added to the recovery-equivalent term (headroom/pool = share, so x += share). Gated on a
+	-- life/ward overflow flag so a build without overflow never scores headroom; mana overflow is not scored.
+	-- ponytail: structural guess — whole-pool share, not per-resource; the 150% in-game ceiling precedent
+	-- (Silks of Veneration / Mutable Star) caps the useful share near 50. Upgrade path = per-resource headroom
+	-- + measured over-cap behaviour (plan Phase 6).
+	local overflowPlayer = env and env.player
+	if overflowPlayer then
+		local modDB = overflowPlayer.modDB
+		local overflowShare = modDB:Sum("BASE", nil, "OverflowRecoveryShare") / 100
+		if overflowShare > 0 and (modDB:Flag(nil, "LifeLeechOverflow") or modDB:Flag(nil, "LifeFlaskOverflow") or modDB:Flag(nil, "RunicWardOverflow")) then
+			x = x + overflowShare
+		end
+	end
 	local survivability = ehp * (1 + x / (1 + math.abs(x)))
 	return survivability >= 1 and survivability or 1, rate
 end

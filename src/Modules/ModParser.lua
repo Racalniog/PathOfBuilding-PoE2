@@ -2586,6 +2586,14 @@ local specialModList = {
 	end,
 	["projectile attack hits deal up to 30%% more damage to targets at the start of their movement, dealing less damage to targets as the projectile travels farther"] = { flag("PointBlank") },
 	["life leech is converted to energy shield leech"] = { flag("GhostReaver") },
+	-- Overflow family: "X recovery can Overflow Maximum X" lifts the pool cap on recovery. Parsed as flags;
+	-- BuildOptimizer.Survivability consumes the life/ward ones via the approxOverflowRecovery config share.
+	-- Mana overflow is parsed for census but not scored (mana is not a survivability pool).
+	["life leech can overflow maximum life"] = { flag("LifeLeechOverflow") },
+	["life recovery from flasks can overflow maximum life"] = { flag("LifeFlaskOverflow") },
+	["mana recovery from flasks can overflow maximum mana during effect"] = { flag("ManaFlaskOverflow") },
+	["runic ward recovery can overflow maximum runic ward"] = { flag("RunicWardOverflow") },
+	["mana recovery from regeneration overflows maximum mana"] = { flag("ManaRegenOverflow") },
 	["minions explode when reduced to low life, dealing 33%% of their maximum life as fire damage to surrounding enemies"] = { mod("ExtraMinionSkill", "LIST", { skillId = "MinionInstability" }) },
 	["minions explode when reduced to low life, dealing 33%% of their life as fire damage to surrounding enemies"] = { mod("ExtraMinionSkill", "LIST", { skillId = "MinionInstability" }) },
 	["all bonuses from ?a?n? equipped amulet apply to your minions instead of you"] = { }, -- The node itself is detected by the code that handles it

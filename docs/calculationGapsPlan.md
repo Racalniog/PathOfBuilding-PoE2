@@ -2887,10 +2887,20 @@ Each was channel-checked by grep before any build:
   DazeMagnitude/DazeDuration channel exists** — Daze is only `DazeChance` + the `Dazed` actor
   condition and is absent from the poise/magnitude ailment loop (`CalcOffence.lua:5748` covers
   Freeze/Electrocute/HeavyStun/Pin). Type 3.
-- **`Life Leech can Overflow Maximum Life` + flask-overflow uniques (4 lines):** "can Overflow" is a
-  cap-removal toggle. The only overflow channel is `Overflow<resource>Recovery`
-  (`CalcDefence.lua:1772`), a flat additive *recovery magnitude*, not a cap-removal flag; leech
-  capping is a separate system. Type 3.
+- **`Life Leech can Overflow Maximum Life` + flask-overflow uniques (5 lines): WIRED (window 10, A10).**
+  "can Overflow" is a cap-removal toggle; the only overflow channel (`Overflow<resource>Recovery`,
+  `CalcDefence.lua:1789`) is a flat additive *recovery magnitude*, and leech capping is a separate
+  system — so there is no first-principles static observable (the engine models pools as static, with
+  no over-cap buffer). Built per the D12 analogy (recovery-term / flask-share pattern) as a structural
+  guess: the 5 lines parse to flags (`LifeLeechOverflow`, `LifeFlaskOverflow`, `ManaFlaskOverflow`,
+  `RunicWardOverflow`, `ManaRegenOverflow`; `ModParser.lua` specialModList after GhostReaver), and
+  `optimizer.Survivability` adds an `approxOverflowRecovery` config share of the pool to the
+  recovery-equivalent term `x` (headroom/pool = share), gated on a life/ward flag so a build without
+  overflow never scores headroom; mana overflow is parsed for census but not scored (mana is not a
+  survivability pool). Ponytail: whole-pool share, not per-resource; the 150% in-game ceiling precedent
+  (Silks of Veneration / Mutable Star) caps the useful share near 50. Upgrade path = per-resource
+  headroom + measured over-cap behaviour (Phase 6). Spec: `TestParserOther_spec.lua` overflow family;
+  reload-check FAILURES 0 (gated off by default, share 0).
 - **`(51-100)% more Recovery if used while on Low Mana` ×5 + `10% chance to Recover 10% of maximum
   Mana when you use a Skill` (6 lines):** the `LowMana` condition is live (`ModParser.lua:1848-1850`)
   but these ride the flask-recovery pipeline already adjudicated a rabbit hole this window, and the
@@ -3119,7 +3129,7 @@ Marked items (non-researchable) and their confirmed analogues to guess from:
 | Mirage Archer engine model | internal shape | totem entity model (ActiveTotemLimit, CalcOffence:5393-5397) — mirage = dodge-triggered entity using socketed skills, structurally a totem | mirage uptime/damage share |
 | Trail of Caltrops engine model | internal shape | dodge trigger + hazard entity; caltrop own-base-damage line confirmed (poe2vault) | caltrop coverage on dodge |
 | Briarpatch engine model (CORRECTED: spell-cast, not dodge) | internal shape | ComboStacks accumulator channel (064dcbdb8) for the damage store; Thorny Ground = ground-patch model, Earthquake precedent | store-cap + patch uptime |
-| Leech/flask overflow | internal | existing recovery terms (WardRegenRecovery, approxESRechargeUptime, approxFlaskUptime) | overflow behaviour in-game |
+| Leech/flask overflow | internal | existing recovery terms (WardRegenRecovery, approxESRechargeUptime, approxFlaskUptime) — **DONE (window 10, A10):** 5 lines → flags; `approxOverflowRecovery` config share adds pool headroom to the survivability `x` term, gated on a life/ward flag (mana parsed, not scored); whole-pool-share guess ponytail'd | overflow behaviour in-game |
 | Minion/ally recovery share (window-9 nil intercepts) | no minion recovery model | flask-share pattern (approxFlaskUptime config-share mirror) + minion Life BASE model | share accuracy vs game |
 | Player-curse duration model (CurseDurationOnSelf) | no player-curse expiry path | Cursed condition path exists (set without expiry) — add duration from gem data | curse uptime on self |
 | ES-simulation / deflection-per-missing-ES | snapshot pins ES=max (CalcDefence:1470-1471) | expose missing-ES share via the same approximation style — **DONE (window 10, A13):** Guard-line style wired (PerStat EnergyShield div=2N + UseApproximations, half-missing guess ponytail'd); Phase 6 calibrates | deflection value in-game |
