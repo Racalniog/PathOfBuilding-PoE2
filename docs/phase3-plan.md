@@ -45,11 +45,28 @@ official drop): renamed Projected Mirage, Reservation Efficiency 40%→20%.
 
 ### 2. Ballista totem-damage model
 
-Placement/limit channels exist (`CalcOffence.lua:1964-1990`: `BallistaPlacementTime`,
-`ActiveBallistaLimit`, totem life/ES/block/armour), but the bolt damage is still calculated as the
-player's skill and `support_grenade_ballista_damage_+%_final` (act_str.lua:14307) has zero
-consumers. A correct model needs a totem-actor damage pipeline — new architecture. Documented
-2026-12-04, not implemented.
+RE-VERIFIED 2026-12-08 (D-005, probe32 empirical): placement/limit channels exist
+(`CalcOffence.lua:1986` `BallistaPlacementTime`, `:2004` `ActiveBallistaLimit`, totem life/ES/
+block/armour), but the ballista's damage reaches no output. The window-7 wording ("bolt damage is
+still calculated as the player's skill ... zero consumers") was imprecise; the precise picture:
+
+- The stat IS mapped: `support_grenade_ballista_damage_+%_final` (act_str.lua:14307 statMap →
+  `mod("Damage","MORE")`; constantStats −50 at :14323) lands on the supported grenade skill's
+  mod list — probe32 confirmed `Damage MORE = −50` on ExplosiveGrenadePlayer with Mortar Cannon
+  socketed.
+- But with Mortar Cannon socketed, mainSkill = the meta (`MetaMortarCannonPlayer`), whose computed
+  DPS is 0 (probe-verified: TotemLife/placement/duration outputs only). The supported grenade
+  gains totem/ballista flags and is EXCLUDED from player hit calculation (`CalcOffence.lua:6787`
+  skips `skillFlags.totem`); its damage is computed nowhere. The −50% mod is dangling.
+- `SupportedByMortarTotem` (Global.lua:611) is a dead type — defined, never consumed.
+- The optimizer FullDPS roll-up (`BuildOptimizer.lua:159-168` `addGroupTotal`/`calcFullDPS`) only
+  includes a group's skills when `includeInFullDPS` is set, and even then totem fire-rate /
+  placement-uptime semantics are unmodeled.
+
+A correct model needs a totem-actor damage pipeline (placement + uptime + fire rate + damage
+routing) — new architecture, and lifting the totem hit-exclusion would cascade into every totem
+build. No config-share analogy shape fits (the A4/A5 precedent is a single term; this is a whole
+actor). **Adjudicated blocked, documented 2026-12-04, re-confirmed 2026-12-08.**
 
 ### 3. Elemental Sundering consume
 

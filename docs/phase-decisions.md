@@ -53,3 +53,19 @@ increment needs is recorded here the day it is made.
   semantically-wrong build → revert + document + continue) and the D12 closure findings
   (A2, A11, A12, Mirage-Archer double-count, offering dead end). Both plan documents
   were corrected to match.
+- **D-005 (2026-12-08, agent):** Phase3 item 2 (ballista totem-damage model) re-verified
+  empirically (probe32) and adjudicated **blocked — new architecture**, confirming the
+  2026-12-04 verdict with corrected reasoning. The stat `support_grenade_ballista_damage_+%_final`
+  is NOT unmapped: its gem statMap (act_str.lua:14307) routes constantStats −50 (:14323) to
+  `mod("Damage","MORE")`, and the mod lands on the supported grenade skill (probe: Damage MORE
+  −50 on ExplosiveGrenadePlayer with Mortar Cannon socketed). The gap is downstream: with
+  Mortar Cannon socketed the mainSkill is the meta (computed DPS 0 — totem life/placement/
+  duration only), the totem-flagged grenade is excluded from player hit calculation
+  (CalcOffence.lua:6787 skips `skillFlags.totem`), and no totem-actor damage output or display
+  exists — the −50% mod is dangling. `SupportedByMortarTotem` (Global.lua:611) is a dead type.
+  The optimizer FullDPS roll-up only includes group skills when `includeInFullDPS` is set
+  (BuildOptimizer.lua:159-168), and totem fire-rate/placement-uptime are unmodeled regardless.
+  Rejected analogy path: the missing piece is a whole damage actor (placement + uptime + fire
+  rate + routing), not a config-share term (A4/A5 shape); lifting the totem hit-exclusion would
+  cascade into every totem build. Per charter: documented, no code change, next increment
+  continues.
