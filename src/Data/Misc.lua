@@ -84,7 +84,7 @@ data.gameConstants = {
 	["IdentifiedRareMultiplier"] = 2,
 	["AtlasPassiveRespecCost"] = 5000,
 	["EndgameStartLevel"] = 65,
-	["BleedingHitDamagePercentPerMinute"] = 900,
+	["BleedingHitDamagePercentPerMinute"] = 1800, -- 1.0.0: base Bleed magnitude 30% of pre-mitigation Physical Hit damage per second (was 15%; BleedPercentBase = /60). [source: official 1.0 EN notes L561]
 	["IgniteHitDamagePercentPerMinute"] = 1200,
 	["PoisonHitDamagePercentPerMinute"] = 1200,
 	["JaggedGroundMagnitude"] = -20,
@@ -99,7 +99,7 @@ data.gameConstants = {
 	["BloodstainedMultiplierWhenMovingOrBleedingAggravated"] = 2,
 	["UnholyMightBaseMagnitude"] = 30,
 	["ImpalePercentage"] = 0.3,
-	-- 1.0.0: game default max Impale stacks 60 -> 20 (no calc consumers today; kept honest for future use). [NEEDS OFFICIAL CONFIRMATION; source: 1.0 mirror EN L819 / CN L813]
+	-- 1.0.0: game default max Impale stacks 60 -> 20 (no calc consumers today; kept honest for future use). [source: official 1.0 EN notes L574]
 	["ImpaleMaximumStacks"] = 20,
 	["PlayerAilmentThresholdLifeFactor"] = 0.5,
 	["BaseShieldRegenCooldownTimeMs"] = 4000,
