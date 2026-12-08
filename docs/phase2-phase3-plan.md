@@ -1,4 +1,4 @@
-# Plan: Phase 2 + Phase 3 remainder (scoped 2026-12-08, window-15)
+# Plan: Phase 2 + Phase 3 remainder (scoped 2026-12-08, updated window-16)
 
 Supersedes the "Remaining tasks" sections of `calculationGapsPlan.md` for planning purposes; that
 document stays as the historical record. **Scope: Phase 2 (gem-stat wiring) and Phase 3 (missing
@@ -7,12 +7,11 @@ track, and anything gated on the official 1.0 data drop.
 
 ## Where we stand (verified 2026-12-08)
 
-- Branch `build-optimizer`, HEAD `ffcafe122` (window-15: Ward-per-Remnant channel + 9 remnant
-  NoCalc stats), working tree clean, **5 commits ahead of origin — local-only, never push without
-  the user**.
-- Census (window-15 logs, `AIProgressFolder/PathOfBuilding-PoE2/window15/`): **388 active /
+- Branch `build-optimizer`, HEAD `03f3a0b30` (window-16: charge-requirement gates), working tree
+  clean, **7 commits ahead of origin — local-only, never push without the user**.
+- Census (window-16 logs, `AIProgressFolder/PathOfBuilding-PoE2/window16/`): **384 active /
   259 support** unmapped gem stats.
-- Verification state: full suite **1192 / 0 / 0 / 0** (665.6 s), reload-check **FAILURES 0**
+- Verification state: full suite **1203 / 0 / 0 / 0** (663.5 s), reload-check **FAILURES 0**
   (bit-identical, 701 + 694 fields), census delta exactly the wired/NoCalc'd stats.
 - Deferred gem families fully adjudicated: A4 Caltrops + A5 Briarpatch BUILT (config-share
   approximation, Phase 6 marked); A8 Remnants ward channel BUILT (window-15); A6 Toads, A7
@@ -34,26 +33,37 @@ track, and anything gated on the official 1.0 data drop.
 The census long tail is **exhausted for clean channel mapping** (windows 13/14/15 adjudications,
 suffix-analogy sweep finished 2026-12-04). What is left splits three ways:
 
-### 2.1 Buildable now — charge-requirement gates (5 stats)
+### 2.1 BUILT (window-16, `03f3a0b30`) — charge-requirement gates (5 stats)
 
 `active_skill_requires_X_endurance_charges` (AncestralWarriorTotem),
 `active_skill_requires_X_frenzy_charges` (WindSerpentsFury x2),
 `active_skill_requires_X_power_charges` (ChargedStaff),
-`active_skill_requires_X_power_or_endurance_charges` (MetaSpellTotem).
+`active_skill_requires_X_power_or_endurance_charges` (MetaSpellTotem) — all four mapped in
+SkillStatMap next to the combo entries; the gate sits in CalcActiveSkill right after the combo
+gate (same precedent), 11-test spec `TestChargeRequirementGates_spec.lua`. Settled details:
 
-Direct precedent: the `RequiredComboStacks` gate (`CalcActiveSkill.lua:~940`) — map the stat to a
-new BASE channel, and when the skill's charge view is below the requirement, disable the skill with
-a "Requires N <type> Charges to use" reason. Charge counts are readable from the config
-(`ConfigOptions.lua:910-926`: `PowerCharges`/`FrenzyCharges`/`EnduranceCharges` OVERRIDE mods) and
-the approxCharges estimate; exact channel choice (OVERRIDE vs estimated count, and which view a
-gate reads) is the one implementation detail to settle in-window. `power_or_endurance` needs the
-either-or form (either count suffices).
+- **Count source**: the configured count — the ConfigOptions "Do you use ... Charges?" check plus
+  the "# of ... Charges" OVERRIDE, else the base maximum (`<Charge>ChargesMax`). Not the
+  approxCharges estimate: an unmodeled charge type is unknown at setup time, never zero, and never
+  gates (gating on it would silently disable skills the build can use in game).
+- **Either-or form** (`power_or_endurance`): disables only when both modeled types are short.
+- **ConfigTab quirk inherited**: a "# of ... Charges" override of 0 is skipped (count-type vars
+  treat 0 as unset), so the minimum modeled count is 1 — a required-1 skill is never disabled
+  through the channel. Pre-existing ConfigTab behavior, same class as combo stacks.
+- **Spell Totem meta routing**: meta container gems generate no player skill, so the requirement
+  is read from the meta skill's own mod list in `displaySkillList` (verified end-to-end); whether
+  that disable flag routes to the totem's in-game usage is a meta-gem modeling concern outside
+  this gate.
 
-Ponytail class: the gate reads the configured/estimated count, not a charge-economy simulation —
-same ceiling as the combo gate; upgrade path = the charge acquisition model.
+Ponytail class (ceiling unchanged): the gate reads the configured count, not a charge-economy
+simulation — same class as the combo gate; upgrade path = the charge acquisition model.
 
 `skill_conditional_requires_X_volatility` (CatharsisSupport) stays dead: Volatility has no model
 (documented in the Phase 3 minion item).
+
+**With §2.1 built, the census long tail has no clean channel mappings left** — Phase 2 wiring is
+closed; what remains is the §2.2 blocker families (need mechanic models the engine lacks) and the
+§2.3 NoCalc display-only policy.
 
 ### 2.2 Documented blockers — do not re-explore without a design decision
 
@@ -111,20 +121,19 @@ Open items are all **design decisions**, not incremental wiring:
 
 ## Suggested window order
 
-1. **Window-16: charge-requirement gates** (§2.1) — the only clean wiring left in the census;
-   one increment, spec + triple, ~small.
-2. **Window-17+: pick from the design-decision list** above, or stop Phase 2/3 wiring entirely and
-   treat the documented blockers as the closing state. There is no remaining batch of cheap wins;
-   per the windows 13-15 conclusions, drip-feeding the blocker families produces semantically
-   wrong approximations.
+1. ~~Window-16: charge-requirement gates (§2.1)~~ — **DONE** (`03f3a0b30`).
+2. **Window-17+: there is no remaining clean wiring.** Either pick a design decision from the
+   Phase 3 list above (each is new architecture or an upstream re-enable), or stop Phase 2/3
+   wiring entirely and treat the documented blockers as the closing state. Per the windows 13-16
+   conclusions, drip-feeding the blocker families produces semantically wrong approximations.
 
 ## Verification tooling (paths)
 
-- Suite runner: `AIProgressFolder/PathOfBuilding-PoE2/window15/full_suite.sh` (sed the window
+- Suite runner: `AIProgressFolder/PathOfBuilding-PoE2/window16/full_suite.sh` (sed the window
   number for a new window; ~11 min, writes its own log).
 - Reload check: `AIProgressFolder/PathOfBuilding-PoE2/optimizer-test/reload-check/
   reload_check_driver.py`.
 - Census: `AIProgressFolder/PathOfBuilding-PoE2/gem_census/run_active.py` / `run.py` (logs to
-  `window15/census_*_window15.log`); diff stat-name sets before/after per increment.
+  `window16/census_*_window16.log`); diff stat-name sets before/after per increment.
 - Lua syntax check + busted: `AIProgressFolder/PathOfBuilding-PoE2/busted-toolchain/
   run-spec.sh <spec>`.
