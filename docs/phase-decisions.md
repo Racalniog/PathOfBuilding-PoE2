@@ -700,3 +700,36 @@ increment needs is recorded here the day it is made.
   bit-identical); census **380 active / 249 support** (unchanged); full suite **1233/0/0/0** (unchanged —
   no code edit); optimizer build **byte-identical** to increment 10 (no code change affects the calc).
   LF verified (0 CR).
+
+## D-014 increment 12 (2026-12-08): entity-lifecycle family 4 — ground effects (survey: no new code)
+
+- **Goal:** the ground-effect family on the entity-lifecycle foundation (jagged ground, oil/burning ground,
+  curse zones, persistent ground supports). Surveyed the existing ground handling to decide what (if
+  anything) to build.
+- **Finding — ground gem stats have no scored consumer:** the ground-effect gem stats are timing /
+  creation / limit stats — `skill_jagged_ground_base_duration_ms` / `support_jagged_ground_base_duration_ms`
+  (jagged-ground duration), `can_create_jagged_ground` / `cannot_create_jagged_ground` /
+  `aftershocks_create_jagged_ground` (creation), `ball_lightning_infused_burning_ground_interval_ms` and
+  the oil-ground ignite damage (oil/burning ground), earthquake aftershock timing/limits
+  (`aftershock_delay_ms`, `base_number_of_earthquakes_allowed`). None are mapped in `SkillStatMap` and no
+  calc reads them: the engine models ground *presence* via config boolean conditions (`OnJaggedGround`,
+  `ConfigOptions:2100`) + magnitude channels, not a computed ground lifecycle/tick model.
+- **Finding — the ground mechanics that DO have consumers are already modelled:**
+  - Thorny ground: the `BriarpatchGroundShare` configured share -> `ThornyGroundDPS` (`CalcOffence:6746`),
+    with the four `briarpatch_*` store/ground gem stats NoCalc'd (absorbed into the share).
+  - Burning ground: `DropsBurningGround` (`ModParser:4306`, the "drop Ignited Ground while moving" unique
+    boots) -> `BurningGroundDPS` (`CalcOffence:6241-6263`).
+- **Finding — reserved dead channels:** the "percent of ailment as ground" channels —
+  `IgniteDpsAsBurningGround` -> `BurningGroundDPS` (`CalcOffence:5598-5612`) and
+  `PoisonDpsAsCausticGround` -> `CausticGroundDPS` (`CalcOffence:5615-5630`) — read stats that nothing
+  sets (no SkillStatMap mapping, no ModParser line, no skill data). They are reserved for mechanics not in
+  the current data; the display labels exist (`BuildDisplayStats:84-85`) but never fire.
+- **Finding — cursed ground is toads:** `spawn_doedre_toads_on_cursed_ground` /
+  `max_toads_per_doedre_cursed_ground` / `doedre_cursed_ground_toad_spawn_interval_ms` are toad-spawn
+  stats — increment 13 (family 5) territory.
+- **Conclusion:** ground-effect gem stats have no scored consumer (the engine models ground via config
+  conditions + the specific channels above). A "ground damage/tick approximation" (lifecycle) would be an
+  inert term — deferred, mirroring increments 8-11. No new code this increment (docs-only).
+- **Verify:** docs-only change — no code touched. Reload-check **FAILURES 0** (fields 701/694,
+  bit-identical); census **380 active / 249 support** (unchanged); full suite **1233/0/0/0** (unchanged —
+  no code edit); optimizer build **byte-identical** to increment 11. LF verified (0 CR).
