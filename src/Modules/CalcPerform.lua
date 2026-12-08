@@ -1176,6 +1176,15 @@ local function approxCharges(env, charge, rates, key)
 		-- Chance per Heavy Stun event caused by the skill's own hits (Enduring Impact support), read from the
 		-- skill's merged view like the two channels above.
 		local heavyStun = m_min((skill and skill.skillModList or modDB):Sum("BASE", cfg, kind.."ChargeOnHeavyStunChance"), 100) / 100 * stunRate
+		-- Flat Endurance Charges per Heavy Stun event on a Unique enemy (Enduring Impact I/II's "gain X ... on
+		-- heavy stunning unique enemy") — endurance-only by its stat name (gated on sources' kind, so a
+		-- ChargeGainInstead swap into/out of Endurance reads it under the right type), and its channel carries
+		-- the enemy Unique condition (no neg), so the merged-view read is zero unless the configuration
+		-- declares a Unique enemy. Mutually exclusive with the non-unique chance channel above through that
+		-- condition.
+		-- ponytail: every stun is assumed to land on the declared enemy type; upgrade path = a mixed
+		-- enemy-type stun distribution.
+		local heavyStunUnique = kind == "Endurance" and (skill and skill.skillModList or modDB):Sum("BASE", cfg, "EnduranceChargeOnHeavyStunUniqueCount") * stunRate or 0
 		-- Fixed charges per kill scaled by enemy rarity (Cull the Weak / Killing Palm: "each enemy killed grants
 		-- X charges, with higher Rarity monsters granting additional"), read from the skill's merged view like perHit.
 		-- The rarity stats are mutually exclusive through the enemy rarity conditions the configuration declares:
@@ -1215,9 +1224,9 @@ local function approxCharges(env, charge, rates, key)
 		-- removes all Perfection") and no window-reopening semantics; the share is an occupancy expectation, not a
 		-- chain resolution. Upgrade path = a skill-chain event model.
 		local perfectTiming = m_min((rates.perfectTimingWindow or 0) * (rates.hits or 0), 1) * m_min((skill and skill.skillModList or modDB):Sum("BASE", cfg, kind.."ChargeOnPerfectTimingHitChance"), 100) / 100 * (rates.hits or 0)
-		return kill + hit + crit + perHit + armourBreak + heavyStun + perKill + block + comboSpent + perfectTiming, kill, hit, crit, perHit, armourBreak, heavyStun, perKill, block, comboSpent, perfectTiming
+		return kill + hit + crit + perHit + armourBreak + heavyStun + heavyStunUnique + perKill + block + comboSpent + perfectTiming, kill, hit, crit, perHit, armourBreak, heavyStun, heavyStunUnique, perKill, block, comboSpent, perfectTiming
 	end
-	local own, kill, hit, crit, perHit, armourBreak, heavyStun, perKill, block, comboSpent, perfectTiming = sources(charge)
+	local own, kill, hit, crit, perHit, armourBreak, heavyStun, heavyStunUnique, perKill, block, comboSpent, perfectTiming = sources(charge)
 	local swaps = { }
 	for _, swap in ipairs(modDB:List(nil, "ChargeGainInstead")) do
 		swaps[swap.from] = swap.to
@@ -1260,7 +1269,7 @@ local function approxCharges(env, charge, rates, key)
 	end
 	if breakdown and total > 0 then
 		local lines = { }
-		for _, part in ipairs({ { kill, "from kills" }, { hit, "from hits" }, { crit, "from critical hits" }, { perHit, "from charges per hit" }, { armourBreak, "from armour break" }, { heavyStun, "from heavy stun" }, { perKill, "from charges per kill" }, { block, "from blocks" }, { comboSpent, "from combo spent" }, { perfectTiming, "from perfect timing hits" } }) do
+		for _, part in ipairs({ { kill, "from kills" }, { hit, "from hits" }, { crit, "from critical hits" }, { perHit, "from charges per hit" }, { armourBreak, "from armour break" }, { heavyStun, "from heavy stun" }, { heavyStunUnique, "from heavy stuns on unique enemies" }, { perKill, "from charges per kill" }, { block, "from blocks" }, { comboSpent, "from combo spent" }, { perfectTiming, "from perfect timing hits" } }) do
 			if part[1] > 0 then
 				t_insert(lines, s_format("%s%.2f ^8(%s per second)", #lines > 0 and "+ " or "", part[1], part[2]))
 			end

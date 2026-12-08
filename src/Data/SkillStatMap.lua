@@ -3354,6 +3354,16 @@ return function(mod, flag, skill)
 ["chance_to_gain_endurance_charge_on_heavy_stunning_non_unique_enemy_%"] = {
 	mod("EnduranceChargeOnHeavyStunChance", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Unique", neg = true }),
 },
+-- Enduring Impact I/II: gain X (flat count, not a chance) Endurance Charges per Heavy Stun caused on UNIQUE
+-- enemies — the unique-enemy counterpart of the non-unique chance channel above. The stat name hard-codes
+-- Endurance, so the channel is endurance-only (CalcPerform approxCharges gates the read on the Endurance kind);
+-- the enemy condition is the mirror of the non-unique channel's: active only when the configuration declares a
+-- Unique enemy (boss/pinnacle/uber). Ponytail: every stun is assumed to land on the declared enemy type — the
+-- two channels are mutually exclusive through the condition, so a mixed encounter shares have no model; the
+-- non-unique channel makes the same assumption in reverse. Upgrade path = a mixed enemy-type stun distribution.
+["gain_x_endurance_charges_on_heavy_stunning_unique_enemy"] = {
+	mod("EnduranceChargeOnHeavyStunUniqueCount", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Unique" }),
+},
 -- Wing Blast (Wyvern shapeshift): a chance to gain a Power Charge when the skill stuns an enemy Primed for
 -- Heavy Stun (CalcPerform approxCharges reads it from the skill's merged view). PoE2's stun system is Heavy Stun
 -- buildup, so the stat rides the same rates.stuns channel as Enduring Impact; the stat name's "on stun" is the
