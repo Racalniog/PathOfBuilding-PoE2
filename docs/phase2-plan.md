@@ -1,5 +1,8 @@
 # Plan: Phase 2 — gem-stat wiring (not-done list)
 
+Execution charter: the repo-root `AGENTS.md` (blanket analogy directive, 2026-12-08);
+decisions are recorded in `docs/phase-decisions.md`.
+
 Created 2026-12-08, split out of `phase2-phase3-plan.md` per user direction (one plan per phase,
 each listing every point not done yet). The combined plan stays as the historical record,
 `calculationGapsPlan.md` as the longer historical record.
