@@ -1380,10 +1380,13 @@ this setup" except the three grenades, which hit the watchdog. Sorted by cause:
     CalcOffence:1715-1740), and `approxFireRemnantsPerSecond` (ConfigOptions:190) is explicitly the
     Fire Infusion input. The gap is the ORB-SPAWN remnants (Grim/Mana/Ward/Rip/Toads/Haemocrystals):
     spawn-approx with no channel, confirmed. The D12 shape (entity-with-timer) covers the spawn side.
-  **Update (D-014 increment 3, commit 875c685a3):** the Ward orb-spawn recovery side is now built —
-  3 ward_remnants channels moved NoCalc→mapped, approxRemnantPickupShare-driven recovery term in
-  CalcPerform doActorMisc → output.RemnantWardRecovery (fed into the optimizer recoveryRate via
-  --survivability/--recovery). Grim/Mana/Rip/Toads/Haemocrystals and the damage side stay open.
+  **Update (D-014 increments 3+4, commits 875c685a3 + 8a2b7b6e2):** the orb-spawn recovery side is
+  built for Ward (Remnants of Kalguur, inc 3), Life (Life Remnants) and Mana (Mana Remnants, inc 4):
+  7 channels moved to SkillStatMap, the approxRemnantPickupShare-driven recovery term in CalcPerform
+  doActorMisc → output.RemnantWardRecovery / RemnantLifeRecovery / RemnantManaRecovery (life feeds the
+  optimizer recoveryRate via --survivability/--recovery; mana is display-only — not a survivability
+  pool). Grim Feast is the minion-revival side (revival already modelled in CalcDefence), not player
+  recovery. Rip/Haemocrystals/Toads and the damage side stay open.
 - **Grenades (fixed, 3 skills):** Cluster, Explosive and Voltaic Grenade scored 731, 2,810 and 1,300 with a Crossbow in the weapon step and then
   ran into the optimiser's watchdog (Lua memory 309 to 441 MB, 900 s without progress) after the first ascendancy test. The cause was not the
   calculation: the ascendancy phase of the passive tree loop could not terminate (the best candidate was a multiple-choice option node, e.g. Motoric
