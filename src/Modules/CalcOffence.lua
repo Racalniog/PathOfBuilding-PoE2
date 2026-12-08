@@ -6730,6 +6730,42 @@ function calcs.offence(env, actor, activeSkill)
 		end
 	end
 
+	-- Thorny Ground DPS (1.0.0 [NEEDS OFFICIAL CONFIRMATION]) - model notes below.
+	-- Briarpatch is a persistent spirit buff: "While active, a portion of the Physical Attack damage you deal is stored.
+	-- Casting a Spell uses the stored damage to create a patch of Thorny Ground that deals Spell damage to moving enemies"
+	-- (act_str.lua:2013). The store takes briarpatch_stores_permyriad_of_physical_damage_dealt (100 permyriad = 1% at gem
+	-- level 1) of Physical Attack damage, capped at briarpatch_maximum_stored_physical_damage; casting a Spell consumes the
+	-- store to create a Thorny Ground patch (base_skill_effect_duration 6 s, one patch per briarpatch_ground_creation_delay_ms
+	-- 8 s, base_briarpatch_ground_limit 1 active patch, radius 3 m). Thorns damage modifiers apply to the Spell damage (the
+	-- existing thorns re-flag). PoB has no ground-patch or enemy-coverage model, so the patch damage is a configured share of
+	-- this skill's Combined DPS at this point (multiplierBriarpatchGroundShare, default 0 = excluded).
+	-- Ponytail: the share absorbs store rate x cap effect x patch uptime (6 s / 8 s = 75%) x enemy coverage x moving-enemy
+	-- share. The damage base is assumed to correlate with this skill's Combined DPS: Thorny Ground deals Spell damage drawn
+	-- from stored Physical Attack damage, so spell/attack mix builds need a per-build share (a spell main over-credits, an
+	-- attack main under-credits). Phase 6 calibration (in-game measurement). Upgrade path = ground-patch model + enemy
+	-- coverage simulation (plan A2/A5 build path). Gated on the socketed buff via activeSkillList (Thorns/Caltrops pattern).
+	-- The four briarpatch_* store/ground stats are NoCalc'd (absorbed into the share) until that model exists.
+	if actor == env.player and not skillData.showAverage then
+		local briarpatchShare = enemyDB:Sum("BASE", skillCfg, "BriarpatchGroundShare") or 0
+		if briarpatchShare > 0 then
+			local hasBriarpatch
+			for _, skill in ipairs(actor.activeSkillList) do
+				if skill.activeEffect.grantedEffect.id == "BriarpatchPlayer" then
+					hasBriarpatch = true
+					break
+				end
+			end
+			if hasBriarpatch then
+				output.ThornyGroundDPS = output.CombinedDPS * briarpatchShare / 100
+				output.CombinedDPS = output.CombinedDPS + output.ThornyGroundDPS
+				if breakdown then
+					breakdown.ThornyGroundDPS = {}
+					t_insert(breakdown.ThornyGroundDPS, s_format("%.1f ^8(Thorny Ground damage: x %g%% of this skill's Combined DPS - an approximation, no ground-patch model)", output.ThornyGroundDPS, briarpatchShare))
+				end
+			end
+		end
+	end
+
 	-- Thorns damage per hit is the hidden Thorns skill's Average Damage (CalcSetup adds it when you have Thorns damage), from a calculation
 	-- with that skill as the main skill (calcs.getCachedOutputValue: a second environment, so only for builds with these lines). Rules from
 	-- the stat descriptions: "N% chance to deal your Thorns Damage to Enemies you Hit with Melee Attacks" (melee_attack_deal_thorns_damage_

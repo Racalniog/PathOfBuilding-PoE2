@@ -1323,6 +1323,9 @@ this setup" except the three grenades, which hit the watchdog. Sorted by cause:
   **UPDATE (Window 12, 2026-12-08): A4 BUILT as a config-gated approximation under the D12 analogy
   policy (D12 addendum 2, user directive 2026-12-07) — see the Window 12 block at the end of this
   file. A5 stays blocked.**
+  **UPDATE (Window 13, 2026-12-08): A5 BUILT as a config-gated approximation under the same
+  D12 analogy policy — see the Window 13 block at the end of this file. A6/A7/A8 + warcry-echo
+  adjudicated as model blockers (Window 13 block).**
   - A4 — the hazard DAMAGE channel already exists and is complete: `is_hazard` → `CanCreateHazards`
     (SkillStatMap:1874) → `HazardRearmChance` → `DPS MORE` (CalcOffence:1702-1709), with the user
     input `multiplierHazardsTriggeredRecently` (ConfigOptions:1819-1821) and the item/passive line
@@ -3363,3 +3366,75 @@ socketed over-credit — user sets the share per build).
 **Still open after window 12:** A5 Briarpatch (damage-store + ground patch — blocked, A2 coverage
 dependency); A6/A7/A8 (D12 entity-model window); the 4 NoCalc'd caltrops stats (map when a
 dodge-rate model exists); Phase 6 calibration of the share (in-game measurement).
+
+## Window 13 (2026-12-08) — A5 Briarpatch BUILT (supersedes the window-11/12 deferral); A6/A7/A8 + warcry-echo adjudicated as blockers
+
+**Decision:** the window-11/12 deferral of A5 Briarpatch ("damage-store + ground patch — blocked, A2
+coverage dependency") is superseded under the same D12 addendum 2 analogy policy that built A4 (user
+directive 2026-12-07: "implementation assumptions aren't bad as long as they're explicitly marked and
+can be corrected later"). The optimizer objective scores an offense-side term, so a ground-damage term
+is non-inert by construction.
+
+**What was built** (branch build-optimizer, never push without approval):
+- `CalcOffence.lua` (+36, after the caltrops block): `ThornyGroundDPS` term. Gate = `actor == env.player`
+  + `BriarpatchGroundShare > 0` + `BriarpatchPlayer` present in `actor.activeSkillList` (Thorns/Caltrops
+  pattern). Term = `CombinedDPS × share/100` added to `CombinedDPS`, with a breakdown line. The hidden
+  ground-patch skill is NOT calculated (triggered-skill machinery disabled upstream, CalcPerform:4152-4156).
+- `ConfigOptions.lua` (+3): `multiplierBriarpatchGroundShare` (countAllowZero, clamp 0–100, default 0 =
+  excluded, Combat condition) mirroring `multiplierCaltropsTriggerShare`.
+- `SkillStatNoCalc.lua` (+4): `base_briarpatch_ground_limit`, `briarpatch_ground_creation_delay_ms`,
+  `briarpatch_maximum_stored_physical_damage`, `briarpatch_stores_permyriad_of_physical_damage_dealt` —
+  all confirmed inert (zero consumers in Modules/SkillStatMap/StatDescriptions). Absorbed into the
+  configured share until a ground-patch model exists; map them then.
+
+**Semantics recorded** (src/Data/Skills/act_str.lua:2013, briarpatch.lua stat descriptions):
+BriarpatchPlayer = persistent spirit-reservation buff (30 spirit). "While active, a portion of the
+Physical Attack damage you deal is stored" (briarpatch_stores_permyriad_of_physical_damage_dealt = 1% at
+gem 1, capped at briarpatch_maximum_stored_physical_damage). "Casting a Spell uses the stored damage to
+create a patch of Thorny Ground that deals Spell damage to moving enemies" (base_skill_effect_duration
+6 s, one patch per briarpatch_ground_creation_delay_ms 8 s, base_briarpatch_ground_limit 1 active patch,
+radius 3 m). Thorns damage modifiers apply to the Spell damage (existing thorns re-flag).
+
+**Ponytail ceiling:** the share absorbs store rate × cap effect × patch uptime (6 s / 8 s = 75%) ×
+enemy coverage × moving-enemy share. The damage base is assumed to correlate with the main skill's
+CombinedDPS — Thorny Ground deals Spell damage drawn from stored Physical Attack damage, so spell/attack
+mix builds need a per-build share (a spell main over-credits, an attack main under-credits). Phase 6
+calibration (in-game measurement). Upgrade path = ground-patch model + enemy-coverage simulation (A2/A5
+build path).
+
+**Verification (all green):**
+- TestBriarpatch 3/0 (share 0 excluded / 50→100 scales exactly 2× / no-buff negative).
+- Targeted regressions: TestCaltrops 3/0, TestFissures 3/0.
+- Full suite 1190/0/0/0 @ 670.3 s, exit=0 (`window13/full_suite_window13.log`) — delta vs window-12
+  (1187) = +3 = exactly the TestBriarpatch tests, zero regressions.
+- Reload check FAILURES 0 (bit-identical fixture dumps; the term is share-gated, default 0).
+- Census 402/263 → 398/263 (`gem_census/census_*_window13.log`) — delta = exactly the 4 NoCalc'd
+  briarpatch stats, zero additions; support census unchanged.
+
+**A6/A7/A8 + warcry-echo adjudicated as BLOCKERS** (investigated 2026-12-08; no config-share channel):
+- **A6 Toads** (`spawn_doedre_toads_on_cursed_ground`, DoedresUndoingSupport): spawns Witchtoads —
+  minion entities that "leap at enemies ... exploding the Witchtoad" for spell damage (sup_int.lua:3095,
+  triggered_chaos_frog_explosion). Needs a minion/entity + cursed-ground model; the support stat is a
+  spawn flag with no damage channel.
+- **A7 Haemocrystals** (`consume_bleed_to_create_X_haemocrystals` et al., HaemocrystalsSupport):
+  "Haemocrystals deal Damage equal to N% of the highest expected remaining Damage of the Consumed
+  Bleeding" (triggered_haemocrystals.lua) and "explode after X seconds". The damage is bleed-derived and
+  CONSUMPTION-based — consuming the bleed ends its DoT — so an additive share proxy over-credits (the
+  consumed bleed is still counted). CombinedDPS is hit-based (baseDPS + impale/fissure bursts) while
+  BleedDPS is a separate DoT; the damage stat sits on a hidden triggered skill (machinery disabled).
+  A faithful model needs bleed-consumption + explosion + remaining-bleed tracking.
+- **A8 Remnants** (grim/mana/ward remnant stats): recovery orbs (life/mana/ward spawned on kill/crit/
+  minion-death) — a recovery/orb model, the same blocker as leech/flask-overflow. No damage channel
+  (`base_deal_no_damage_over_time` is a suppression flag).
+- **Warcry-echo** (`support_echoing_cry_warcry_monster_power_+%_final`, EchoingCrySupport): the census
+  stat is a debuff magnitude; warcries are buff/debuff skills with no damage channel, and the echo
+  (base_warcry_echo_X_times = 2) repeats them. No repeat-damage model applies.
+
+**Phase 2 / Phase 3 closure state after window 13:** the deferred gem families are now fully
+adjudicated — A4 Caltrops + A5 Briarpatch built (config-share approximations, Phase 6 calibration),
+A6/A7/A8 + warcry-echo documented as model blockers. The remaining census (398 active / 263 support)
+is dominated by stats with no engine channel, plus the timing / knockback / ward-recovery / skill-limit
+families — each a documented model blocker, not a wiring shortcut. Phase 3 item 6 (Thorns/Presence) now
+has all its offence-side pieces built (Thorns + Presence-Ignited-Ground + the Briarpatch ground share).
+Remaining Phase 3 dependants (item 3 leech/flask-overflow recovery models; item 5 block/stun/parry
+survivability score) need models that do not exist yet.
