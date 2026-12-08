@@ -3462,3 +3462,28 @@ honest classification with no event model (caltrops precedent): `consume_bleed_t
 
 - Census **263 → 260** support (delta = exactly the 3 NoCalc'd stats, zero additions).
 - No CalcOffence / ConfigOptions change ships (the share term never fires); tree otherwise clean.
+
+### Window 14 addendum — Task #4 residual check (Phase 3 items 3 & 5 vs the EHP-scored objective)
+
+Residual check against the current code, 2026-12-08. Two plan-doc statements are stale; the remainder
+is model upgrades and event-model blockers, not wiring gaps.
+
+- **Item 3 (recovery in the survivability score).** The "Still open: Energy Shield recharge, mana and
+  runic ward are not in R" line is stale. `recoveryRate` (BuildOptimizer.lua) now counts: Life/ES regen
+  net of degeneration incl. recoup, leech (Life+ES), on-hit recovery (Life+ES), **WardRegenRecovery**
+  (runic ward, window 7), **ES/Life recharge** at `ESRechargeUptimeShare` (window 7, default 0 =
+  excluded), flask recovery at `FlaskUptimeShare` (default 0), and overflow headroom at
+  `OverflowRecoveryShare`. Mana stays out **by design** ("mana is not a survivability pool"). The true
+  remainders are Phase 6 model upgrades: flask/recharge uptime derived from a charge-generation /
+  damage-taken-timeline model the engine lacks, and the horizon as a survival simulation instead of a
+  fixed seconds count.
+- **Item 5 (Guard, block, stun, parry).** The "The optimizer doesn't score defence yet" note is stale —
+  the optimizer scores survivability (TotalEHP x the recovery term; `survivability` weight +
+  `recoveryHorizon`). Modelled now: Guard (`sharedGuardAbsorb`, largest source only), Block
+  (BlockChance/Max/Spell/Projectile/OverCap), stun threshold (Life/ES/Mana-based), Parry (config +
+  enemy debuff), Avoid Death from Hits (approx, capped 99), and dodge roll (config condition). The true
+  remainders are event-model blockers with no PoB event rate: Armour Break, Guard from sacrificed life /
+  life-flask-based Guard, Thorns on Stun + retaliation cooldowns, and Stun/Freeze/Heavy-Stun rates.
+
+Verdict: no buildable wiring gap remains in items 3/5; both reduce to Phase 6 calibration or to models
+that do not exist yet.
