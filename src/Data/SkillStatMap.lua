@@ -1049,6 +1049,18 @@ return function(mod, flag, skill)
 ["support_combo_finisher_required_number_of_combo_stacks"] = {
 	mod("RequiredComboStacks", "BASE", nil),
 },
+["active_skill_requires_X_endurance_charges"] = {
+	mod("RequiredEnduranceCharges", "BASE", nil),
+},
+["active_skill_requires_X_frenzy_charges"] = {
+	mod("RequiredFrenzyCharges", "BASE", nil),
+},
+["active_skill_requires_X_power_charges"] = {
+	mod("RequiredPowerCharges", "BASE", nil),
+},
+["active_skill_requires_X_power_or_endurance_charges"] = {
+	mod("RequiredPowerOrEnduranceCharges", "BASE", nil),
+},
 ["area_of_effect_+%_per_combo_stack"] = {
 	mod("AreaOfEffect", "INC", nil, 0, 0, { type = "Multiplier", var = "ComboStacks", limitVar = "ComboStacksMax" }),
 },

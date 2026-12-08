@@ -950,6 +950,42 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 		end
 	end
 
+	-- Charge requirement gate: "Requires N <type> Charges to use" (Ancestral Warrior Totem, Wind Serpent's
+	-- Fury, Charged Staff, Spell Totem). Same static-config class as the combo gate above: the count is the
+	-- configured one - the ConfigOptions "# of ... Charges" OVERRIDE, else the base maximum - not a charge-
+	-- economy simulation. A charge type the build does not model ("Do you use ... Charges?" unchecked) is
+	-- unknown, never zero: the approximation estimate is unknown at setup time and may still supply the
+	-- charges, so gating on it would silently disable skills the build can use in game.
+	-- ponytail: upgrade path = gate on the effective count doActorCharges (CalcPerform.lua) resolves, once
+	-- a charge acquisition model exists.
+	local function configuredChargeCount(charge)
+		local modDB = env.player.modDB
+		if not modDB:Flag(nil, "Condition:Use" .. charge .. "Charges") then
+			return nil
+		end
+		return modDB:Override(nil, charge .. "Charges") or modDB:Sum("BASE", nil, charge .. "ChargesMax")
+	end
+	for _, req in ipairs({ { "RequiredEnduranceCharges", "Endurance" }, { "RequiredFrenzyCharges", "Frenzy" }, { "RequiredPowerCharges", "Power" } }) do
+		local required = skillModList:Sum("BASE", activeSkill.skillCfg, req[1])
+		if required > 0 then
+			local available = configuredChargeCount(req[2])
+			if available and available < required then
+				skillFlags.disable = true
+				activeSkill.disableReason = activeSkill.disableReason or ("Requires " .. required .. " " .. req[2] .. (required == 1 and " Charge" or " Charges") .. " to use")
+			end
+		end
+	end
+	local requiredPowerOrEndurance = skillModList:Sum("BASE", activeSkill.skillCfg, "RequiredPowerOrEnduranceCharges")
+	if requiredPowerOrEndurance > 0 then
+		local enduranceCount = configuredChargeCount("Endurance")
+		local powerCount = configuredChargeCount("Power")
+		-- Either count satisfies the requirement; gate only when both types are modeled and both are short.
+		if enduranceCount and powerCount and enduranceCount < requiredPowerOrEndurance and powerCount < requiredPowerOrEndurance then
+			skillFlags.disable = true
+			activeSkill.disableReason = activeSkill.disableReason or ("Requires " .. requiredPowerOrEndurance .. " Power or Endurance Charges to use")
+		end
+	end
+
 	-- Practiced Combo ("chance to build additional Combo on Hit"): combo gain is not modeled (ponytail
 	-- above), so approximate: the configured count is treated as the gain-limited equilibrium and the
 	-- extra gain chance scales it proportionally on the skill-side view the per-stack Multipliers read.
