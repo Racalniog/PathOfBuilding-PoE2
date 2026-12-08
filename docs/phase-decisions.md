@@ -793,3 +793,46 @@ increment needs is recorded here the day it is made.
 - **Verify:** docs-only change — no code touched, so the increment-13 gates apply unchanged to the identical
   code state (suite 1233/0/0/0 exit=0; reload FAILURES 0; census 380/249; optimizer byte-identical). Quick
   re-confirm this increment: reload **FAILURES 0**, census **380 / 249**. LF verified (0 CR).
+
+## D-014 increment 15 (2026-12-08): generic census tail — triage verification (docs-only, no new code)
+
+- **Goal:** triage the remaining unmapped gem stats — current census **380 active / 249 support** — map
+  any with a consumer or scored channel, document the no-consumer families.
+- **Baseline:** the companion classification (`AIProgressFolder/.../gem_census/classification_remaining.md`,
+  2026-12-04) already adjudicated the tail then at **402 active / 263 support**: the bulk is the
+  "No engine channel" family (270 active / 208 support — "OUT OF SCOPE for the wiring phase;
+  suffix-analogy sweep exhausted 2026-12-04"), plus ~25 named skill-mechanic families each marked DEAD
+  with a reason (knockback hardcoded `CalcOffence.lua:5980`, projectile bounce no BounceCount consumer,
+  heavy-stun/poise enemy-only, ground area-per-second adjudicated, energy-generated reverted-as-inert, etc.).
+  Increments 6-14 + the window batches have consumed ~36 of those since (402->380 active, 263->249 support).
+- **Verification this increment** — spot-checked the tail families most likely to have gained a consumer
+  from the engine channels built in increments 6-14 (ward regen inc 7, corpse model inc 8/9, remnant
+  recovery inc 3/4/6, Greatwood totems inc 10). **No quick wins:**
+  - Ward stats in the tail are ward-SPEND conversions (EternalMarch life-per-ward-spent, HollowShell
+    ward->guard, WardboundMinions ward->minion, HealingRunes healing-per-ward-spent, IronWard
+    warding-steel storage, RunicReprieve rune-ward block) — per-skill spend mechanics with no WardSpent
+    channel; the inc-7 addition was ward REGEN (`WardRegenRecovery`), a different channel.
+  - Corpse stats in the tail are the known deferrals (Bitter Dead corpses-to-consume, Corpse Conservation
+    not-consume chance — both deferred in inc 9 for want of a corpse consume-count model) + radius-geometry
+    stats (DetonateDead contagion radius, Profanity consume-within-X-units, WyvernDevour extra-corpses)
+    needing enemy-position geometry the engine lacks.
+  - Remnant stats in the tail are the inc-14 deferrals (SelflessRemnants allies-in-presence, RipSupport
+    creation radius, Khatals lineage CDR) + conditioned spawns that don't match the existing unconditioned
+    channels (RipSupport `create_life_remnant_on_melee_kill_bleeding_enemy_%` vs the flat
+    `LifeRemnantSpawnOnKillChance`; FleetingRemnants `chance_%_to_create_additional_remnant` has no
+    additional-remnant channel).
+  - ES stats in the tail are ES-conversion mechanics (Barkskin ES-lost->armour, BarrierInvocation
+    ES-damage->energy, GhostDance evasion->ES-regen), not the inc-7 ES-recharge channel.
+  - The task's example meta families are largely absent from the current tail: gold/fish/exp/charsize have
+    no gem stats in it; the "Pin" stats present are the enemy-PINNED combat mechanic (Lockdown/Pin/
+    BoneShrapnel/RustedSpikes pin damage/duration/aggravate), not a no-consumer meta.
+- **Conclusion:** the tail remains "no engine channel — out of scope for the wiring phase." Wiring any of it
+  would require new engine mechanic models (per-skill ward-spend, corpse consume-count, radius geometry,
+  ES conversion, conditioned remnant spawns), beyond the D-014 wiring scope. **No stats mapped this
+  increment** (docs-only) — the 2026-12-04 exhaustive sweep + family adjudications stand, re-verified
+  against the new channels. The companion classification artifact is unchanged (historical record).
+- **Verify:** docs-only change — no code touched, and the code state is identical to inc 12-14 (the last
+  code change was inc 10's Greatwood), so the full-suite and optimizer results carry over unchanged: the
+  last full-suite run (inc 12) was **1233/0/0/0 exit=0**, and the optimizer build is byte-identical across
+  inc 11-14. Quick re-confirm this increment: reload-check **FAILURES 0** (fields 701/694), gem census
+  **380 active / 249 support** (unchanged). LF verified (0 CR).
