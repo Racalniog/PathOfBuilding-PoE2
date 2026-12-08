@@ -6697,6 +6697,39 @@ function calcs.offence(env, actor, activeSkill)
 		end
 	end
 
+	-- Caltrops hazard DPS (1.0.0 [NEEDS OFFICIAL CONFIRMATION]) - model notes below.
+	-- Trail of Caltrops is a persistent spirit buff: "While active, scatters caltrops in your wake when you dodge"
+	-- (act_dex.lua:9784). Each scattered Caltrop, when triggered by an enemy, deals a weapon-scaled Physical area
+	-- attack hit and is destroyed (TriggeredTrailOfCaltropsPlayer, act_dex.lua:9899: baseMultiplier 0.35->6.33 by
+	-- level, area 5/8, 8 s duration, max 20 active, maim on hit). The trigger source is dodge-driven (first scatter
+	-- at caltrops_on_dodge_first_trigger_at_%_dodge of the dodge distance, then every trigger_interval; X_triggers
+	-- per dodge) and PoB has no dodge-rate or enemy-traffic model, so the trigger rate is a configured share of
+	-- this skill's Combined DPS at this point (multiplierCaltropsTriggerShare, default 0 = excluded).
+	-- Ponytail: the share absorbs dodge rate x scatters per dodge x enemy-encounter rate x active cap; Phase 6
+	-- calibration (in-game measurement). The hidden hazard skill is not calculated (triggered-skill machinery is
+	-- disabled upstream, CalcPerform:4152-4156); upgrade path = dodge-rate model + hidden-skill calc (dedicated
+	-- hazard window, plan A4 build path). Gated on the socketed buff via activeSkillList (Thorns pattern).
+	if actor == env.player and not skillData.showAverage then
+		local caltropsShare = enemyDB:Sum("BASE", skillCfg, "CaltropsTriggerShare") or 0
+		if caltropsShare > 0 then
+			local hasCaltrops
+			for _, skill in ipairs(actor.activeSkillList) do
+				if skill.activeEffect.grantedEffect.id == "TrailOfCaltropsPlayer" then
+					hasCaltrops = true
+					break
+				end
+			end
+			if hasCaltrops then
+				output.CaltropsDPS = output.CombinedDPS * caltropsShare / 100
+				output.CombinedDPS = output.CombinedDPS + output.CaltropsDPS
+				if breakdown then
+					breakdown.CaltropsDPS = {}
+					t_insert(breakdown.CaltropsDPS, s_format("%.1f ^8(Caltrops trigger damage: x %g%% of this skill's Combined DPS - an approximation, no dodge-rate model)", output.CaltropsDPS, caltropsShare))
+				end
+			end
+		end
+	end
+
 	-- Thorns damage per hit is the hidden Thorns skill's Average Damage (CalcSetup adds it when you have Thorns damage), from a calculation
 	-- with that skill as the main skill (calcs.getCachedOutputValue: a second environment, so only for builds with these lines). Rules from
 	-- the stat descriptions: "N% chance to deal your Thorns Damage to Enemies you Hit with Melee Attacks" (melee_attack_deal_thorns_damage_

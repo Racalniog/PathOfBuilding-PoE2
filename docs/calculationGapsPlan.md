@@ -1320,6 +1320,9 @@ this setup" except the three grenades, which hit the watchdog. Sorted by cause:
 
   **Window 11 (2026-12-08) verification + closure — A4 (task #10) and A5 (task #11) stay blocked,
   deferred to a dedicated hazard/ground window. No honest stat-wiring shortcut exists for either.**
+  **UPDATE (Window 12, 2026-12-08): A4 BUILT as a config-gated approximation under the D12 analogy
+  policy (D12 addendum 2, user directive 2026-12-07) — see the Window 12 block at the end of this
+  file. A5 stays blocked.**
   - A4 — the hazard DAMAGE channel already exists and is complete: `is_hazard` → `CanCreateHazards`
     (SkillStatMap:1874) → `HazardRearmChance` → `DPS MORE` (CalcOffence:1702-1709), with the user
     input `multiplierHazardsTriggeredRecently` (ConfigOptions:1819-1821) and the item/passive line
@@ -1596,8 +1599,10 @@ increment:
 
 ### 2. Continue gem-stat wiring (Phase 2, ongoing)
 
-Current gap: **405 active + 264 support** unmapped stats (re-measured 2026-12-08 after NoCalc wave 7;
-census logs `gem_census/census_*_wave7.log`. Wave 7 (`87781a1e4`) NoCalc'd 16 Timing-family stats —
+Current gap: **402 active + 263 support** unmapped stats (re-measured 2026-12-08 window-12 A4 closure;
+census logs `gem_census/census_*_window12.log`. A4 NoCalc'd 4 caltrops-family stats — 3 active + 1
+support carrier — 405/264 → 402/263, zero additions. Previously 405/264 re-measured 2026-12-08
+after NoCalc wave 7; census logs `gem_census/census_*_wave7.log`. Wave 7 (`87781a1e4`) NoCalc'd 16 Timing-family stats —
 406/280 → 405/264 (`base_combo_stacks_decay_delay_ms` is a dual carrier). Previously 406/280
 re-measured 2026-12-08 post-fissure-wiring (census logs `gem_census/census_*_postfissure.log`);
 A1 fissure channel wired 9 carrier stats / 10 rows —
@@ -3308,3 +3313,53 @@ local data before building anything." Check result, from the repo data:
   needs Windows `lua51.dll`; in-sandbox the census runs via `luajit` directly
   (`dofile("HeadlessWrapper.lua")` from `src/`, then the census script).
 - Check: TestGemStats 4/0/0/0; full suite per the §2 log.
+
+## Window 12 (2026-12-08) — A4 Caltrops BUILT (supersedes the window-11 deferral)
+
+**Decision:** window-11 deferred A4 to a dedicated hazard/ground window ("no honest stat-wiring
+shortcut"). Window-12 builds it anyway as a config-gated approximation under the D12 addendum 2
+analogy policy (user directive 2026-12-07): non-researchable items get an analogy implementation,
+a ponytail ceiling, and Phase 6 calibration. The optimizer objective scores
+`CombinedDPS^(1-w) × TotalEHP^w` (BuildOptimizer:26-32), so an offense-side hazard term is
+non-inert by construction — the deferral rationale ("no consumer") did not hold for a damage term.
+
+**What was built** (branch build-optimizer, never push without approval):
+- `CalcOffence.lua` (+33, after the fissure block): `CaltropsDPS` term. Gate = `actor == env.player`
+  + `CaltropsTriggerShare > 0` + `TrailOfCaltropsPlayer` present in `actor.activeSkillList`
+  (Thorns pattern). Term = `CombinedDPS × share/100` added to `CombinedDPS`, with a breakdown line.
+  The hidden hazard skill is NOT calculated (triggered-skill machinery disabled upstream,
+  CalcPerform:4152-4156).
+- `ConfigOptions.lua` (+3): `multiplierCaltropsTriggerShare` (countAllowZero, clamp 0–100,
+  default 0 = excluded, Combat condition) mirroring `multiplierFissureDamageShare`.
+- `SkillStatNoCalc.lua` (+4): `caltrops_on_dodge_X_triggers`, `caltrops_on_dodge_first_trigger_at_%_dodge`,
+  `generic_ongoing_trigger_does_not_use_energy`, `trigger_caltrops_at_end_of_projectile_flight` —
+  family-consistent with the already-NoCalc'd `caltrops_on_dodge_trigger_interval_%_dodge`. They are
+  absorbed into the configured share until a dodge-rate model exists; map them then.
+
+**Semantics recorded** (src/Data/Skills/act_dex.lua:9784/9899): TrailOfCaltropsPlayer = persistent
+spirit-reservation buff ("While active, scatters caltrops in your wake when you dodge"; 30 spirit);
+TriggeredTrailOfCaltropsPlayer = hidden hazard (weapon physical × baseMultiplier 0.35→6.33 by level,
+area 5/8, 8 s duration, max 20 active, maim on hit, `is_hazard`). Trigger template: first scatter at
+5% of dodge distance, interval 20%, 3 per dodge (caltrops_on_dodge_* stats).
+
+**Ponytail ceiling:** the share absorbs dodge rate × scatters per dodge × enemy-encounter rate ×
+active cap; no dodge-rate or enemy-traffic model exists. Upgrade path = dodge-rate model + hidden
+hazard-skill calc (the dedicated hazard window, per the window-11 build path). The term anchors on
+the main skill's CombinedDPS, so it assumes weapon-scaling correlation (spell mains with the buff
+socketed over-credit — user sets the share per build).
+
+**Verification (all green):**
+- TestCaltrops 3/0 (share 0 excluded / 50→100 scales exactly 2× / no-buff negative). Fixture
+  lesson: ONE gem per socket group — a group holding two active skills does not socket the first
+  (the buff becomes mainSkill, CombinedDPS 0).
+- Targeted regressions 31/0 (TestFissures + TestBuffSkills + TestAttacks + TestImpaleExplosion +
+  TestCaltrops).
+- Full suite 1187/0/0/0 @ 663.3 s, exit=0 (`full_suite_shadow9.log`) — delta vs window-11 (1184)
+  = +3 = exactly the TestCaltrops tests, zero regressions.
+- Reload check FAILURES 0 (bit-identical fixture dumps; the term is share-gated, default 0).
+- Census 405/264 → 402/263 (`gem_census/census_*_window12.log`) — delta = exactly the 4 NoCalc'd
+  stats, zero additions.
+
+**Still open after window 12:** A5 Briarpatch (damage-store + ground patch — blocked, A2 coverage
+dependency); A6/A7/A8 (D12 entity-model window); the 4 NoCalc'd caltrops stats (map when a
+dodge-rate model exists); Phase 6 calibration of the share (in-game measurement).
