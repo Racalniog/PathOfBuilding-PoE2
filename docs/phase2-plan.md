@@ -101,6 +101,69 @@ dodge-rate model exists), briarpatch x4 (ground-patch model), haemocrystals x3, 
 (recovery-orb model = item 1/7). Policy: timing/duration/tuning stats with zero consumers go to
 NoCalc; number-changing stat names stay as genuine gaps.
 
+### 11. Generic tail families — documented blockers, enumerated for completeness (audit 2026-12-08)
+
+The window-13 closure and the C2 family adjudication (`calculationGapsPlan.md`) cover the census
+remainder beyond the named families above: "stats with no engine channel, plus the timing /
+knockback / ward-recovery / skill-limit families — each a documented model blocker, not a wiring
+shortcut." Counts are approximate (families overlap); representative stats from the window-16
+census logs:
+
+- **Timing / lockout / duration tuning** (≈40): `animation_cancelling_lockout_time_+%`,
+  `skill_do_not_elapse_channel_time_while_barraging`,
+  `channel_start_lock_cancelling_scales_with_attack_speed` — no timing model; NoCalc candidates
+  under item 10 when zero-consumer.
+- **Knockback** (≈13): `base_knockback_distance`, `generic_knockback_+%_final_at_{max,min}_distance`,
+  `knockback_distance_+%_final_vs_unique_enemies`, `cannot_knockback`,
+  `skill_cannot_be_knocked_back`, `leap_slam_always_knockback_within_range`. The KnockbackChance /
+  KnockbackImmune consumers exist (CalcOffence:5711-5716, CalcDefence:2087), but the gem-side
+  distance/immunity variants have no scored consumer — inert-wiring discipline applies.
+- **Ward/life-spend conversions** (≈8): `skill_eternal_march_life_per_ward_spent_%`,
+  `support_healing_runes_healing_per_ward_spent_%`, `animus_exchange_spend_up_to_X_life` — no
+  resource-spend tracking model.
+- **Skill-limit / usage / reload / stack caps** (≈8): `conditional_skill_additional_usages_after_
+  meeting_requirement`, `active_skill_cannot_manually_reload`,
+  `crossbow_ammo_skill_has_passive_reloading`, `ghost_dance_max_stacks`,
+  `skill_can_add_multiple_charges_per_action`, the `overcharged_spear_*` family — no usage-count /
+  ammo model.
+- **Targeting / range / geometry parameters** (≈60, largest tail): `magma_orb_*_distance/impact/
+  target_*`, `bone_spear_target_rectangle_length`, `disengage_cone_radius`,
+  `primal_strikes_stag_volley_spacing`, `skill_desired_amount_override`,
+  `blazing_cluster_subsequent_targeting_radius` — no enemy-position/formation model (E3).
+- **Cannot / immunity / reflection flags** (≈24): `skill_cannot_be_frozen/electrocuted/knocked_back`,
+  `cannot_be_empowered_by_warcries`, `curses_reflected_to_self`, `shocks_reflected_to_self`,
+  `cannot_miss_against_full_life_enemies`, `cannot_consume_impale` (impale is legacy PoE1,
+  hard-zeroed at CalcOffence ~:5107). Flag channels exist only partially; the enemy-state ones
+  need the E3 enemy model.
+- **Meta / enabler stats** (≈6): `skill_can_see_monster_categories`, `base_skill_is_instant`,
+  `active_skill_enable_movement_cancelling`, `skill_using_no_fear`,
+  `monster_no_life_es_scaling_from_rarity` — display/metadata; NoCalc candidates under item 10.
+- **One-off entity/spawn mechanics** (≈30, the remainder of item 4): blood_hunt blood-loss
+  consume/explode family, frost_darts mortars, hatching elementals (+radius/death counts),
+  ballista ice chunks on killing a frozen enemy, bone shrapnel on killing a pinned enemy,
+  volatility detonation (no Volatility model — `skill_conditional_requires_X_volatility`,
+  CatharsisSupport, intentionally stays dead), battershout / rune-forged-blades armour-break
+  consumption, spectral arrows, Vaal-lineage detonate-on-landing, ice-chunk refire overshoot —
+  each needs the E2 entity shape.
+- `main_hand_weapon_range_+` — known-inert implementation, do not re-explore (C2).
+
+### 12. Unadjudicated candidates — cheap-win check before declaring full closure (audit 2026-12-08)
+
+Found while auditing the plan against the census; NOT asserted blocked:
+
+- **Glory conversion stats** (3): `active_skill_generates_%_of_ward_spent_as_glory` (Skyfall),
+  `active_skill_generates_%_of_life_spent_as_glory`,
+  `active_skill_generates_mp_%_glory_per_heavy_stun` (HammerOfTheGods). The `GloryGeneration`
+  channel exists and is consumed (`gloryUptime`, CalcTriggers, Archon uptime), but these are
+  conversion semantics depending on resource-spend tracking (item 11) and a heavy-stun event rate
+  (item 2). `support_glory_required_+%_final` is already adjudicated dead (`gloryRequired` is a
+  skillData read, CalcTriggers.lua:1749).
+- `base_debuff_slow_magnitude_+%` (WhirlingSlash): no channel found; `SlowPotency`
+  (ModParser:3346/3351) is the player-side "slowing potency of debuffs on you" model only.
+
+Both are single-stat cheap-win checks (D10 sweep precedent); if they fail the ladder, they join
+the families above.
+
 ## Standing rules
 
 - Every increment ships the **verify triple**: spec suite green, `reload_check_driver.py`
