@@ -1740,6 +1740,17 @@ function calcs.offence(env, actor, activeSkill)
 				}
 			end
 		end
+		local baseWardGain = skillModList:Sum("BASE", skillCfg, "WardGainPerRemnant")
+		if baseWardGain > 0 then
+			output.WardGainPerRemnant = m_floor(baseWardGain * remnantEffectMod)
+			if breakdown then
+				breakdown.WardGainPerRemnant = {
+					s_format("%d ^8(base ward per remnant)", baseWardGain),
+					s_format("x %.2f ^8(remnant effect modifier)", remnantEffectMod),
+					s_format("= %d ^8(ward per remnant)", output.WardGainPerRemnant),
+				}
+			end
+		end
 		local baseChaosGainPerFlame = skillModList:Sum("BASE", skillCfg, "BreachFlameChaosGain")
 		local doubled = modDB:Flag(nil, "BreachFlameEffectDoubled") and 2 or 1
 		if baseChaosGainPerFlame > 0 then

@@ -3517,6 +3517,9 @@ return function(mod, flag, skill)
 ["mana_remnants_mana_gain_per_globe"] = {
 	mod("ManaGainPerRemnant", "BASE", nil),
 },
+["ward_remnants_gain_per_globe"] = {
+	mod("WardGainPerRemnant", "BASE", nil),
+},
 ["breach_flame_life_leech_%"] = {
 	mod("BreachFlameLifeLeech", "BASE", nil),
 },
