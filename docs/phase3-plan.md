@@ -109,6 +109,15 @@ sacrifice-for-ES event channel is new architecture; **do not partially wire**. D
 gem-side cost carrier `sacrifice_%_life_on_skill_use` → `LifeCostBase` (Extraction family), which
 is DONE (window D9) — that is a cost, not a gain.
 
+RE-VERIFIED 2026-12-08 (D-007, probe34 empirical): **closed, no code change.** The shipped item
+line is the RANGE `(5-15)%`, which parses to a nil mod list + whole-line extra (no Life BASE mod);
+the "Life BASE" misparse exists only for concrete `10%`/`15%` forms precomputed in the generated
+ModCache.lua:9196-9197, and even those are optimizer-inert (SkillName-tagged Life BASE is skipped
+for the actor pool, which reads `Sum("BASE", nil, "Life")` at cfg=nil). Modeling the ES gain needs
+a per-cast ES-recovery event (none exists — recovery targets are block/kill/hit/leech only) = new
+architecture, same class as D-005/D-006. An experimental parser-discard was written and reverted
+(doubly inert: blocked by the stale cache, doesn't match the range form). See D-007.
+
 ### 5. Spirit Vessel companion
 
 RE-EXAMINED window-10 (A14): still blocked, and the blocker is deeper than data.

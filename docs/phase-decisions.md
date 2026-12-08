@@ -89,3 +89,25 @@ increment needs is recorded here the day it is made.
   approximation); a config input for the consumed count is circular. The floor under-values but
   never over-values, so the conservative state is safe to leave. No code change; next increment
   continues.
+- **D-007 (2026-12-08, agent):** Phase3 item 4 (ES-sacrifice sibling misparse) re-verified
+  empirically (probe34): **no live misparse affects build scoring; do not fix — documented
+  blocker, new architecture.** The plan's "still parses as SkillName Sacrifice + Life BASE" was
+  checked against the real data and is true only for a form the shipped item never produces:
+  (1) The item line is the RANGE "Sacrifice (5-15)% of maximum Life to gain that much Energy
+  Shield when you Cast a Spell" (ModItemExclusive.lua:1843, Uniques/gloves.lua:174). Parsing that
+  range form yields a nil mod list + the whole line as extra — no Life BASE mod at all; the line
+  contributes nothing (mechanic simply unmodeled). (2) The "Life BASE" misparse occurs only for
+  CONCRETE forms ("Sacrifice 10%...", "Sacrifice 15%..."), which exist solely as precomputed
+  entries in the generated cache ModCache.lua:9196-9197 — not parses of the shipped range line.
+  (3) Even that concrete misparse is optimizer-inert: the Life BASE mod carries a SkillName
+  =Sacrifice tag, and the player Life pool is read via `modDB:Sum("BASE", nil, "Life")` with
+  cfg=nil (CalcDefence.lua:1384); ModStore's SkillName-tag match (ModStore.lua:892-920) requires
+  `cfg.skillName == "Sacrifice"`, never true at cfg=nil, so the mod is skipped for the actor pool.
+  Zero build-scoring impact. (4) Modeling the real mechanic (sacrifice X% max Life on spell cast
+  -> recover that much ES) needs a per-cast ES-recovery event; ES-recovery targets exist only for
+  block/kill/hit/leech (ModParser.lua:578-592, 5409-5416), none for casting — new architecture,
+  same class as D-005 (ballista totem actor) and D-006 (Sundering consume). An experimental
+  parser-discard pattern for the concrete form was written and REVERTED: it is doubly inert
+  (blocked by the stale ModCache entry, and does not match the shipped range form) and would only
+  suppress an already-inert mod. Per plan "do not partially wire" + A7 dead-end precedent:
+  documented, no code change, next increment continues.
