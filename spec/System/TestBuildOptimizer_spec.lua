@@ -152,6 +152,27 @@ describe("BuildOptimizer", function()
 		assert.are.equals("Lightning Arrow", build.skillsTab.socketGroupList[build.mainSocketGroup].gemList[1].nameSpec)
 	end)
 
+	it("sockets a remnant buff gem as an aux skill when recovery counts towards the score", function()
+		-- D-014 increment 6: remnant gems are neither supports nor global-effect buffs, so they only
+		-- reach the aux pass through the isRecoveryBuff branch of the auxCandidates gate.
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Warrior", ascendancy = "Titan", skill = "Hammer of the Gods" }))
+		local options = copyTable(quickOptions)
+		options.auxSkills = true
+		options.approximations = true
+		options.survivability = 0.3
+		options.recoveryHorizon = 4
+		local result, errMsg = optimizer.Optimize(build, options)
+		assert.is_nil(errMsg)
+		assert.are.equals(0, result.errors)
+		local found = false
+		for index, group in ipairs(build.skillsTab.socketGroupList) do
+			if index ~= build.mainSocketGroup and not group.source and group.gemList[1].nameSpec == "Remnants of Kalguur" then
+				found = true
+			end
+		end
+		assert.is_true(found, "Remnants of Kalguur was not socketed as an aux skill")
+	end)
+
 	it("scores a minion skill by the number of minions the Spirit pays for", function()
 		assert.is_true(optimizer.SetupCharacter(build, { class = "Witch", ascendancy = "Lich", skill = "Skeletal Sniper" }))
 		local result = optimizer.Optimize(build, quickOptions)

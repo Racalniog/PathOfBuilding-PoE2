@@ -1875,8 +1875,14 @@ local function auxCandidates(ctx)
 	local list = { }
 	for _, gemData in pairs(build.data.gems) do
 		local grantedEffect = gemData.grantedEffect
+		-- Recovery buffs (D-014 remnant family): a remnant-generating skill recovers a resource when its orb is
+		-- picked up. CalcPerform (doActorMisc) computes the recovery and the survivability score counts it
+		-- (recoveryRate), so these gems must be selectable here or the optimizer can never reach the term.
+		-- Remnants of Kalguur (ward) is the socketable one that pays off; Life Remnants is fromTree (allocated on
+		-- the tree, not socketed) and Mana Remnants' recovery is not a survivability pool, so neither gets socketed.
+		local isRecoveryBuff = grantedEffect.skillTypes and grantedEffect.skillTypes[SkillType.GeneratesRemnants]
 		if not grantedEffect.support and not grantedEffect.fromItem and not grantedEffect.fromTree and not grantedEffect.hideFromSideBar
-		and grantedEffect.hasGlobalEffect and not used[gemData.id] and not (haveMark and gemData.tags.mark) then
+		and (grantedEffect.hasGlobalEffect or isRecoveryBuff) and not used[gemData.id] and not (haveMark and gemData.tags.mark) then
 			local levelReq = grantedEffect.levels and grantedEffect.levels[1] and grantedEffect.levels[1].levelRequirement or 1
 			if levelReq <= build.characterLevel then
 				t_insert(list, gemData)
