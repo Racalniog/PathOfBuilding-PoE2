@@ -1300,6 +1300,18 @@ this setup" except the three grenades, which hit the watchdog. Sorted by cause:
   (hazard-damage / damage-store + ground patches), not stat-wiring; the gap-plan approximation shapes
   above ("hits per dodge × dodge input"; "stored share × Spell casts per second") are the build paths
   for a focused window. Tasks #9/#10 blocked pending those windows.
+
+  **A6/A7/A8 adjudication (2026-12-08, tasks #11/#12/#13) — summon/entity/orb-spawn mechanics, same engine-window category.**
+  A6 Toads: a summon damage model is needed (Toad count → uptime share + Toad Elec/Phys reduction +
+  Toad damage); no toad damage model exists (the Data.lua/PassiveTreeView "toad" matches are not damage
+  calcs; census spawn_doedre_toads_on_cursed_ground is Doedre's Undoing spawn, not a damage model). A7
+  Haemocrystals: Blood-Crystal entity damage (consume bleed → crystals → damage); no calc-module
+  presence; census consume_bleed_to_create_X_haemocrystals /
+  haemocrystals_X_additional_crystals_on_consuming_aggravated_bleed unmapped. A8 Remnants/Darkness:
+  diverse orb-spawn remnant stats (Grim/Mana/Ward/Rip/Haemocrystals/Doedre's Toads) unmapped; the
+  approxFireRemnantsPerSecond slot (ConfigOptions:186) is for Fire Infusion, a different mechanic. All
+  three need substantial builds (summon-damage / entity-damage / spawn-approx), not stat-wiring. Tasks
+  #11/#12/#13 blocked pending focused engine windows.
 - **Grenades (fixed, 3 skills):** Cluster, Explosive and Voltaic Grenade scored 731, 2,810 and 1,300 with a Crossbow in the weapon step and then
   ran into the optimiser's watchdog (Lua memory 309 to 441 MB, 900 s without progress) after the first ascendancy test. The cause was not the
   calculation: the ascendancy phase of the passive tree loop could not terminate (the best candidate was a multiple-choice option node, e.g. Motoric
