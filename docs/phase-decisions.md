@@ -585,3 +585,40 @@ increment needs is recorded here the day it is made.
   aux enabled): rc=0 and the saved build is **byte-identical** to increment 7's (XML and TXT; score
   1345574, aux peak 40230.3, Remnants of Kalguur still socketed) — the inert term executes without
   perturbing the build.
+
+## D-014 increment 9 (2026-12-08): corpse consumers — Gorge Support's flask charges
+
+- **Goal:** the first scored-side consumers on increment 8's corpse foundation. Increment 8 named Gorge
+  (flask charges on corpse use) and Bitter Dead's consume count as the next consumers; this increment ships
+  Gorge and defers the other two with reasons.
+- **Consumer-gate fix:** a corpse consumer is now either the Profanity supports' declared `ConsumesCorpse`
+  flag **or** a skill with `SkillType.TargetsDestructibleCorpses` ("Consumes corpses on use" — Profane
+  Ritual, Bitter Dead, Detonate Dead, Wyvern Devour). That type is exactly what the Gorge / Corpse
+  Conservation `requireSkillTypes` key off, so before this fix Gorge could never combine with a flagged
+  consumer; now corpse-targeting skills drive the lifecycle model too.
+- **Mapping:** Gorge's two constant stats (10 life + 10 mana per corpse consumed, no level scaling) map to
+  new channels `LifeFlaskChargesOnCorpseUse` / `ManaFlaskChargesOnCorpseUse` (BASE, per corpse consumed).
+- **Conversion:** charges/s = use rate x charges per corpse x availability share / 100, summed over
+  corpse-consuming skills. The result joins the flask Charges/s channels (`LifeFlaskChargesGenerated` /
+  `ManaFlaskChargesGenerated` mods plus the `LifeFlaskChargeGen` / `ManaFlaskChargeGen` outputs) so the
+  flask section shows them, with dedicated breakdown lines. Ponytail: the use rate proxies the main
+  skill's action rate (the corpse-consuming skill is the skill you spam) and assumes one corpse per use
+  (Profanity II's multi-consume is not modelled); upgrade path = a per-skill use-rate and
+  consumption-count model.
+- **Deferred, with reasons:** Bitter Dead's consume count needs a count-to-damage-instance model (the
+  engine models corpse explosions as a per-hit bonus in `CalcOffence` — `explodeCorpse` — no instance
+  count). Corpse Conservation's not-consume chance stays deferred: the steady-state availability model has
+  no consumption term, so a chance that preserves corpses cannot move it; it needs the same consumption
+  model as Bitter Dead.
+- **Honest caveat:** the flask-charges channels are display-side (no scored consumer converts charges into
+  recovery), and the rare-only optimizer build sockets no Gorge, so the term stays structurally 0 there.
+- **Verify:** `TestCorpseLifecycle_spec.lua` **7/0** (4 foundation + 3 new): Profane Ritual alone is a
+  consumer (share 100 at 1 kill/s x 4 s); Gorge's charges are positive and halve with the share (the
+  second config reuses the socket group — re-pasting the same group into one build duplicates the gems, a
+  harness artifact the existing tests already avoid with a nil group); no charges without Gorge; no
+  charges with approximations off. Full suite **1231/0/0/0 in 744.3 s** `DONE exit=0` (baseline 1228 + 3);
+  reload-check **FAILURES 0** (fields 701/694, bit-identical); census delta **0/-2** (active 380, support
+  255 -> 253 — the two Gorge stats). Minimal optimizer run (Warrior/Titan, Hammer of the Gods,
+  `--approx --survivability 0.3 --recovery 4`, rare-only, aux enabled): rc=0, score 1345574, saved build
+  XML **byte-identical** to increment 8's; the TXT differs only in the coverage report — Support gems
+  without a calculation **215 -> 214** (Gorge's stats are now mapped).
