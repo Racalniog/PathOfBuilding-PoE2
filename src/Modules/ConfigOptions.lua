@@ -154,6 +154,12 @@ local configSettings = {
 	{ var = "approxMinionDeathsPerSecond", type = "float", label = "Minion deaths per second:", ifOption = "useApproximations", defaultState = 0.1, tooltip = "Minions of yours that die per second (all of them together), used to estimate effects that happen when a Minion dies or is revived.", apply = function(val, modList, enemyModList)
 		modList:NewMod("Multiplier:ApproxMinionDeathsPerSecond", "BASE", m_max(val, 0), "Config", { type = "Condition", var = "UseApproximations" })
 	end },
+	-- ponytail: the pickup share is a flat guess (half of the spawned orbs collected), not derived from the
+	-- remnant duration (base_remnant_duration_ms), pickup range, or your movement; upgrade path = Phase 6
+	-- in-game calibration + a pickup-range/movement model.
+	{ var = "approxRemnantPickupShare", type = "float", label = "Remnant orb pickup share (%):", ifOption = "useApproximations", defaultState = 50, tooltip = "Share of spawned remnant orbs you pick up before they despawn (Remnants of Kalguur and similar).\nOrbs despawn after their duration if not collected; 50 is a guess.", apply = function(val, modList, enemyModList)
+		modList:NewMod("Multiplier:ApproxRemnantPickupShare", "BASE", m_min(m_max(val, 0), 100), "Config", { type = "Condition", var = "UseApproximations" })
+	end },
 	-- ponytail: the Archon recovery period isn't in the game data (the Archon Buff durations are, data.archonBuffs), 10 s is a guess;
 	-- upgrade path = measure it in the game
 	{ var = "approxArchonRecovery", type = "float", label = "Archon recovery period (s):", ifOption = "useApproximations", defaultState = 10, tooltip = "Base time after losing an Archon Buff before you can gain one again.\nNot in the game data: 10 seconds is a guess.", apply = function(val, modList, enemyModList)

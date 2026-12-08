@@ -874,6 +874,57 @@ local function doActorMisc(env, actor)
 			if env.approxPrev then
 				doInfusionApprox(env, env.approxPrev)
 			end
+			-- Remnant orb recovery (D-014 entity-lifecycle foundation, recovery side): a remnant-generating
+			-- skill (SkillType.GeneratesRemnants — Remnants of Kalguur's Runic Ward Remnants) spawns orbs on
+			-- kill / stun; picking one up recovers its resource. Spawn rate = event rate x spawn chance; the
+			-- stun event is cooldown-limited (min(rate, 1/cooldown)); recovery = spawn rate x ward per orb x
+			-- the configured pickup share. The pickup share is the entity-with-timer approximation: orbs
+			-- despawn base_remnant_duration_ms after spawning if not picked up, so only a share is collected.
+			-- The stun rate needs HeavyStunBuildupAvg (offence, step 8, runs after this point), so the first
+			-- pass requests a second pass (ApproxFeedsSecondPass, the Archon pattern) and the term is computed
+			-- there off the first pass's rates (approxRates).
+			-- ponytail: ward only (Remnants of Kalguur); life (Grim Feast, on minion death in your Presence)
+			-- and mana (Mana Remnants, on kill/crit vs an elementally ailed enemy — cooldown- and
+			-- condition-limited) are not modelled, and mana is not a survivability pool anyway. The pickup
+			-- share is a flat guess, not derived from remnant duration / pickup range / movement.
+			-- Upgrade path = the life/mana families + a pickup-share model.
+			if modDB:Flag(nil, "Condition:UseApproximations") then
+				local remnantSkills = { }
+				for _, remnantSkill in ipairs(env.player.activeSkillList) do
+					if remnantSkill.skillTypes[SkillType.GeneratesRemnants] then
+						local skillModList, cfg = remnantSkill.skillModList, remnantSkill.skillCfg
+						local wardPerOrb = m_floor(skillModList:Sum("BASE", cfg, "WardGainPerRemnant") * calcLib.mod(skillModList, cfg, "RemnantEffect"))
+						if wardPerOrb > 0 then
+							remnantSkills[#remnantSkills + 1] = { skillModList, cfg, wardPerOrb }
+						end
+					end
+				end
+				if #remnantSkills > 0 then
+					if env.approxPrev then
+						local rates = approxRates(env, env.approxPrev)
+						local pickupShare = modDB:GetMultiplier("ApproxRemnantPickupShare") / 100
+						local wardRecovery = 0
+						for _, rs in ipairs(remnantSkills) do
+							local skillModList, cfg, wardPerOrb = rs[1], rs[2], rs[3]
+							local onKill = m_min(skillModList:Sum("BASE", cfg, "WardRemnantSpawnOnKillChance"), 100) / 100 * (rates.kills or 0)
+							local onStun = m_min(skillModList:Sum("BASE", cfg, "WardRemnantSpawnOnStunChance"), 100) / 100 * (rates.stuns or 0)
+							local stunCooldown = skillModList:Sum("BASE", cfg, "WardRemnantSpawnOnStunCooldown") / 1000
+							if stunCooldown > 0 then
+								onStun = m_min(onStun, 1 / stunCooldown)
+							end
+							wardRecovery = wardRecovery + (onKill + onStun) * wardPerOrb * pickupShare
+						end
+						output.RemnantWardRecovery = wardRecovery
+						if actor.breakdown then
+							actor.breakdown.RemnantWardRecovery = {
+								s_format("%.2f ^8(remnant ward recovery per second, approx.)", wardRecovery),
+							}
+						end
+					else
+						output.ApproxFeedsSecondPass = true
+					end
+				end
+			end
 		end
 		if modDB:Max(nil, "WitherEffectStack") then
 			modDB:NewMod("Condition:CanWither", "FLAG", true, "Config")

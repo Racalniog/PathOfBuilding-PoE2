@@ -3553,6 +3553,20 @@ return function(mod, flag, skill)
 ["ward_remnants_gain_per_globe"] = {
 	mod("WardGainPerRemnant", "BASE", nil),
 },
+-- Remnant orb spawn events (D-014 entity-lifecycle foundation, recovery side): Remnants of Kalguur
+-- spawns Runic Ward Remnants on kill / stun; the orb-recovery term in CalcPerform (doActorMisc) reads
+-- these channels x the event rates (approxRates) x the configured pickup share. The cooldown caps the
+-- stun spawn rate (min(rate, 1/cooldown)); base_remnant_duration_ms is the entity timer behind the
+-- pickup-share approximation.
+["ward_remnants_chance_to_spawn_orb_on_killing_enemy_%"] = {
+	mod("WardRemnantSpawnOnKillChance", "BASE", nil),
+},
+["ward_remnants_chance_to_spawn_remnant_on_stun_%"] = {
+	mod("WardRemnantSpawnOnStunChance", "BASE", nil),
+},
+["ward_remnants_spawn_remnant_on_stun_cooldown_ms"] = {
+	mod("WardRemnantSpawnOnStunCooldown", "BASE", nil),
+},
 ["breach_flame_life_leech_%"] = {
 	mod("BreachFlameLifeLeech", "BASE", nil),
 },

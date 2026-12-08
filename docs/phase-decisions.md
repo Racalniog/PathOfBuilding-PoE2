@@ -340,3 +340,50 @@ increment needs is recorded here the day it is made.
   Hammer of the Gods, `--approx`, rare-only): rc=0, no errors, build saved — the block-rate path
   executed throughout (the rare-only build carries no block-charge source, so the term stays 0; the
   channel/rate wiring is spec-proven end-to-end).
+
+## D-014 increment 3 (2026-12-08): remnant orb ward recovery — entity-lifecycle foundation, recovery side
+
+- **What shipped:** new `approxRemnantPickupShare` float option (approximations-gated via
+  `ifOption = "useApproximations"`, default 50, ponytail-marked) ->
+  `Multiplier:ApproxRemnantPickupShare` (ConfigOptions.lua). `CalcPerform.lua` `doActorMisc` gains a
+  remnant-orb recovery term gated on `Condition:UseApproximations`: it scans
+  `env.player.activeSkillList` for `SkillType.GeneratesRemnants` skills, ward per orb =
+  `WardGainPerRemnant x RemnantEffect` (floored); spawn rate = kill rate x
+  `WardRemnantSpawnOnKillChance` + stun rate x `WardRemnantSpawnOnStunChance` (capped at
+  1/`WardRemnantSpawnOnStunCooldown` seconds); recovery = (onKill + onStun) x wardPerOrb x pickupShare
+  -> `output.RemnantWardRecovery` + breakdown line "remnant ward recovery per second, approx.". The
+  stun rate needs `HeavyStunBuildupAvg` (offence step 8, runs after this point), so the first pass
+  requests `ApproxFeedsSecondPass` (the Archon pattern) and the term is computed on the second pass
+  off the first pass's `approxRates`. Three SkillStatMap channels
+  (`ward_remnants_chance_to_spawn_orb_on_killing_enemy_%`,
+  `ward_remnants_chance_to_spawn_remnant_on_stun_%`,
+  `ward_remnants_spawn_remnant_on_stun_cooldown_ms`) moved from SkillStatNoCalc to mapped; the
+  already-mapped `ward_remnants_gain_per_globe`/`RemnantEffect` feed ward-per-orb. `BuildOptimizer.lua`
+  `recoveryRate` adds `output.RemnantWardRecovery or 0` — no optimizer-side gate needed, the engine
+  term is already gated on `Condition:UseApproximations` (nil, counted as 0, without it).
+- **Design decision (task 22 fork, user chose option b):** the recovery-side orb family feeding the
+  optimizer's `--survivability`/`--recovery` consumer, rather than a damage-side entity family. The
+  pickup share is the entity-with-timer approximation: orbs despawn `base_remnant_duration_ms` after
+  spawning if not collected, so only a share is recovered. GUI tag = the option lives in the
+  Approximations section behind the master toggle, per the D-014 directive.
+- **Ponytail/caveats:** ward only (Remnants of Kalguur); the life family (Grim Feast — on minion death
+  in your Presence) and the mana family (Mana Remnants — on kill/crit vs an elementally ailed enemy)
+  are not modelled, and mana is not a survivability pool anyway; the pickup share is a flat guess
+  (50%), not derived from remnant duration / pickup range / movement. Upgrade path = the life/mana
+  families + a pickup-share model (Phase 6 calibration).
+- **Optimizer-reachability caveat:** the optimizer cannot reach the term today — it builds around a
+  damage skill (`--skill "Remnants of Kalguur"` -> "Optimisation failed: The skill deals no damage in
+  this setup"), and Kalguur is no aux candidate (no `GlobalEffect` tag -> `hasGlobalEffect` false).
+  The rare-only run proves rc=0 and the `recoveryRate` consumer path executed; the term stays 0
+  without the gem socketed. Upgrade path = aux-candidate selection for recovery buffs, or a
+  seed-based proof.
+- **Verify:** `spec/System/TestRemnantOrbRecovery_spec.lua` **4/0** (kill-spawn recovery 51.25 +
+  linearity in the kill rate; pickup share 100% -> 51.25, 50% -> 25.625, 0% -> 0; Fireball main skill
+  adds the stun-spawn term, directional `> 51.25` — the exact stun count depends on the build's hit
+  chance; approximations off -> `RemnantWardRecovery` nil); full suite **1216/0/0/0 in 734.9 s**
+  `DONE exit=0` (baseline 1212 + 4); reload-check **FAILURES 0** (fields 701/694); census delta **0**
+  (active 380 -> 380 — the 3 stats moved NoCalc -> mapped, none newly unmapped); minimal optimizer
+  run (Warrior/Titan, Hammer of the Gods, `--approx --survivability 0.3 --recovery 4`, rare-only):
+  build saved, 0 errors — the recovery consumer path executed; the term stays 0 because the rare-only
+  build carries no remnant skill (see the optimizer-reachability caveat; the engine wiring is
+  spec-proven end-to-end).

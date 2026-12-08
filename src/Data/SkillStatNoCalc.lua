@@ -275,8 +275,5 @@ return {
 	["wall_maximum_length"] = true,
 	["wall_maximum_length_+%"] = true,
 	["warcry_echo_delay_ms_from_support"] = true,
-	["ward_remnants_chance_to_spawn_orb_on_killing_enemy_%"] = true,
-	["ward_remnants_chance_to_spawn_remnant_on_stun_%"] = true,
-	["ward_remnants_spawn_remnant_on_stun_cooldown_ms"] = true,
 	["wolf_pounce_mark_shockwave_delay_ms"] = true,
 }
