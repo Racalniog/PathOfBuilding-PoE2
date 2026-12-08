@@ -2655,6 +2655,33 @@ player-defence support stats the census finds, same shape as Steadfast's stun ha
 the same spec pattern. The "buffs→modDB merge decision point" C2 deferred is dissolved — the
 merge was always there.
 
+**E4 completion adjudication (2026-12-08, window E).** Census sweep for remaining
+player-defence support stats (the E4 "same shape as Steadfast's stun half" criterion) found
+**no clean E4 wire left**. Every candidate belongs to a different mechanic:
+
+- `rip_support_life_regeneration_rate_+%` (sup_str, Rip gem) — **verified**: it sits in the Rip
+  gem's `constantStats` beside `create_life_remnant_on_melee_kill_bleeding_enemy_%` and
+  `rip_support_life_remnant_creation_radius`; it is the Life-Remnant spawn/buff loop (A8/E2),
+  not an unconditional player buff.
+- `support_greatwood_life_regeneration_rate_per_minute_%_per_totem_in_radius` — **E3 positional**
+  (totem-in-radius count), per the Cirel's-totem precedent (L2065).
+- `support_life_flask_charges_gained_+%_final_from_killing_blow` — needs the flask-charge
+  killing-blow trigger, not a player-buff wire.
+- `support_healing_runes_healing_per_ward_spent_` / `..._maximum_ward_spent_per_pulse_` — ward-spent
+  healing machinery, not a player-buff wire.
+- `support_minion_pact_user_life_%_removed_from_nearby_minion` — a minion *cost* (player pays Life
+  for the minion), not player defence.
+
+The Steadfast **AilmentThreshold** half stays deliberately deferred: `calcLib.val` returns 0 when
+`Sum("BASE")==0` and no BASE source exists (`PlayerAilmentThresholdLifeFactor`, Misc.lua:104, has
+zero consumers), so wiring `support_steadfast_ailment_threshold_+%_final_while_channelling` now would
+be inert; fixing it needs the CalcDefence:2103 `calcLib.val` refactor + a game-mechanics decision on
+the player ailment-threshold formula (an engine window, not a stat wire).
+
+**Verdict: E4 is complete** — routing settled (buffs reach modDB via GlobalEffect + condition tags),
+Steadfast stun half shipped (D8, spec 4/4), AilmentThreshold half documented as a deliberate inert
+deferral, and the census confirms no pure player-defence support stats remain unmapped.
+
 ---
 
 ## Window D9 — cost carriers: the "engine mini-task" was already built (committed)
