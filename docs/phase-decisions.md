@@ -622,3 +622,50 @@ increment needs is recorded here the day it is made.
   `--approx --survivability 0.3 --recovery 4`, rare-only, aux enabled): rc=0, score 1345574, saved build
   XML **byte-identical** to increment 8's; the TXT differs only in the coverage report — Support gems
   without a calculation **215 -> 214** (Gorge's stats are now mapped).
+
+## D-014 increment 10 (2026-12-08): entity-lifecycle family 2 — Cirel's Cultivation (Greatwood) per-totem scaling
+
+- **Goal:** the totem family on the entity-lifecycle foundation (family 1 = corpses, increment 8). Cirel's
+  Cultivation (Greatwood lineage support) caps the supported totem skill to one active totem (the limit
+  override is already mapped and covered by `TestTotemLimit`) and scales that totem's damage / area /
+  life-regen by the allied totems in radius, capped by the gem's own maximum (5). This increment maps the
+  four per-totem scaling stats.
+- **Mapping:** the four stats map on the supported skill's own mod list with the engine's
+  PerStat-on-TotemsSummoned convention (Hierophant's regen, "+Armour per Summoned Totem"), capped via
+  `limitVar = "GreatwoodTotemCap"`:
+  - `support_greatwood_maximum_number_of_active_totems_in_radius_for_effects` (5) ->
+    `Multiplier:GreatwoodTotemCap` (BASE) — the cap for the three scaling mods.
+  - `damage_+%_final_per_totem_in_radius_from_support_greatwood` (10) -> `Damage` MORE.
+  - `area_of_effect_+%_per_totem_in_radius_from_support_greatwood` (5) -> `AreaOfEffect` INC.
+  - `support_greatwood_life_regeneration_rate_per_minute_%_per_totem_in_radius` (60) -> `LifeRegenPercent`
+    BASE with `div = 60` (per-minute folded to per-second, like the sibling
+    `totems_regenerate_%_life_per_minute`).
+  The mods carry no `KeywordFlag.Totem`: they live on the supported (totem-only) skill's own list, so
+  every read of this skill's damage/area/regen is already a totem use — the keyword would only hide the
+  mods from standard reads without narrowing the applied scope (cf. ModParser's Hierophant regen, which
+  needs the keyword because it sits on the player modDB alongside non-totem regen).
+- **Deferred, with reasons:** `supported_by_greatwood` is a `SkillStatNoCalc` marker (like
+  `supported_by_inevitable_criticals`) with no consumer — a flag mapping was drafted and then dropped
+  (no consumer, no precedent). `support_greatwood_number_of_active_totems_in_base_radius_to_track` (=40)
+  is a radius-tracking limit with no engine consumer (totem radius geometry is not modelled).
+- **Ponytail:** "allied totems in radius" is approximated by all summoned totems (no radius geometry, and
+  the supported totem counts as one ally). Cirel's caps the limit to 1, so the per-totem count is 1 and
+  each benefit is its flat per-totem value (10% damage / 5% area / 1%/sec regen); upgrade path = a
+  totem-position/radius count model. Regen: the per-totem `LifeRegenPercent` lands on the supported
+  skill's list; whether the engine routes it to totem sustain or player recovery is unverified — upgrade
+  path = the regen-path audit (mirror ModParser:3309's player-modDB placement if player recovery is the
+  intent).
+- **Honest caveat:** damage/area scaling is verified at the mod-list level (`More("Damage") = 1.1`,
+  `Sum("INC","AreaOfEffect") = 5` on the supported skill) — the engine's test convention for damage mods;
+  the end-to-end group-pass DPS is not asserted here. The rare-only optimizer build excludes lineage gems
+  (`--no-lineage`), so Cirel's is never socketed and the term is structurally 0 there.
+- **Verify:** `TestGreatwoodTotem_spec.lua` **2/0**: with Cirel's, cap=5, damage MORE=1.1 (10% x min(1
+  totem, cap)), area INC=5, regen=1%/sec; without the support, all three absent. `TestTotemLimit_spec.lua`
+  **2/0** unchanged (the limit override is orthogonal). Full suite **1233/0/0/0 in 827.8 s** `DONE
+  exit=0` (baseline 1231 + 2); reload-check **FAILURES 0** (fields 701/694, bit-identical); census delta
+  **0/-4** (active 380, support 253 -> 249 — the four mapped constant stats; `supported_by_greatwood` is
+  NoCalc so not counted, and the track-radius stat stays unmapped). Minimal optimizer run (Warrior/Titan,
+  Hammer of the Gods, `--approx --survivability 0.3 --recovery 4`, rare-only, aux enabled): rc=0, score
+  1345574, saved build XML **and** TXT **byte-identical** to increment 9's (lineage gems are excluded by
+  `--no-lineage` and absent from the coverage report, so — unlike increment 9's Gorge — coverage does not
+  shift).
