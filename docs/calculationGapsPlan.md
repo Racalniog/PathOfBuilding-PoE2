@@ -1284,6 +1284,22 @@ this setup" except the three grenades, which hit the watchdog. Sorted by cause:
   based DPS × uptime via `approxDodgeRollsPerSecond`, ConfigOptions:137, already used by Void
   Illusion); or (c) leave disabled (respect upstream). Not re-enabled unilaterally — overriding an
   intentional upstream disable without a spec risks regressions.
+
+  **A4/A5 adjudication (2026-12-08, tasks #9/#10) — dodge/ground hazard entities need focused engine windows.**
+  A4 Trail of Caltrops: a dodge-/projectile-triggered hazard that "maims and deals Attack area damage
+  when triggered" (TriggeredTrailOfCaltropsPlayer, act_dex.lua:9899; max 20 active). The 4 census
+  trigger stats (caltrops_on_dodge_X_triggers / caltrops_on_dodge_first_trigger_at_%_dodge /
+  trigger_caltrops_at_end_of_projectile_flight / generic_ongoing_trigger_does_not_use_energy) are
+  unmapped (absent from SkillStatMap) and have NO damage consumer — pob2 has no Caltrops hazard-damage
+  model, and the triggered-skill calc (calcs.triggers) is mostly disabled upstream (only
+  metaEnergyTrigger/supportTrigger re-enabled, CalcPerform.lua:4152-4156). A5 Briarpatch: only partial
+  handling exists (thorns-damage mod re-flag onto the spell, ThornsDamageApplyToSpellDamage,
+  CalcOffence.lua:931-938); the core "stores a share of Physical Attack damage, casts it as a Thorny
+  Ground spell" model needs a damage-store accumulator + ground-patch model (the A2 ground-coverage
+  issue — ground patches are inert without a coverage model). Both are substantial engine builds
+  (hazard-damage / damage-store + ground patches), not stat-wiring; the gap-plan approximation shapes
+  above ("hits per dodge × dodge input"; "stored share × Spell casts per second") are the build paths
+  for a focused window. Tasks #9/#10 blocked pending those windows.
 - **Grenades (fixed, 3 skills):** Cluster, Explosive and Voltaic Grenade scored 731, 2,810 and 1,300 with a Crossbow in the weapon step and then
   ran into the optimiser's watchdog (Lua memory 309 to 441 MB, 900 s without progress) after the first ascendancy test. The cause was not the
   calculation: the ascendancy phase of the passive tree loop could not terminate (the best candidate was a multiple-choice option node, e.g. Motoric
