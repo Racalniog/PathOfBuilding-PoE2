@@ -552,3 +552,36 @@ increment needs is recorded here the day it is made.
   and the mapping perturbs nothing; the coverage report independently corroborates the mapping: Support gems
   without a calculation **217 -> 215** (the two gems share the one stat name: the census counts -1 unique
   stat while the coverage report drops both gems, -2).
+
+## D-014 increment 8 (2026-12-08): entity-lifecycle foundation, family 1 — Corpses
+
+- **Goal:** the D-014 foundation's second pillar — entity-with-timer approximations. Corpses are the first
+  family: the engine had the consume half (`ConsumesCorpse` flag from the Profanity supports, the
+  `CorpseConsumed` condition, the `CorpseConsumedRecently` config count) but no lifecycle model; the mapping
+  ponytail named "a corpse generation/consumption model" as the upgrade path.
+- **Model:** kills leave corpses (one per kill — ponytail: not every kill leaves a consumable one); each
+  corpse despawns after the configured lifetime, so steady-state corpses = kill rate x lifetime; the
+  availability share per corpse-consuming use = min(1, steady state), as a percent. The entity-with-timer
+  shape of the remnant pickup share. The block lives in `doActorMisc` under `actor == env.player`, gated on
+  `Condition:UseApproximations`, and needs the second pass (`ApproxFeedsSecondPass`) because `rates.kills`
+  comes from the first pass's rates.
+- **Consumer gate:** only a build with a skill flagged `ConsumesCorpse` in `activeSkillList` (the Profanity
+  supports declare the spend on the supported skill) produces a share.
+- **New knob:** `approxCorpseLifetime` (seconds, Approximations section, default 4 — corpse lifetime is not
+  in the game data; 4 s is a guess, PoE1's Desecrate corpses lasted 6 s; ponytail + Phase 6 calibration).
+- **Honest caveat — inert term:** no scored consumer is wired yet (named in the code comment). Corpse
+  Conservation's not-consume chance (`base_chance_to_not_consume_corpse_%`) cannot combine with a flagged
+  consumer in current data (it requires `TargetsDestructibleCorpses`, and no such skill declares
+  `ConsumesCorpse`), and the corpse-side effects need their own channels: Gorge Support's flask charges on
+  corpse use (the `LifeFlaskChargesGenerated` channel is display-only) and Bitter Dead's consume count.
+  Those are increment 9's consumers, on top of this foundation.
+- **Verify:** new `TestCorpseLifecycle_spec.lua` **4/0** (Leap Slam + Profanity I on a Marauding Mace):
+  full share at 1 kill/s x 4 s; 50% at 0.25 x 2 s; capped at 100% at 0.5 x 4 s; 0 with no kills; nil when
+  no corpse-consuming skill is socketed; nil with approximations off. Full suite **1228/0/0/0 in 772.0 s**
+  `DONE exit=0` (baseline 1224 + 4); reload-check **FAILURES 0** (fields 701/694, bit-identical —
+  approximations off by default, the new term stays nil); census delta **0/0** (active 380, support 255 —
+  no new stat mappings; the conservation stat is deferred to increment 9 with its consumer). Minimal
+  optimizer run (Warrior/Titan, Hammer of the Gods, `--approx --survivability 0.3 --recovery 4`, rare-only,
+  aux enabled): rc=0 and the saved build is **byte-identical** to increment 7's (XML and TXT; score
+  1345574, aux peak 40230.3, Remnants of Kalguur still socketed) — the inert term executes without
+  perturbing the build.
