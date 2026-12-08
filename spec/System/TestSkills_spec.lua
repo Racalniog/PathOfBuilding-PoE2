@@ -1307,6 +1307,26 @@ describe("TestSkills", function()
 		assert.are.equals(30, build.calcsTab.mainEnv.enemyDB:Sum("BASE", nil, "LightningExposure"))
 	end)
 
+	it("Test Find Weakness inflicts Critical Weakness only against full life enemies", function()
+		-- 1.0.0: Ambush Support -> Find Weakness: inflicts 5 Critical Weakness on Hit vs Full Life enemies (official 1.0 EN notes L1147)
+		newBuild()
+		build.itemsTab:CreateDisplayItemFromRaw([[
+			New Item
+			Fanatic Greathammer
+			Quality: 0
+		]])
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab:PasteSocketGroup("Leap Slam 1/0  1\nFind Weakness 1/0  1")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		assert.is_nil(build.calcsTab.mainEnv.player.mainSkill.skillModList:Flag(nil, "ApplyCriticalWeakness"))
+
+		build.configTab.input.conditionEnemyFullLife = true
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		assert.is_true(build.calcsTab.mainEnv.player.mainSkill.skillModList:Flag(nil, "ApplyCriticalWeakness"))
+	end)
+
 	it("Test Potent Exposure only scales exposure from supported skills", function()
 		build.skillsTab:PasteSocketGroup("Fireball 20/0  1\nFire Exposure 1/0  1")
 		build.configTab.input.conditionEnemyFireExposure = true

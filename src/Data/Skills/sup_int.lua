@@ -523,8 +523,12 @@ skills["SupportAmbrosiaPlayer"] = {
 	}
 }
 skills["SupportAmbushPlayer"] = {
-	name = "Ambush",
-	description = "Supports any skill that Hits enemies, making it more likely to Critically Hit enemies on full life.",
+	-- 1.0.0: Ambush Support renamed to "Find Weakness"; +100% more Crit vs Full Life enemies replaced with
+	-- inflicting 5 Critical Weakness on Hit vs enemies on Full Life. [source: official 1.0 EN notes L1147]
+	-- Ponytail: the 5-stack count is not consumed (ApplyCriticalWeakness is a flag channel; stack count comes
+	-- from the enemy config, max 10). Upgrade path = per-stack inflict channel when one exists.
+	name = "Find Weakness",
+	description = "Supports any skill that Hits enemies, inflicting Critical Weakness on Hit against enemies on Full Life.",
 	color = 3,
 	support = true,
 	requireSkillTypes = { SkillType.Attack, SkillType.Damage, SkillType.CrossbowAmmoSkill, },
@@ -536,18 +540,19 @@ skills["SupportAmbushPlayer"] = {
 	},
 	statSets = {
 		[1] = {
-			label = "Ambush",
+			label = "Find Weakness",
 			incrementalEffectiveness = 0.054999999701977,
 			statDescriptionScope = "gem_stat_descriptions",
 			statMap = {
-				["support_ambush_critical_strike_chance_vs_enemies_on_full_life_+%_final"] = {
-					mod("CritChance", "MORE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "FullLife" }),
+				-- 1.0.0: was support_ambush_critical_strike_chance_vs_enemies_on_full_life_+%_final (CritChance MORE 100).
+				["inflict_critical_weakness_on_hit"] = {
+					mod("ApplyCriticalWeakness", "FLAG", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "FullLife" }),
 				},
 			},
 			baseFlags = {
 			},
 			constantStats = {
-				{ "support_ambush_critical_strike_chance_vs_enemies_on_full_life_+%_final", 100 },
+				{ "inflict_critical_weakness_on_hit", 5 },
 			},
 			stats = {
 			},
@@ -610,9 +615,10 @@ skills["SupportArcaneSurgePlayer"] = {
 			statDescriptionScope = "gem_stat_descriptions",
 			baseFlags = {
 			},
+			-- 1.0.0: Arcane Surge threshold 100% -> 40% of maximum Mana spent; duration 10s -> 8s. [source: official 1.0 EN notes L1152]
 			constantStats = {
-				{ "support_arcane_surge_base_duration_ms", 10000 },
-				{ "support_arcane_surge_gain_buff_on_%_of_maximum_mana_use_threshold", 100 },
+				{ "support_arcane_surge_base_duration_ms", 8000 },
+				{ "support_arcane_surge_gain_buff_on_%_of_maximum_mana_use_threshold", 40 },
 			},
 			stats = {
 			},

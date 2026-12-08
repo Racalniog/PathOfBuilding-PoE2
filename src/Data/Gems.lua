@@ -7337,7 +7337,8 @@ return {
 		naturalMaxLevel = 1,
 	},
 	["Metadata/Items/Gems/SkillGemAmbushSupport"] = {
-		name = "Ambush",
+		-- 1.0.0: renamed to Find Weakness and reworked (inflicts 5 Critical Weakness on Hit vs Full Life enemies). [source: official 1.0 EN notes L1147]
+		name = "Find Weakness",
 		gameId = "Metadata/Items/Gems/SupportGemAmbush",
 		variantId = "AmbushSupport",
 		grantedEffectId = "SupportAmbushPlayer",
