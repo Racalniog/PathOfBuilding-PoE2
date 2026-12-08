@@ -187,3 +187,33 @@ increment needs is recorded here the day it is made.
   lesson); the five remaining jagged carriers are documented dead-ends. This blocks JaggedGroundSupport
   spend conversions (Phase 2 item 3). Future work = the ground-sim window, not an analogy now.
   Documented, next increment continues.
+- **D-012 (2026-12-08, agent):** Phase3 item 9 (event-rate blockers, item-5 remainder) —
+  TRIAGED all 5 remaining families: **no unbuilt bounded analogy exists in any; documented,
+  no code change.** The one bounded analogy that fits the shape (a capped buildup-share proxy for
+  an event rate) is ALREADY built — the heavy-stun charge channel reads `HeavyStunBuildupAvg/100`
+  capped at 1 x hits (CalcPerform.lua:599-600, mirroring doInfusionApprox). Per-family verdicts:
+  (1) ARMOUR-BREAK UPTIME — gain channels (+25% physical/all DamageTaken, optional elemental,
+  CalcPerform.lua:886-903) are wired and gated by `Condition:ArmourFullyBroken`, which is a
+  USER-ASSERTED config toggle ("Is enemy Armour Broken?", CalcPerform.lua:1070) — the same
+  stopgap shape as A2/OnJaggedGround (D-011): toggle now, computed uptime model (hit rate x break
+  duration) is event-rate future work; a share guess would be circular (D12 addendum 2).
+  (2) GUARD-FROM-SACRIFICED-LIFE / LIFE-FLASK — static wiring DONE 2026-12-05 (Guard MAX sources
+  gated by `Condition:UseApproximations`: life-flask excess recovery ModParser.lua:5447, dodge-roll
+  rune :5454, savage hit :5452; plan "where we stand"): the bounded analogy IS built; the residual
+  event rate (exact life-spend timing/amount) is approximation-gated, not modelable.
+  (3) THORNS-ON-STUN + RETALIATION COOLDOWNS — thorns damage (ModFlag.Thorns), retaliation
+  SkillType + `UsedRetaliationRecently` condition (ModParser.lua:201/1366/2109/3286) and skill
+  cooldowns are all modelled; the residual is the on-stun TRIGGER event rate, which does not exist.
+  (4) STUN/FREEZE/HEAVY-STUN RATES AS EVENT SOURCES — the heavy-stun proxy above is the built
+  analogue; other event-source consumers would need a PoB event rate (none exists).
+  (5) DAZE MAGNITUDE/DURATION — the modelled parts work (DazeChance "Daze on Hit" ModParser.lua:
+  903-904/3683; `Dazed` actor condition :2169 "against dazed enemies"); magnitude/duration have NO
+  channel AND no shipped data source — every shipped Daze line is a chance or a condition (grep of
+  ModItem/ModItemExclusive/ModJewel/ModVeiled/QueryMods finds only "Daze on Hit" / "against Dazed
+  Enemies"), so the latent "Daze Duration" -> generic-Duration-INC parse shape (ModCache.lua:3246)
+  is INERT (never reached by any build); Daze is also absent from data.buildupTypes (Data.lua:420 =
+  Electrocute/Freeze/HeavyStun/Pin only), so the poise loop cannot host it without new buildup data.
+  Common thread: all five are event/timeline mechanics with no PoB event rate; config-share analogues
+  would ask the user for the modelled quantity (circular, D12 addendum 2) or guess a count
+  (semantically wrong); where a user-asserted stopgap fits the shape it is in place (armour-break
+  toggle, guard approximation gate). Future work = an event-rate/sim model, not an analogy now.

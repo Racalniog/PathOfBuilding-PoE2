@@ -206,6 +206,20 @@ projectile/over-cap), stun threshold, Parry (config + enemy debuff), Avoid Death
   condition and is absent from the poise/magnitude ailment loop (CalcOffence.lua:5748 covers
   Freeze/Electrocute/HeavyStun/Pin).
 
+TRIAGED 2026-12-08 (D-012): **no unbuilt bounded analogy in any of the 5; documented, no code
+change.** The one fitting analogy (capped buildup-share proxy) is ALREADY built — heavy-stun charge
+channel reads HeavyStunBuildupAvg/100 capped x hits (CalcPerform:599-600). (1) Armour-break: gain
+channels wired, gated by USER-ASSERTED `ArmourFullyBroken` toggle (CalcPerform:886-903/1070) = A2-shaped
+stopgap; uptime model = event-rate future work. (2) Guard-from-life-sacrifice/flask: static wiring
+DONE 2026-12-05 (Guard MAX + UseApproximations gate, ModParser:5447-5454). (3) Thorns-on-stun /
+retaliation: thorns + retaliation SkillType + UsedRetaliationRecently + cooldowns modelled; on-stun
+trigger event rate absent. (4) Stun/freeze/heavy-stun rates: heavy-stun proxy is the built analogue;
+rest need a PoB event rate. (5) Daze magnitude/duration: chance+condition modelled; magnitude/
+duration have NO channel AND no shipped data source (all shipped Daze lines are chance/condition —
+grep-verified), so the latent "Daze Duration"->generic-Duration parse (ModCache:3246) is INERT;
+Daze absent from buildupTypes (Data.lua:420). Common thread: event/timeline mechanics, no PoB event
+rate; config-share analogues would be circular guesses (D12 addendum 2).
+
 ### 10. Offering entity survivability
 
 DEAD END, do not re-explore: engine offerings (Bone/Pain/Soul) are modelled only as BUFFS
