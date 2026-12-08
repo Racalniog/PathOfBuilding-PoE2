@@ -1318,6 +1318,31 @@ this setup" except the three grenades, which hit the watchdog. Sorted by cause:
   above ("hits per dodge × dodge input"; "stored share × Spell casts per second") are the build paths
   for a focused window. Tasks #9/#10 blocked pending those windows.
 
+  **Window 11 (2026-12-08) verification + closure — A4 (task #10) and A5 (task #11) stay blocked,
+  deferred to a dedicated hazard/ground window. No honest stat-wiring shortcut exists for either.**
+  - A4 — the hazard DAMAGE channel already exists and is complete: `is_hazard` → `CanCreateHazards`
+    (SkillStatMap:1874) → `HazardRearmChance` → `DPS MORE` (CalcOffence:1702-1709), with the user
+    input `multiplierHazardsTriggeredRecently` (ConfigOptions:1819-1821) and the item/passive line
+    "hazards have X% chance to rearm" (ModParser:4949). The Caltrops skill data is complete too
+    (weapon physical damage × baseMultiplier 0.35→6.33, area 5/8, `global_maim_on_hit`, 8 s duration).
+    The missing piece is purely the TRIGGER SOURCE: `triggered_by_generic_ongoing_trigger` maps to
+    `skill("triggeredByMeta", true)` (SkillStatMap:195-197), but metaEnergyTrigger never fires for
+    Caltrops because TrailOfCaltropsPlayer carries `GeneratesEnergy` without `SkillType.Meta`
+    (CalcTriggers:1575-1581 requires both). Two unresolved items make this a window, not a wiring:
+    (i) the integration path is untraced — `calcs.offence` runs for `mainSkill` only
+    (CalcPerform:4158/4173), so how a hidden triggered skill earns its damage pass must be traced
+    end-to-end before a source handler can be trusted; (ii) `caltrops_on_dodge_X_triggers` (=3)
+    semantics have no readable source (Reddit blocked). The buff-side placement stats
+    (first_trigger_at_%=5, trigger_interval_%=20) and `global_maim_on_hit` (no enemy-movement-speed
+    channel — A2 finding) all wait on that source. Build path: dodge-trigger source handler
+    (supportTrigger pattern) + config-gated coverage share (A1 fissure pattern, default 0) +
+    X_triggers mapping + mainSkill-integration trace.
+  - A5 — re-confirmed: the only Briarpatch handling is the thorns-mod re-flag (CalcOffence:931-938,
+    verified verbatim). The damage-store accumulator (stored share of Physical Attack damage) and the
+    Thorny Ground patch both lack a model, and the ground patch is inert without the A2 coverage
+    simulation (A2 window: CLOSED, kind-3 future window). Build path recorded earlier: ComboStacks
+    accumulator precedent (064dcbdb8) for the store; ground share via the future coverage window.
+
   **A6/A7/A8 adjudication (2026-12-08, tasks #11/#12/#13) — summon/entity/orb-spawn mechanics, same engine-window category.**
   A6 Toads: a summon damage model is needed (Toad count → uptime share + Toad Elec/Phys reduction +
   Toad damage); no toad damage model exists (the Data.lua/PassiveTreeView "toad" matches are not damage
@@ -1329,6 +1354,20 @@ this setup" except the three grenades, which hit the watchdog. Sorted by cause:
   approxFireRemnantsPerSecond slot (ConfigOptions:186) is for Fire Infusion, a different mechanic. All
   three need substantial builds (summon-damage / entity-damage / spawn-approx), not stat-wiring. Tasks
   #11/#12/#13 blocked pending focused engine windows.
+
+  **Window 11 (2026-12-08) verification + closure — A6 (task #12), A7 (task #13), A8 (task #14)
+  stay blocked, deferred to the D12 entity-model window (table row "Haemocrystals / Caltrops-support /
+  Toads / Remnants entity models", shape = E1 consume-event + entity-with-timer, detonation timer ≈
+  Earthquake aftershock delay; research need = in-game entity rates). Re-verified this window:**
+  - A6 Toads: the only "toad" matches in Modules/Classes are substring false positives
+    (`toAddGems`, `modToAddNumber`); no toad damage/reduction model exists. Confirmed.
+  - A7 Haemocrystals: zero matches for haemocrystal/blood_crystal across Modules/Classes/SkillStatMap;
+    no entity-damage model exists. Confirmed.
+  - A8 Remnants: one nuance found — the resource-remnant channel DOES exist
+    (`SkillType.GeneratesRemnants` → `RemnantEffect` / `LifeGainPerRemnant` / `ManaGainPerRemnant`,
+    CalcOffence:1715-1740), and `approxFireRemnantsPerSecond` (ConfigOptions:190) is explicitly the
+    Fire Infusion input. The gap is the ORB-SPAWN remnants (Grim/Mana/Ward/Rip/Toads/Haemocrystals):
+    spawn-approx with no channel, confirmed. The D12 shape (entity-with-timer) covers the spawn side.
 - **Grenades (fixed, 3 skills):** Cluster, Explosive and Voltaic Grenade scored 731, 2,810 and 1,300 with a Crossbow in the weapon step and then
   ran into the optimiser's watchdog (Lua memory 309 to 441 MB, 900 s without progress) after the first ascendancy test. The cause was not the
   calculation: the ascendancy phase of the passive tree loop could not terminate (the best candidate was a multiple-choice option node, e.g. Motoric
