@@ -490,3 +490,31 @@ increment needs is recorded here the day it is made.
   --survivability 0.3 --recovery 4`, rare-only): rc=0, build saved, 0 errors — the charge/approximation path
   executed; the new terms stay 0 because the rare-only build carries no combo / perfect-timing support (the
   reachability caveat above).
+
+## D-014 increment 6 (2026-12-08): optimizer aux path reaches recovery buffs — Remnants of Kalguur socketed
+
+- **Problem:** increments 3-5 each had to document a "reachability caveat": the remnant recovery terms only
+  compute when a remnant gem is actually socketed, but the optimizer's `auxCandidates` gate admitted only gems
+  with a `hasGlobalEffect` mod. Remnant buffs carry no global-effect mod, so they were never aux candidates and
+  the terms were structurally unreachable from the optimizer.
+- **Fix:** `auxCandidates` (`src/Modules/BuildOptimizer.lua`) gains an `isRecoveryBuff` branch — a granted
+  effect carrying `SkillType.GeneratesRemnants` passes the gate even without `hasGlobalEffect`. Documented
+  in-code: *Remnants of Kalguur* (ward) is the socketable one that pays off; *Life Remnants* is `fromTree`
+  (allocated on the tree, never socketed — the existing `fromTree` exclusion already covers it); *Mana
+  Remnants'* recovery is not a survivability pool (`recoveryRate` excludes it).
+- **No new Approximations knob:** the change only broadens candidate selection; every modelling assumption
+  (`approxRemnantPickupShare` etc.) was already tagged in increments 3/4. The mark exclusion, spirit budget
+  and level requirement still apply to the new candidates.
+- **Verify:** new `TestBuildOptimizer_spec.lua` test "sockets a remnant buff gem as an aux skill when recovery
+  counts towards the score" (Warrior/Titan, Hammer of the Gods, auxSkills + approximations + survivability
+  0.3 + recoveryHorizon 4) asserts Remnants of Kalguur lands in a non-main group — 1 success / 0 failures
+  (29.8 s; deterministic, the optimizer has no RNG). `TestRemnantOrbRecovery_spec.lua` **8/0** unchanged.
+  Full suite **1223/0/0/0 in 679.1 s** `DONE exit=0` (baseline 1222 + 1); reload-check **FAILURES 0**
+  (fields 701/694, bit-identical — the change is optimizer-only); census delta: active **380 -> 380 (0)**,
+  support **256 -> 256 (0)** — the change maps no new stats, it only broadens which existing gems the aux
+  pass may select. Minimal optimizer run (Warrior/Titan, Hammer of the Gods, `--approx --survivability 0.3
+  --recovery 4`, rare-only, aux enabled): rc=0, build saved, 0 errors — `+ Remnants of Kalguur -> 39842.7`
+  then `Remnants of Kalguur supported by Remnant Potency III -> 40230.3` (log lines 12/14; saved build txt
+  line 26, xml `SkillGemRemnantsOfKalguur`); coverage unchanged (Skill 182/263, Support 217/567) — expected,
+  the change selects existing gems rather than mapping new stats. This retires the remnant-family
+  reachability caveat: the increment 3/4 terms are now reachable by the optimizer end-to-end.
