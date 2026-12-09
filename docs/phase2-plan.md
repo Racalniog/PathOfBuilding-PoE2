@@ -96,6 +96,16 @@ distribution (every additional projectile counts as a full hit).
 `support_echoing_cry_warcry_monster_power_+%_final` (EchoingCrySupport): skill-side numeric mods
 never reach the player-level WarcryPower read; needs a new propagation model.
 
+Same dead-end class (triage 2026-12-09, task #11): `warcry_grant_break_X_armour_on_hit`
+(Ferocious Roar) and the rest of the unmapped warcry census family (WolfArcticHowl
+`wolf_warcry_*`, ArcticArmour stacks). These are warcry→empowered-attack grants; the armour-break
+channel's `Condition:CanArmourBreak` gate reads only the MAIN skill's list (ConfigTab ifFlag), and
+the warcry empowerment propagation exists only under `env.mode_buffs` (CalcPerform buff exports).
+Mapping the stat onto the Armour Break sibling would put the flag on the warcry's own list where
+nothing reads it in normal mode — display-only misattribution, zero build impact (the optimiser
+never selects shapeshift-form warcries as the main skill). Needs the warcry-buff→attack
+propagation model first.
+
 ### 7. Remnant orb / recovery share — BUILT (D-014 inc 3/4)
 
 The ward-gain channel is built (window-15, `ffcafe122`); inc 3/4 built the remnant-orb recovery
