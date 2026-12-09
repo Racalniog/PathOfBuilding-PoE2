@@ -91,6 +91,19 @@ The count channel is live (Wildshards D13 precedent: expected-count pattern merg
 ProjectileCount); geometry needs a hit-distribution model — the engine never models hit
 distribution (every additional projectile counts as a full hit).
 
+**Geometry census triage (2026-12-09, task #11 D).** The ~39 unmapped geometry stats split in two:
+(a) a **count subset** that would merge onto the live count channels (`ballistic_projectiles_always_bounce`
+→ BounceCount, `number_of_projectiles_override` → ProjectileCount, `lightning_rod_number_of_chains_allowed`
+→ ChainCount, `lightning_spear_additional_number_to_split_when_charged` / `mana_tempest_*_split_*`
+→ SplitCount, `*_weapon_range` / `projectile_maximum_range_override` → Range) — buildable via the
+Wildshards expected-count precedent, but each belongs to a specific gem (ClusterGrenade, ToxicGrowth,
+ShockchainArrow, LightningSpear, Fireball…) whose optimizer reachability as main/aux skill is not
+established, so a blind merge risks display-only misattribution; (b) the **true-geometry tail**
+(cascade/contagion/sandstorm nova radius, placement ranges, dash/melee range, refire/aggro radius,
+niche flags) — no hit-distribution model exists (§5 above), so these stay blocked until that model
+is built. Adjudication: count subset deferred pending a reachability check per gem; true geometry
+blocked on the hit-distribution model (large build, user-prioritised).
+
 ### 6. Warcry-echo monster power
 
 `support_echoing_cry_warcry_monster_power_+%_final` (EchoingCrySupport): skill-side numeric mods
@@ -127,7 +140,22 @@ CalcPerform:3777; AilmentThreshold deferred on the calcLib.val zero-base).
   spec for ONE gem stat — fails rung 1.
 - `support_charged_shots_recover_%_mana_cost_on_use`: no cost-refund channel exists.
 - Stun-threshold stats whose conditions have no config source (`Condition:PerformingAction` /
-  `Condition:RunicFortress`): semantics not adjudicable offline.
+  `Condition:RunicFortress`): semantics not adjudicable offline. (Covers **Refutation**
+  `runic_fortress_stun_threshold_+%_final[_per_10_ward_spent]` — task #11 #5.)
+
+**Ward-spend / rune-conversion family — ADJUDICATED inert/thin (2026-12-09, task #11 #2–#4,#6–#8).**
+The rate channel (`WardPerSecondCost`, CalcTriggers:1852) exists, but the family's converters do not
+use it honestly. Rune-skill mechanics are **not modelled anywhere** in `src/Modules/` (grep
+`runic_boost`/`runic_fortress`/`ward_block`/rune-pulse → nothing): **RunicReprieve** (ward-block
+damage), **HealingRunes** (rune-pulse healing + ward-spent-per-pulse cap) and **FistOfKalguur**
+(cost→ward rune-boost) have no scoring consumer — mapping them would be display-only misattribution.
+The per-cast life/ward converters — **EternalMarch** (revive Minions with Life = %×ward spent; feeds
+minion Life, but there is no minion-toughness model and the `OnMinionRevive` channel is player
+recovery, not minion Life), **HollowShell** (ward spent → guard; guard is a per-hit absorb pool, not
+a rate), **AnimusExchange** (spend life → recover ward; a per-cast skill conversion with no uptime
+config, so it cannot fold into the rate-based `WardRegenRecovery` without a fabricated cast rate) —
+have no bounded honest term either. All seven fold into later increments only if a rune-model /
+minion-toughness model / cast-uptime config is built first. Census unchanged.
 
 ### 10. NoCalc inventory — map when the model exists
 
