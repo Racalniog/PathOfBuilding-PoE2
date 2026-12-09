@@ -2883,6 +2883,16 @@ return function(mod, flag, skill)
 ["recoup_mana_%_on_minion_death"] = {
 	mod("RecoupManaOnMinionDeath", "BASE", nil),
 },
+-- Deathmarch (D-014 inc 18.8, expose-only): a supported persistent minion dying heals nearby
+-- allied minions for a share of their life (and removes their ailments). The heal share and the
+-- radius are plain BASE stats; the expose-only drain-style term in CalcPerform turns the heal
+-- share into an event-rate number. The ailment removal is not modelled.
+["minion_on_death_heal_nearby_minions_for_%_of_life_and_remove_ailments"] = {
+	mod("MinionOnDeathHealLifePct", "BASE", nil),
+},
+["minion_on_death_heal_radius"] = {
+	mod("MinionOnDeathHealRadius", "BASE", nil),
+},
 ["minion_maximum_life_+%"] = {
 	mod("MinionModifier", "LIST", { mod = mod("Life", "INC", nil) }),
 },

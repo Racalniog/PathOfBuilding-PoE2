@@ -1194,6 +1194,27 @@ local function doActorMisc(env, actor)
 				end
 			end
 		end
+		-- Deathmarch (D-014 inc 18.8, expose-only): a supported persistent minion dying heals nearby
+		-- allied minions for a share of their life. Expose-only event-rate term: heal% x the configured
+		-- minion death rate, in "% of a nearby minion's life healed per second". The radius stat is mapped
+		-- but not used by the term (no nearby-geometry model), the minion life pool is not consulted, and
+		-- the ailment removal is not modelled.
+		-- ponytail: expose-only, no scoring consumer; upgrade path = a minion life pool + nearby-minion count.
+		if modDB:Flag(nil, "Condition:UseApproximations") and actor == env.player then
+			local deathmarchHeal = 0
+			for _, minionSkill in ipairs(env.player.activeSkillList) do
+				deathmarchHeal = deathmarchHeal + minionSkill.skillModList:Sum("BASE", minionSkill.skillCfg, "MinionOnDeathHealLifePct")
+			end
+			if deathmarchHeal > 0 and modDB:GetMultiplier("MortalMinionSkills") > 0 then
+				local healPctPerSec = deathmarchHeal * modDB:GetMultiplier("ApproxMinionDeathsPerSecond")
+				output.DeathmarchLifeHealPctPerSecond = healPctPerSec
+				if actor.breakdown then
+					actor.breakdown.DeathmarchLifeHealPctPerSecond = {
+						s_format("%.2f ^8(%% of a nearby minion's life healed per second by Deathmarch, expose-only approx.)", healPctPerSec),
+					}
+				end
+			end
+		end
 		-- Periodic charge spends (D-014 inc 18.5, expose-only): Charge Regulation consumes one Frenzy,
 		-- Power and Endurance charge every X ms while the persistent buff is active; Oil Barrage's
 		-- empowered channel consumes one Power charge every X ms while channeling with charges available.
