@@ -219,36 +219,62 @@ end
 -- Life and Energy Shield recovered per second: regeneration and recovery (on kill with
 -- approximations) net of degeneration, average recoup (the Comprehensive net figures already hold
 -- recoup and degeneration from enemies when the engine calculated them) and leech / gain on hit.
--- Flask recovery is taken out and re-counted at the configured uptime share (approxFlaskUptime,
--- default 0 = excluded): the engine counts a flask as a permanent rate, which would swamp everything
--- else (918 per second against 70 of regeneration in a Titan build), but a flask runs only while its
--- charges last. Energy Shield / Life recharge is counted at approxESRechargeUptime (default 0 =
+-- Flask recovery is taken out and re-counted at the flask's uptime share: the engine counts a flask
+-- as a permanent rate, which would swamp everything else (918 per second against 70 of regeneration
+-- in a Titan build), but a flask runs only while its charges last. With the approximations on and the
+-- build generating charges, the share is derived from the charge economy (D-014 inc 18.1): a flask
+-- lasts `duration` seconds per use and costs `chargesUsed` charges, so generation G (charges per
+-- second) keeps it active for min(1, G x duration / chargesUsed) of the horizon. Without generation
+-- (or with the approximations off) the configured flat share (approxFlaskUptime, default 0 =
+-- excluded) applies. Energy Shield / Life recharge is counted at approxESRechargeUptime (default 0 =
 -- excluded) because recharge stops when hit and the optimizer has no damage timeline.
--- ponytail: mana is still left out. Flask uptime is a fixed configured share, not derived from charge
--- generation (the engine has no charges-per-second model); upgrade path = flask recovery x the uptime
--- its charge generation allows, recharge x a simulated damage-taken timeline
+-- ponytail: mana is still left out. The derived share applies a build-wide generation to every flask
+-- of the resource (the charge pool is not shared between flasks); local flask mods
+-- (flaskData.gainBase/gainInc, never consumed elsewhere) are not folded in. Upgrade path = share the
+-- generation between the flasks of a resource + per-flask local generation; recharge x a simulated
+-- damage-taken timeline
 local function recoveryRate(output, env)
 	local life = output.ComprehensiveNetLifeRegen or ((output.NetLifeRegen or output.LifeRegenRecovery or 0) + (output.LifeRecoupRecoveryAvg or 0) - (output.LifeLossLostAvg or 0))
 	local shield = output.ComprehensiveNetEnergyShieldRegen or ((output.NetEnergyShieldRegen or output.EnergyShieldRegenRecovery or 0) + (output.EnergyShieldRecoupRecoveryAvg or 0))
 	local flasks = env and env.flasks
 	if flasks and next(flasks) then
 		-- The flask's recovery mods carry the flask's name as their source
-		local names = { }
+		local byName = { }
 		for item in pairs(flasks) do
-			names[item.name] = true
+			byName[item.name] = item
 		end
 		local modDB = env.player.modDB
-		-- Count the flask at the configured uptime share: scale the engine's flask rate by (1 - share)
-		-- before subtracting it, so share = 0 excludes the flask (default) and share = 1 counts it fully.
-		local flaskShare = modDB:Sum("BASE", nil, "FlaskUptimeShare") / 100
+		-- inc 18.1: derive the flask uptime share from the charge economy when the approximations are
+		-- on and the build generates charges; otherwise (or per resource without a generation channel)
+		-- fall back to the configured flat share. The engine's full flask rate is subtracted and the
+		-- kept share counted back, so a constant share reproduces the old flat-share behaviour exactly.
+		local approxOn = modDB:Flag(nil, "Condition:UseApproximations")
+		local function genRate(resource)
+			-- Charges per second: generic + resource-specific base generation, scaled by the gained
+			-- INC channels and the "charge recovery" INC (the engine's own gainMod semantics, Item.lua)
+			local gen = modDB:Sum("BASE", nil, "FlaskChargesGenerated") + modDB:Sum("BASE", nil, resource .. "FlaskChargesGenerated")
+			local inc = 1 + (modDB:Sum("INC", nil, "FlaskChargesGained") + modDB:Sum("INC", nil, resource .. "FlaskChargesGained")) / 100
+			return gen * inc * (1 + modDB:Sum("INC", nil, "FlaskChargeRecovery") / 100)
+		end
+		local derived = approxOn and { Life = genRate("Life") } or nil
 		for _, resource in ipairs({ "Life", "EnergyShield" }) do
-			local rate = 0
+			local rateMod = output[resource .. "RecoveryRateMod"] or 1
+			local flaskShare = modDB:Sum("BASE", nil, "FlaskUptimeShare") / 100
+			local total, kept = 0, 0
 			for _, entry in ipairs(modDB:Tabulate("BASE", nil, resource .. "Recovery")) do
-				if names[entry.mod.source] then
-					rate = rate + entry.value
+				local item = byName[entry.mod.source]
+				if item then
+					local share = flaskShare
+					local gen = derived and derived[resource]
+					local flaskData = item.flaskData
+					if gen and gen > 0 and flaskData and flaskData.duration > 0 and flaskData.chargesUsed > 0 then
+						share = m_min(1, gen * flaskData.duration / flaskData.chargesUsed)
+					end
+					total = total + entry.value
+					kept = kept + entry.value * share
 				end
 			end
-			rate = rate * (output[resource .. "RecoveryRateMod"] or 1) * (1 - flaskShare)
+			local rate = (total - kept) * rateMod
 			if resource == "Life" then
 				life = life - rate
 			else
