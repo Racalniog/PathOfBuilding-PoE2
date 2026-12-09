@@ -193,6 +193,13 @@ local configSettings = {
 	{ var = "approxFlaskUptime", type = "count", label = "Flask uptime (%):", ifOption = "useApproximations", defaultState = 0, tooltip = "Share of the survivability horizon that equipped flasks are active.\nA flask only recovers while its charges last, but the engine counts a flask's recovery as a\npermanent rate; the recovery rate counts flask recovery x this share. 0 = flasks excluded (default).\nWhen the build generates flask charges (and approximations are on), the share is derived from the\ncharge economy instead: min(1, charges generated per second x flask duration / charges used per use).\nThis configured value then only applies to flasks of resources with no charge generation (e.g. Energy\nShield recovery flasks). This is an approximation: the generation is a build-wide rate applied to\nevery flask of its resource. Upgrade path = share the generation between the flasks of a resource.", apply = function(val, modList, enemyModList)
 		modList:NewMod("FlaskUptimeShare", "BASE", m_min(m_max(val, 0), 100), "Config", { type = "Condition", var = "UseApproximations" })
 	end },
+	-- ponytail: D-014 approximation (inc 18.2) - the PoB data carries only the Bounty gems' "+% increased
+	-- charges gained from killing blow" INC, never the base grant per killing blow; 0 (excluded) is a
+	-- placeholder default and 1 charge per killing blow is the guess pending measurement. Upgrade path =
+	-- in-game measurement of the base grant (plan Phase 6).
+	{ var = "approxKillingBlowFlaskCharges", type = "float", label = "Killing-blow flask charges:", ifOption = "useApproximations", defaultState = 0, tooltip = "Flask charges granted per killing blow (an enemy killed by a skill with the Bounty support\nsocketed into it). The PoB data carries only the support's \"+% increased charges gained from killing\nblow\" stat, not the base grant, so this value is an approximation: 0 = excluded (default),\n1 = one charge per killing blow is a guess.\nThis is an approximation. Upgrade path = in-game measurement of the base grant (plan Phase 6).", apply = function(val, modList, enemyModList)
+		modList:NewMod("Multiplier:ApproxKillingBlowCharges", "BASE", m_max(val, 0), "Config", { type = "Condition", var = "UseApproximations" })
+	end },
 	-- ponytail: D-014 approximation - the engine has no armour-break timeline, so the +25% Fully Broken Armour
 	-- gain is scaled by this configured uptime share as a time-average (100% = broken the whole fight, the
 	-- pre-existing behaviour of the "Is enemy Armour Broken?" toggle). Upgrade path = an armour-break event/uptime model.

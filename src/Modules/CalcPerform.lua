@@ -1036,6 +1036,62 @@ local function doActorMisc(env, actor)
 			end
 		end
 		end
+		-- Killing blow (the Bounty family, D-014 inc 18.2): enemies killed by a skill with the Bounty
+		-- support socketed grant flask/charm charges, scaled by the gem's "charges gained from killing
+		-- blow" INC. The base grant per killing blow is not in the PoB data (the gems only carry the
+		-- INC), so it is the configured ApproxKillingBlowCharges (default 0 = excluded). The life/mana
+		-- charges join the flask Charges/s channels like the Gorge term above, so the flask uptime
+		-- derivation (BuildOptimizer recoveryRate) counts them; charm charges have no scored pool yet,
+		-- so they are reported only.
+		-- ponytail: every skill carrying the INC is credited the full kill rate (no per-skill kill
+		-- attribution) and the "_final" qualifier is folded into the plain INC sum; upgrade path =
+		-- damage-share kill attribution + final-INC ordering.
+		if modDB:Flag(nil, "Condition:UseApproximations") then
+			local kbLifeInc, kbManaInc, kbCharmInc = 0, 0, 0
+			for _, kbSkill in ipairs(env.player.activeSkillList) do
+				kbLifeInc = kbLifeInc + kbSkill.skillModList:Sum("INC", kbSkill.skillCfg, "LifeFlaskChargesGainedFromKillingBlow")
+				kbManaInc = kbManaInc + kbSkill.skillModList:Sum("INC", kbSkill.skillCfg, "ManaFlaskChargesGainedFromKillingBlow")
+				kbCharmInc = kbCharmInc + kbSkill.skillModList:Sum("INC", kbSkill.skillCfg, "CharmFlaskChargesGainedFromKillingBlow")
+			end
+			local kbBase = modDB:GetMultiplier("ApproxKillingBlowCharges")
+			if kbBase > 0 and (kbLifeInc > 0 or kbManaInc > 0 or kbCharmInc > 0) then
+				if env.approxPrev then
+					local rates = approxRates(env, env.approxPrev)
+					local kills = rates.kills or 0
+					local lifeCharges = kills * kbBase * (1 + kbLifeInc / 100)
+					local manaCharges = kills * kbBase * (1 + kbManaInc / 100)
+					local charmCharges = kills * kbBase * (1 + kbCharmInc / 100)
+					output.KillingBlowLifeFlaskChargeGen = lifeCharges
+					output.KillingBlowManaFlaskChargeGen = manaCharges
+					output.KillingBlowCharmFlaskChargeGen = charmCharges
+					if lifeCharges > 0 then
+						modDB:NewMod("LifeFlaskChargesGenerated", "BASE", lifeCharges, "Killing blow (approx.)")
+						if output.LifeFlaskChargeGen then
+							output.LifeFlaskChargeGen = output.LifeFlaskChargeGen + lifeCharges
+						end
+					end
+					if manaCharges > 0 then
+						modDB:NewMod("ManaFlaskChargesGenerated", "BASE", manaCharges, "Killing blow (approx.)")
+						if output.ManaFlaskChargeGen then
+							output.ManaFlaskChargeGen = output.ManaFlaskChargeGen + manaCharges
+						end
+					end
+					if actor.breakdown then
+						actor.breakdown.KillingBlowLifeFlaskChargeGen = {
+							s_format("%.2f ^8(life flask charges per second from killing blows, approx.)", lifeCharges),
+						}
+						actor.breakdown.KillingBlowManaFlaskChargeGen = {
+							s_format("%.2f ^8(mana flask charges per second from killing blows, approx.)", manaCharges),
+						}
+						actor.breakdown.KillingBlowCharmFlaskChargeGen = {
+							s_format("%.2f ^8(charm charges per second from killing blows, approx.)", charmCharges),
+						}
+					end
+				else
+					output.ApproxFeedsSecondPass = true
+				end
+			end
+		end
 		if modDB:Max(nil, "WitherEffectStack") then
 			modDB:NewMod("Condition:CanWither", "FLAG", true, "Config")
 			local effect = modDB:Max(nil, "WitherEffectStack")

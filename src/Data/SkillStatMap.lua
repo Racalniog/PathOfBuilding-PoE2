@@ -3926,6 +3926,19 @@ return function(mod, flag, skill)
 ["support_grants_X_mana_flask_charges_on_using_corpse"] = {
 	mod("ManaFlaskChargesOnCorpseUse", "BASE", nil),
 },
+-- Killing blow (the Bounty family): enemies killed by the supported skill grant flask/charm
+-- charges; the gem's "+% increased charges gained from killing blow" scales the grant. The base
+-- grant per killing blow is not in the PoB data, so CalcPerform reads it from the configured
+-- ApproxKillingBlowCharges approximation (D-014 inc 18.2).
+["support_life_flask_charges_gained_+%_final_from_killing_blow"] = {
+	mod("LifeFlaskChargesGainedFromKillingBlow", "INC", nil),
+},
+["support_mana_flask_charges_gained_+%_final_from_killing_blow"] = {
+	mod("ManaFlaskChargesGainedFromKillingBlow", "INC", nil),
+},
+["support_charm_charges_gained_+%_final_from_killing_blow"] = {
+	mod("CharmFlaskChargesGainedFromKillingBlow", "INC", nil),
+},
 -- Fist of Kalguur: Runically Boosted Slams gain extra Physical damage. The support only ever applies to Slams it
 -- Runically Boosts, so a socketed support is read as "boosted". ponytail: no ward-spend tracking, so the boost
 -- threshold is not checked; upgrade path = gate on the ward spent reaching the boost cost.
