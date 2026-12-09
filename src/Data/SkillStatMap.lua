@@ -3953,6 +3953,13 @@ return function(mod, flag, skill)
 ["feast_of_flesh_number_of_corpses"] = {
 	mod("FeastOfFleshCorpsesPerUse", "BASE", nil),
 },
+-- Bitter Dead (D-014 inc 18.4): consumes up to N corpses per use; each becomes a core that
+-- explodes, so damage scales with cores consumed. The consume count is the gem's own stat;
+-- CalcPerform turns it (x corpse supply per use) into a "Damage" MORE multiplier on the skill.
+-- ponytail: supply is the kill flow, not a stock/lifetime model.
+["volatile_dead_base_number_of_corpses_to_consume"] = {
+	mod("VolatileDeadCorpsesToConsume", "BASE", nil),
+},
 -- Fist of Kalguur: Runically Boosted Slams gain extra Physical damage. The support only ever applies to Slams it
 -- Runically Boosts, so a socketed support is read as "boosted". ponytail: no ward-spend tracking, so the boost
 -- threshold is not checked; upgrade path = gate on the ward spent reaching the boost cost.

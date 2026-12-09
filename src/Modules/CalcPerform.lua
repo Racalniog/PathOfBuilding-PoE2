@@ -974,6 +974,7 @@ local function doActorMisc(env, actor)
 			local corpseConsumer = false
 			local gorgeLife, gorgeMana = 0, 0
 			local feastLife, feastMana, feastCorpses = 0, 0, 0
+			local bitterCorpses, bitterSkill = 0, nil
 			for _, corpseSkill in ipairs(env.player.activeSkillList) do
 				-- A corpse consumer is either the Profanity supports' declared spend or a skill that
 				-- consumes corpses by design (SkillType.TargetsDestructibleCorpses — "Consumes corpses on
@@ -989,6 +990,11 @@ local function doActorMisc(env, actor)
 					feastLife = feastLife + corpseSkill.skillModList:Sum("BASE", corpseSkill.skillCfg, "FeastOfFleshLifePerCorpse")
 					feastMana = feastMana + corpseSkill.skillModList:Sum("BASE", corpseSkill.skillCfg, "FeastOfFleshManaPerCorpse")
 					feastCorpses = feastCorpses + corpseSkill.skillModList:Sum("BASE", corpseSkill.skillCfg, "FeastOfFleshCorpsesPerUse")
+					local bdCorpses = corpseSkill.skillModList:Sum("BASE", corpseSkill.skillCfg, "VolatileDeadCorpsesToConsume")
+					if bdCorpses > 0 then
+						bitterCorpses = bitterCorpses + bdCorpses
+						bitterSkill = corpseSkill
+					end
 				end
 			end
 			if corpseConsumer then
@@ -1064,6 +1070,30 @@ local function doActorMisc(env, actor)
 							actor.breakdown.CorpseFeastManaRecovery = {
 								s_format("%.1f ^8(mana recovery per second from Feast of Flesh, approx.)", feastManaRate),
 							}
+						end
+					end
+					-- Bitter Dead (D-014 inc 18.4): consume-count model. The gem consumes up to N corpses
+					-- per use (volatile_dead_base_number_of_corpses_to_consume); each becomes a core that
+					-- explodes, so damage scales with the cores actually consumed. Supply per use = kill
+					-- rate / use rate (one corpse per kill, the inc-8 lifecycle input), capped at the gem
+					-- consume count. The core-count multiplier lands on the consuming skill's own "Damage"
+					-- MORE channel so this pass's offence scores it; guarded to the player actor so a
+					-- minion build does not double-add onto the shared skill list.
+					-- ponytail: corpse supply is the kill flow (stock accumulation, corpse lifetime and
+					-- Corpse Conservation's not-consume chance are ignored) and the statset baseline is
+					-- taken as one core; upgrade path = supply/demand equilibrium + consumption timing.
+					if bitterCorpses > 0 and bitterSkill and actor == env.player then
+						local useRate = rates.speed or 0
+						local corpsesPerUse = useRate > 0 and (rates.kills or 0) / useRate or 0
+						local consumed = m_min(bitterCorpses, corpsesPerUse)
+						output.BitterDeadCorpsesConsumed = consumed
+						if actor.breakdown then
+							actor.breakdown.BitterDeadCorpsesConsumed = {
+								s_format("%.2f ^8(Bitter Dead cores per use, up to %.0f, approx.)", consumed, bitterCorpses),
+							}
+						end
+						if consumed >= 1 then
+							bitterSkill.skillModList:NewMod("Damage", "MORE", (consumed - 1) * 100, "Bitter Dead (approx.)")
 						end
 					end
 				else
