@@ -630,6 +630,7 @@ local modNameList = {
 	["totem placement range"] = "TotemPlacementRange", -- nothing reads it: the distance a Totem can be placed at doesn't change the calculation
 	["totem life"] = "TotemLife",
 	["totem duration"] = "TotemDuration",
+	["your totem limit"] = "ActiveTotemLimit",
 	["maximum number of summoned totems"] = "ActiveTotemLimit",
 	["maximum number of summoned totems."] = "ActiveTotemLimit", -- Mark plz
 	["maximum number of summoned ballista totems"] = { "ActiveBallistaLimit", tag = { type = "SkillType", skillType = SkillType.TotemsAreBallistae } },
