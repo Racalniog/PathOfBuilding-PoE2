@@ -3364,6 +3364,15 @@ return function(mod, flag, skill)
 ["charge_skip_consume_chance_%"] = {
 	mod("ChargeNotRemovedChance", "BASE", nil),
 },
+-- Periodic charge spends (D-014 inc 18.5, expose-only): the interval in ms between automatic charge
+-- removals while the skill is active. The steady drain rate is exposed by the CalcPerform approx
+-- block; integration into the charge-economy average is branch B (not built).
+["consume_frenzy_power_and_endurance_charge_every_x_ms"] = {
+	mod("ChargeRegulationSpendInterval", "BASE", nil),
+},
+["electric_spit_empowered_channel_consume_power_charge_per_X_ms"] = {
+	mod("EmpoweredChannelPowerSpendInterval", "BASE", nil),
+},
 ["apply_X_armour_break_on_hit"] = {
 	flag("Condition:CanArmourBreak", { type = "GlobalEffect", effectType = "Buff", effectName = "ArmourBreak" }),
 	mod("ArmourBreakPerHit", "BASE", nil),

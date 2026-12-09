@@ -1194,6 +1194,37 @@ local function doActorMisc(env, actor)
 				end
 			end
 		end
+		-- Periodic charge spends (D-014 inc 18.5, expose-only): Charge Regulation consumes one Frenzy,
+		-- Power and Endurance charge every X ms while the persistent buff is active; Oil Barrage's
+		-- empowered channel consumes one Power charge every X ms while channeling with charges available.
+		-- The intervals live on each skill's own mod list; this exposes the steady drain rate without
+		-- feeding the charge-economy average (branch B = timer-based removal integration, not built).
+		-- ponytail: expose-only, no scoring consumer yet; upgrade path = the charge-economy spend term.
+		if modDB:Flag(nil, "Condition:UseApproximations") and actor == env.player then
+			local chargeRegInterval, empoweredInterval = 0, 0
+			for _, act in ipairs(env.player.activeSkillList) do
+				chargeRegInterval = chargeRegInterval + act.skillModList:Sum("BASE", act.skillCfg, "ChargeRegulationSpendInterval")
+				empoweredInterval = empoweredInterval + act.skillModList:Sum("BASE", act.skillCfg, "EmpoweredChannelPowerSpendInterval")
+			end
+			if chargeRegInterval > 0 then
+				local drain = 3000 / chargeRegInterval -- 1 Frenzy + 1 Power + 1 Endurance per tick
+				output.ChargeRegulationChargeDrain = drain
+				if actor.breakdown then
+					actor.breakdown.ChargeRegulationChargeDrain = {
+						s_format("%.2f ^8(charages/sec drained by Charge Regulation, expose-only approx.)", drain),
+					}
+				end
+			end
+			if empoweredInterval > 0 then
+				local drain = 1000 / empoweredInterval
+				output.EmpoweredChannelPowerDrain = drain
+				if actor.breakdown then
+					actor.breakdown.EmpoweredChannelPowerDrain = {
+						s_format("%.2f ^8(power charges/sec drained by the empowered channel while charges last, expose-only approx.)", drain),
+					}
+				end
+			end
+		end
 		if modDB:Max(nil, "WitherEffectStack") then
 			modDB:NewMod("Condition:CanWither", "FLAG", true, "Config")
 			local effect = modDB:Max(nil, "WitherEffectStack")
