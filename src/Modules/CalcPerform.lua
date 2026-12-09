@@ -927,18 +927,21 @@ local function doActorMisc(env, actor)
 						local wardRecovery, lifeRecovery, manaRecovery = 0, 0, 0
 						for _, rs in ipairs(remnantSkills) do
 							local skillModList, cfg, perOrb = rs[1], rs[2], rs[3]
+							-- D-014 inc 18.7: Fleeting/Harmonic Remnants grant a chance to create an additional
+							-- remnant; model it as a multiplier on the expected spawn count.
+							local additionalRemnant = 1 + skillModList:Sum("BASE", cfg, "AdditionalRemnantChance") / 100
 							-- Ward: Remnants of Kalguur — on kill + on stun (the stun spawn is cooldown-limited)
 							local wardOnKill = m_min(skillModList:Sum("BASE", cfg, "WardRemnantSpawnOnKillChance"), 100) / 100 * (rates.kills or 0)
 							local wardOnStun = capped(m_min(skillModList:Sum("BASE", cfg, "WardRemnantSpawnOnStunChance"), 100) / 100 * (rates.stuns or 0), skillModList:Sum("BASE", cfg, "WardRemnantSpawnOnStunCooldown"))
-							wardRecovery = wardRecovery + (wardOnKill + wardOnStun) * perOrb[1] * pickupShare
+							wardRecovery = wardRecovery + (wardOnKill + wardOnStun) * additionalRemnant * perOrb[1] * pickupShare
 							-- Life: Life Remnants — on kill + unconditioned on hit (the hit spawn is cooldown-limited)
 							local lifeOnKill = m_min(skillModList:Sum("BASE", cfg, "LifeRemnantSpawnOnKillChance"), 100) / 100 * (rates.kills or 0)
 							local lifeOnHit = capped(rates.hits or 0, skillModList:Sum("BASE", cfg, "LifeRemnantSpawnOnHitCooldown"))
-							lifeRecovery = lifeRecovery + (lifeOnKill + lifeOnHit) * perOrb[2] * pickupShare
+							lifeRecovery = lifeRecovery + (lifeOnKill + lifeOnHit) * additionalRemnant * perOrb[2] * pickupShare
 							-- Mana: Mana Remnants — both events are gated on an Elemental Ailment on the enemy
 							local manaOnKill = m_min(skillModList:Sum("BASE", cfg, "ManaRemnantSpawnOnKillChance"), 100) / 100 * (rates.kills or 0) * ailedShare
 							local manaOnCrit = capped(rates.crits or 0, skillModList:Sum("BASE", cfg, "ManaRemnantSpawnOnCritCooldown")) * ailedShare
-							manaRecovery = manaRecovery + (manaOnKill + manaOnCrit) * perOrb[3] * pickupShare
+							manaRecovery = manaRecovery + (manaOnKill + manaOnCrit) * additionalRemnant * perOrb[3] * pickupShare
 						end
 						output.RemnantWardRecovery = wardRecovery
 						output.RemnantLifeRecovery = lifeRecovery

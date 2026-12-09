@@ -100,9 +100,10 @@ never reach the player-level WarcryPower read; needs a new propagation model.
 
 The ward-gain channel is built (window-15, `ffcafe122`); inc 3/4 built the remnant-orb recovery
 terms (ward/life/mana recovery per second off kill/hit/crit rates x `ApproxRemnantPickupShare`,
-CalcPerform doActorMisc, gated on `UseApproximations`). Conditional-spawn remnants
-(FleetingRemnants additional-remnant chance, RipSupport conditioned spawn, SelflessRemnants,
-Khatals CDR-on-collection) fold into inc 18.6+.
+CalcPerform doActorMisc, gated on `UseApproximations`). The FleetingRemnants/Harmonic Remnants II
+additional-remnant chance is modelled as a spawn-count multiplier in the same term (D-014 inc 18.7,
+`AdditionalRemnantChance`); the remaining conditional-spawn remnants (RipSupport conditioned spawn,
+SelflessRemnants, Khatals CDR-on-collection) fold into later increments.
 
 ### 8. E4 remainder — support → player-defence routing
 

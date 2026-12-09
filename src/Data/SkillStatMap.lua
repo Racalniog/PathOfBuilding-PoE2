@@ -3639,6 +3639,11 @@ return function(mod, flag, skill)
 ["mana_remnants_spawn_remnant_on_crit_vs_elemental_ailment_enemy_every_X_ms"] = {
 	mod("ManaRemnantSpawnOnCritCooldown", "BASE", nil),
 },
+-- D-014 inc 18.7: Fleeting/Harmonic Remnants grant a chance to create an additional remnant; the
+-- remnant orb-recovery term in CalcPerform multiplies the expected spawn count by (1 + this / 100).
+["chance_%_to_create_additional_remnant"] = {
+	mod("AdditionalRemnantChance", "BASE", nil),
+},
 ["breach_flame_life_leech_%"] = {
 	mod("BreachFlameLifeLeech", "BASE", nil),
 },
