@@ -1158,6 +1158,39 @@ local function doActorMisc(env, actor)
 				end
 			end
 		end
+		-- Essence Harvest (D-014 inc 18.6): a supported minion dying recoups a share of your maximum
+		-- Mana. The support stat lands on the supported minion skill's mod list (like the Gorge term);
+		-- the recovery is to the player. Steady rate = recoup% x maximum Mana x the configured minion
+		-- death rate. Maximum Mana is read from the first pass (env.approxPrev.Mana) because this runs
+		-- in doActorMisc before the current pass computes its life/mana pools.
+		-- ponytail: the death rate is the flat configured guess (ApproxMinionDeathsPerSecond), not
+		-- derived from minion toughness or combat intensity, and the recoup is flattened to a steady
+		-- rate (the engine's standard rate representation); upgrade path = a minion-survivability
+		-- death-rate model.
+		if modDB:Flag(nil, "Condition:UseApproximations") then
+			local essenceRecoup = 0
+			for _, minionSkill in ipairs(env.player.activeSkillList) do
+				essenceRecoup = essenceRecoup + minionSkill.skillModList:Sum("BASE", minionSkill.skillCfg, "RecoupManaOnMinionDeath")
+			end
+			if essenceRecoup > 0 and actor == env.player and modDB:GetMultiplier("MortalMinionSkills") > 0 then
+				if env.approxPrev then
+					local maxMana = env.approxPrev.Mana or 0
+					local deathsPerSec = modDB:GetMultiplier("ApproxMinionDeathsPerSecond")
+					local manaRate = essenceRecoup / 100 * maxMana * deathsPerSec
+					output.EssenceHarvestManaRecovery = manaRate
+					if manaRate > 0 then
+						modDB:NewMod("ManaRecovery", "BASE", manaRate, "Essence Harvest (approx.)")
+					end
+					if actor.breakdown then
+						actor.breakdown.EssenceHarvestManaRecovery = {
+							s_format("%.1f ^8(mana recovery per second from Essence Harvest, approx.)", manaRate),
+						}
+					end
+				else
+					output.ApproxFeedsSecondPass = true
+				end
+			end
+		end
 		if modDB:Max(nil, "WitherEffectStack") then
 			modDB:NewMod("Condition:CanWither", "FLAG", true, "Config")
 			local effect = modDB:Max(nil, "WitherEffectStack")

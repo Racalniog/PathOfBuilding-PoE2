@@ -2877,6 +2877,12 @@ return function(mod, flag, skill)
 ["minion_accuracy_rating_+%"] = {
 	mod("MinionModifier", "LIST", { mod = mod("Accuracy", "INC", nil) }),
 },
+-- Essence Harvest (D-014 inc 18.6): a supported minion dying recoups a share of your maximum Mana.
+-- The support stat lands on the supported minion skill's mod list; the recovery is to the player, so
+-- it is a plain BASE value read by CalcPerform's minion-death recovery term (not a MinionModifier).
+["recoup_mana_%_on_minion_death"] = {
+	mod("RecoupManaOnMinionDeath", "BASE", nil),
+},
 ["minion_maximum_life_+%"] = {
 	mod("MinionModifier", "LIST", { mod = mod("Life", "INC", nil) }),
 },
