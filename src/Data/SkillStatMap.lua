@@ -3939,6 +3939,20 @@ return function(mod, flag, skill)
 ["support_charm_charges_gained_+%_final_from_killing_blow"] = {
 	mod("CharmFlaskChargesGainedFromKillingBlow", "INC", nil),
 },
+-- Feast of Flesh (D-014 inc 18.3): consume corpses near you to recover Life/Mana over a short
+-- time per corpse consumed. The per-corpse amounts and the corpse count are the skill's own
+-- stats; CalcPerform's corpse block turns them into a steady recovery rate (the 3 s window is
+-- flattened and tagged). The skill is granted by an item (fromItem), so the optimizer's socket
+-- pool never offers it; the term scores whenever the skill is active from any source.
+["feast_of_flesh_recover_X_life_per_corpse_consumed"] = {
+	mod("FeastOfFleshLifePerCorpse", "BASE", nil),
+},
+["feast_of_flesh_recover_X_mana_per_corpse_consumed"] = {
+	mod("FeastOfFleshManaPerCorpse", "BASE", nil),
+},
+["feast_of_flesh_number_of_corpses"] = {
+	mod("FeastOfFleshCorpsesPerUse", "BASE", nil),
+},
 -- Fist of Kalguur: Runically Boosted Slams gain extra Physical damage. The support only ever applies to Slams it
 -- Runically Boosts, so a socketed support is read as "boosted". ponytail: no ward-spend tracking, so the boost
 -- threshold is not checked; upgrade path = gate on the ward spent reaching the boost cost.

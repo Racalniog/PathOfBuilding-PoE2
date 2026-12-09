@@ -973,6 +973,7 @@ local function doActorMisc(env, actor)
 		if modDB:Flag(nil, "Condition:UseApproximations") then
 			local corpseConsumer = false
 			local gorgeLife, gorgeMana = 0, 0
+			local feastLife, feastMana, feastCorpses = 0, 0, 0
 			for _, corpseSkill in ipairs(env.player.activeSkillList) do
 				-- A corpse consumer is either the Profanity supports' declared spend or a skill that
 				-- consumes corpses by design (SkillType.TargetsDestructibleCorpses — "Consumes corpses on
@@ -983,6 +984,11 @@ local function doActorMisc(env, actor)
 					-- per corpse consumed (the stat lands on the supported skill's mod list).
 					gorgeLife = gorgeLife + corpseSkill.skillModList:Sum("BASE", corpseSkill.skillCfg, "LifeFlaskChargesOnCorpseUse")
 					gorgeMana = gorgeMana + corpseSkill.skillModList:Sum("BASE", corpseSkill.skillCfg, "ManaFlaskChargesOnCorpseUse")
+					-- Feast of Flesh (inc 18.3): the gem carries its own per-corpse recovery and
+					-- corpses-per-use stats; sum them over the corpse consumers like the Gorge term.
+					feastLife = feastLife + corpseSkill.skillModList:Sum("BASE", corpseSkill.skillCfg, "FeastOfFleshLifePerCorpse")
+					feastMana = feastMana + corpseSkill.skillModList:Sum("BASE", corpseSkill.skillCfg, "FeastOfFleshManaPerCorpse")
+					feastCorpses = feastCorpses + corpseSkill.skillModList:Sum("BASE", corpseSkill.skillCfg, "FeastOfFleshCorpsesPerUse")
 				end
 			end
 			if corpseConsumer then
@@ -1027,6 +1033,36 @@ local function doActorMisc(env, actor)
 							}
 							actor.breakdown.CorpseManaFlaskChargeGen = {
 								s_format("%.2f ^8(mana flask charges per second from corpse consumption, approx.)", manaCharges),
+							}
+						end
+					end
+					-- Feast of Flesh (D-014 inc 18.3): recovering Life/Mana per corpse consumed. The
+					-- steady rate = use rate x corpses per use x per-corpse amount x availability share,
+					-- written as plain recovery mods so the life recovery breakdown and the recoveryRate
+					-- survivability term count it (the source is not a flask name). Mana recovery is
+					-- display-only: recoveryRate does not model mana pools (existing scope).
+					-- ponytail: the 3 s recovery window is flattened to a steady rate (the engine's
+					-- standard rate representation, as for flasks); the use rate proxies the main skill's
+					-- action rate (the Gorge caveat); the gem's quality-scaled corpse count is assumed to
+					-- land on the BASE channel; upgrade path = a burst/consumption-timing model.
+					if feastLife > 0 or feastMana > 0 then
+						local useRate = rates.speed or 0
+						local feastLifeRate = useRate * feastCorpses * feastLife * share / 100
+						local feastManaRate = useRate * feastCorpses * feastMana * share / 100
+						output.CorpseFeastLifeRecovery = feastLifeRate
+						output.CorpseFeastManaRecovery = feastManaRate
+						if feastLifeRate > 0 then
+							modDB:NewMod("LifeRecovery", "BASE", feastLifeRate, "Feast of Flesh (approx.)")
+						end
+						if feastManaRate > 0 then
+							modDB:NewMod("ManaRecovery", "BASE", feastManaRate, "Feast of Flesh (approx.)")
+						end
+						if actor.breakdown then
+							actor.breakdown.CorpseFeastLifeRecovery = {
+								s_format("%.1f ^8(life recovery per second from Feast of Flesh, approx.)", feastLifeRate),
+							}
+							actor.breakdown.CorpseFeastManaRecovery = {
+								s_format("%.1f ^8(mana recovery per second from Feast of Flesh, approx.)", feastManaRate),
 							}
 						end
 					end
