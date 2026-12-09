@@ -10,57 +10,65 @@ each listing every point not done yet). The combined plan stays as the historica
 **Scope: Phase 2 only (gem-stat wiring).** Excluded by the standing scope direction: optimizer
 perf (#5), Phase 4/5/6, the Shadow 1.0 track, and anything gated on the official 1.0 data drop.
 
-## Where we stand (verified 2026-12-08)
+## Where we stand (verified 2026-12-09)
 
-- Branch `build-optimizer`, HEAD `dd9dd5a4d` (item-12 increment; + docs fixup), working tree
-  clean, **13 commits ahead of origin — local-only, never push without the user**.
-- **Phase 2 wiring is CLOSED** (window-16, `03f3a0b30` + docs `4c1f8c641`): the census long tail
-  has no clean channel mappings left (windows 13/14/15 adjudications, suffix-analogy sweep
-  finished 2026-12-04).
-- Census (window-16 logs, `AIProgressFolder/PathOfBuilding-PoE2/window16/`): **384 active /
-  259 support** unmapped gem stats — every one belongs to a blocker family below or to the NoCalc
-  display-only policy.
-- **Item-12 increment (2026-12-08, D-003):** the 4 unadjudicated census stats are resolved —
-  3 glory-conversion stats wired, `base_debuff_slow_magnitude_+%` blocked (no consumer). Census
-  is now **382 active / 258 support** (`gem_census/census_{active,support}_item12.log`); delta
-  exactly the wired stats, no regressions.
-- Verification state (item-12 increment, 2026-12-08): full suite **1206 / 0 / 0 / 0** (+3 =
-  TestGloryGeneration), reload-check **FAILURES 0** (bit-identical, 701 + 694 fields), census
-  delta exactly the wired/NoCalc'd stats, minimal optimizer run clean.
+- Branch `build-optimizer`, HEAD `9f8ac88cd` (D-014 increment 15), working tree clean,
+  **49 commits ahead of origin — local-only, never push without the user**.
+- **D-014 increments 1-10 shipped code** (2026-12-08): armour-break uptime
+  (`approxArmourBreakUptime`), on-block/on-stun charges, remnant-orb ward/life/mana recovery
+  (`ApproxRemnantPickupShare`), combo-spent + perfect-timing charge gain, Kalguur aux
+  reachability, Enduring-Impact unique-enemy charges, corpse lifecycle, Gorge corpse→flask-charge
+  (`699d84beb`), Cirel's per-totem. Increments 11-15 were surveys/tail triage (no new code).
+- **Window-18 directive (user, 2026-12-09): nothing is ever blocked.** Every missing family
+  below gets implemented as a GUI-tagged approximation per the D-014 charter — master
+  `useApproximations` toggle + per-mechanic `Approx*` options with guessed defaults + `ponytail:`
+  upgrade paths. The "blocked / CLOSED / dead end / do not build / inert-wiring discipline"
+  wording still present in item bodies below is historical and is **superseded**; it describes
+  what the engine lacked at the time, not a reason to skip. Implement, tag, document, move on.
+- Census (D-014 inc-15 logs): **380 active / 249 support** unmapped gem stats.
+- Verification state (D-014 inc-12 baseline, code unchanged since): full suite **1233 / 0 / 0 / 0**,
+  reload-check **FAILURES 0** (bit-identical, 701 + 694 fields), minimal optimizer run clean.
 
-## Not-done items — all blocker families; no clean wiring remains
+## Not-done items — window-18 implementation backlog
 
-**Execution policy (superseded 2026-12-08 by the blanket analogy directive, D-001 / charter
-`AGENTS.md`):** every design decision these families need is made by the agent on the spot,
-documented in `docs/phase-decisions.md` the same day, and the build proceeds on it — there is no
-user-decision gate. The windows 13-16 "do not drip-feed" restriction predates the directive and
-is superseded; what survives is a build-quality criterion, not an authority gate: an analogy
-build is worth landing when the optimizer objective (`CombinedDPS^(1-w) x TotalEHP^w`) makes the
-term non-inert by construction, and a structurally-zero or semantically-wrong build is reverted,
-documented, and the next increment continues (the charter revert rule):
+**Execution policy (D-014 charter, 2026-12-08; reaffirmed window-18, user 2026-12-09):** every
+design decision is made by the agent on the spot, documented in `docs/phase-decisions.md` the
+same day, and the build proceeds on it. There is no user-decision gate and **no blocked status**:
+missing event models, entity lifecycles, geometry and reachability are all implemented as
+approximations tagged in the GUI (`useApproximations` + `Approx*` options, guessed defaults marked
+for Phase 6 calibration). Terms whose consumer is display-only or structurally zero are still
+implemented and tagged — their value is completeness and future reachability, not score. The
+older "revert structurally-zero builds" rule applied to attempts that produced a wrong number;
+it does not apply to tagged approximations, which are correct-by-construction within their
+calibration window.
 
 - built precedent: A4 Caltrops + A5 Briarpatch (config-share term, default 0, ponytail ceiling,
-  Phase 6 calibration);
-- counter-precedent: A7 Haemocrystals — attempt REVERTED, the anchor is structurally zero
-  (the support's `cannot_cause_bleeding` propagates to the supported skill, so a bleeding-anchor
-  term collapses to nil/0 the moment the gem is socketed).
+  Phase 6 calibration); D-014 increments 1-10 (the same pattern at scale);
+- note: A7 Haemocrystals' bleeding anchor collapses to nil/0 when socketed (`cannot_cause_bleeding`
+  propagates to the supported skill) — under the charter it still gets a tagged approximation
+  (the anchor is a config share, not the bleed itself).
 
-### 1. Flask-charge generation event model
+### 1. Flask-charge generation event model — WINDOW-18 KEYSTONE (inc 18.1/18.2/18.3)
 
-Unblocks: Gorge (`support_grants_X_life/mana_flask_charges_on_using_corpse` x2), the
-killing-blow flask/charm charge family (BountySupport x3, ManaFlaskSupport x3, CharmBountySupport
-x3), and Feast of Flesh per-corpse recovery. Prerequisite for deriving flask uptime instead of the
-configured `approxFlaskUptime` share (`calcLib.approxUptime` is the recorded upgrade path once
-generation is modelled; flask base data carries duration/charges but no generation rate).
+Unblocks: Gorge (`support_grants_X_life/mana_flask_charges_on_using_corpse` x2, generation side
+built in D-014 inc 9), the killing-blow flask/charm charge family (BountySupport x3,
+ManaFlaskSupport x3, CharmBountySupport x3), and Feast of Flesh per-corpse recovery.
+**inc 18.1 (keystone):** derive flask uptime from charge generation in `recoveryRate`
+(BuildOptimizer.lua) — per-flask share = min(1, gen x duration / chargesUsed) when
+`UseApproximations` and generation > 0, else the configured flat `approxFlaskUptime` share; this
+is the recorded upgrade path (`calcLib.approxUptime`) and makes the Gorge term score.
+**inc 18.2:** killing-blow base grant + INC channels feeding the keystone. **inc 18.3:** Feast of
+Flesh corpse→recovery on the corpse-consume machinery.
 
-### 2. Charge-gain rate completion
+### 2. Charge-gain rate completion — MOSTLY BUILT (D-014 inc 2/5); spend-timing clock = inc 18.5
 
 The gain channels exist (`approxCharges`, CalcPerform ~:1058: kill/hit/crit/per-hit/per-kill,
-armour-break and heavy-stun with declared-event approximations from D2/D3). Remaining stats need
-event rates that do not exist: perfect-timing hits (PerfectEnduranceSupport), combo spend
-(AilithLineageSupport), on stun (WingBlast), on block (MagmaBarrier). The spend-timing family
+armour-break and heavy-stun with declared-event approximations from D2/D3). D-014 inc 5 built the
+perfect-timing (PerfectEnduranceSupport) and combo-spend (AilithLineageSupport) channels; inc 2
+built on-block (MagmaBarrier) and on-stun (WingBlast). Remaining: the spend-timing family
 (ChargeRegulation `consume_frenzy_power_and_endurance_charge_every_x_ms`, OilBarrage
-`electric_spit_empowered_channel_consume_power_charge_per_X_ms`) needs a spend-timing model.
+`electric_spit_empowered_channel_consume_power_charge_per_X_ms`) — **inc 18.5** implements it as
+a periodic spend clock approximation.
 
 ### 3. Charge-spend → effect conversions
 
@@ -88,10 +96,13 @@ distribution (every additional projectile counts as a full hit).
 `support_echoing_cry_warcry_monster_power_+%_final` (EchoingCrySupport): skill-side numeric mods
 never reach the player-level WarcryPower read; needs a new propagation model.
 
-### 7. Remnant orb / recovery share
+### 7. Remnant orb / recovery share — BUILT (D-014 inc 3/4)
 
-The ward-gain channel is built (window-15, `ffcafe122`); the spawn-orb-on-kill / storage stats are
-NoCalc'd pending a recovery-orb event model — the same family as item 1.
+The ward-gain channel is built (window-15, `ffcafe122`); inc 3/4 built the remnant-orb recovery
+terms (ward/life/mana recovery per second off kill/hit/crit rates x `ApproxRemnantPickupShare`,
+CalcPerform doActorMisc, gated on `UseApproximations`). Conditional-spawn remnants
+(FleetingRemnants additional-remnant chance, RipSupport conditioned spawn, SelflessRemnants,
+Khatals CDR-on-collection) fold into inc 18.6+.
 
 ### 8. E4 remainder — support → player-defence routing
 
@@ -201,6 +212,9 @@ belongs to a blocker family above.
 
 ## Standing rules
 
+- **Nothing is ever blocked (D-014 charter + window-18 directive).** Missing mechanics are
+  implemented as GUI-tagged approximations (`useApproximations` master toggle + `Approx*` options
+  with guessed defaults + `ponytail:` comments), documented in `docs/phase-decisions.md`.
 - Every increment ships the **verify triple**: spec suite green, `reload_check_driver.py`
   bit-identical (FAILURES 0), census delta exactly equals the stats touched.
 - An implementation is not done until a minimal optimizer run reaches the wiring path.

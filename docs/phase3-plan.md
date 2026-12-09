@@ -10,15 +10,23 @@ each listing every point not done yet). The combined plan stays as the historica
 **Scope: Phase 3 only (missing mechanics).** Excluded by the standing scope direction: optimizer
 perf (#5), Phase 4/5/6, the Shadow 1.0 track, and anything gated on the official 1.0 data drop.
 
-## Where we stand (verified 2026-12-08)
+## Where we stand (verified 2026-12-09)
 
-- Branch `build-optimizer`, HEAD `4c1f8c641`, working tree clean, **8 commits ahead of origin —
-  local-only, never push without the user**.
+- Branch `build-optimizer`, HEAD `9f8ac88cd` (D-014 increment 15), working tree clean,
+  **49 commits ahead of origin — local-only, never push without the user**.
 - Phase 3 items 1 (Infusion/Archon), 2 (Charges), 4 (Ailments), 6 (Thorns/ground/overkill/
   Presence), 7 (Minions/companions/totems) are **done** with specs. Items 3 (recovery in the
   survivability score) and 5 (guard/block/stun/parry) were residual-checked in the window-14
-  addendum: **no buildable wiring gap remains** — the remainders are Phase 6 calibration (out of
-  scope) or the event models listed below.
+  addendum. D-014 (2026-12-08) additionally shipped: armour-break uptime approximation (inc 1),
+  ES-recharge/flask-recovery/runic-ward recovery terms (inc 3/4/7/12), remnant-orb recovery (inc
+  3/4), corpse lifecycle + Gorge + Cirel's (inc 8/9/10).
+- **Window-18 directive (user, 2026-12-09): nothing is ever blocked.** Every remaining family
+  below is implemented as a GUI-tagged approximation per the D-014 charter (`useApproximations`
+  + `Approx*` options + `ponytail:` upgrade paths). The "blocked / CLOSED / dead end / do not
+  build / adjudicated" wording in item bodies below is historical and **superseded** — it records
+  what the engine lacked at the time, not a reason to skip.
+- Verification state (D-014 inc-12 baseline, code unchanged since): full suite **1233 / 0 / 0 / 0**,
+  reload-check **FAILURES 0**.
 - Also done since the combined plan was first scoped: **leech/flask overflow (window 10, A10)** —
   the combined plan's §3 "overflow has no consumer identified" entry is STALE; code confirms the
   wiring (`ModParser.lua:2589-2596` five overflow flags; `BuildOptimizer.lua:314-315`
@@ -28,10 +36,13 @@ perf (#5), Phase 4/5/6, the Shadow 1.0 track, and anything gated on the official
   approximation-gated; life-flask-based Guard pattern covered by spec).
 - Verification state: full suite **1203 / 0 / 0 / 0** (663.5 s), reload-check **FAILURES 0**.
 
-## Not-done items — all design decisions, new architecture, or upstream blockers
+## Not-done items — window-18 implementation backlog
 
-None of these is incremental wiring. Per the windows 13-16 conclusion, do not drip-feed them with
-approximations; each needs the design decision or architecture named, or an upstream change.
+None of these is incremental wiring, and per the window-18 directive none of them is blocked
+either: each is implemented as a tagged approximation when reached (design decisions are made by
+the agent on the spot and documented in `docs/phase-decisions.md` the same day). Item bodies keep
+their historical adjudication text for the record of what the engine lacked; the charter overrides
+the "do not build" conclusions.
 
 ### 1. Mirage Archer / Projected Mirage
 
@@ -206,11 +217,14 @@ projectile/over-cap), stun threshold, Parry (config + enemy debuff), Avoid Death
   condition and is absent from the poise/magnitude ailment loop (CalcOffence.lua:5748 covers
   Freeze/Electrocute/HeavyStun/Pin).
 
-TRIAGED 2026-12-08 (D-012): **no unbuilt bounded analogy in any of the 5; documented, no code
-change.** The one fitting analogy (capped buildup-share proxy) is ALREADY built — heavy-stun charge
-channel reads HeavyStunBuildupAvg/100 capped x hits (CalcPerform:599-600). (1) Armour-break: gain
+TRIAGED 2026-12-08 (D-012); **armour-break uptime BUILT 2026-12-08 (D-014 inc 1,**
+`approxArmourBreakUptime` config share, the gain channels x an uptime share**)** — the D-012
+"no unbuilt bounded analogy" verdict predates the charter; under window-18 every remainder here
+gets a tagged approximation when reached. The one fitting analogy (capped buildup-share proxy) is
+ALREADY built — heavy-stun charge channel reads HeavyStunBuildupAvg/100 capped x hits
+(CalcPerform:599-600). (1) Armour-break: gain
 channels wired, gated by USER-ASSERTED `ArmourFullyBroken` toggle (CalcPerform:886-903/1070) = A2-shaped
-stopgap; uptime model = event-rate future work. (2) Guard-from-life-sacrifice/flask: static wiring
+stopgap; uptime model = built as approxArmourBreakUptime (inc 1). (2) Guard-from-life-sacrifice/flask: static wiring
 DONE 2026-12-05 (Guard MAX + UseApproximations gate, ModParser:5447-5454). (3) Thorns-on-stun /
 retaliation: thorns + retaliation SkillType + UsedRetaliationRecently + cooldowns modelled; on-stun
 trigger event rate absent. (4) Stun/freeze/heavy-stun rates: heavy-stun proxy is the built analogue;
@@ -242,28 +256,29 @@ consume-event + entity-with-timer shape (shapes sourced D12; detonation timer �
 aftershock delay). The same engine work unblocks both plans' families; Phase 6 calibrates entity
 rates in-game. Multi-slam aggregated attack time is Phase 6 by definition (out of scope here).
 
-SCOPED 2026-12-08 (D-013): architectural engine work, NOT built now, no code change. Verified:
-no entity-with-timer/consume-event subsystem exists — the named timer analogue (Earthquake
-aftershock) is a HIT-CHANCE repeat (`AftershockChance`, CalcOffence:4184-4198), not a timed entity.
-The bounded analogues that FIT are ALREADY BUILT as config-share terms: A4 Caltrops
-(`multiplierCaltropsTriggerShare`, ConfigOptions:1771) + A5 Briarpatch
-(`multiplierBriarpatchGroundShare`, :1774), default 0, Phase 6 calibration. Remaining families are structurally blocked (the
-entity model would not unblock them): A6 Toads has a spawn flag but NO damage channel; A7
-Haemocrystals is structurally zero (`cannot_cause_bleeding` propagates -> bleeding-anchor collapses
-to nil/0, prior attempt REVERTED); Remnant spawn-orb/storage NoCalc'd pending a recovery-orb event
-model (Phase 2 item 7). Building the subsystem now = guessed entity rates with no Phase 6
-in-game calibration (D12 addendum 2) AND would not unblock the blocked families -> backlog stays
-scoped for when the engine work is scheduled WITH Phase 6 calibration. **THIS CLOSES PHASE 3.**
+SCOPED 2026-12-08 (D-013); **partly built since by D-014**: the entity-lifecycle work landed as
+increments — corpse lifecycle + consume (inc 8), Gorge corpse→flask-charge (inc 9), Cirel's
+per-totem (inc 10), remnant-orb recovery terms (inc 3/4), armour-break uptime (inc 1). The
+config-share precedents remain: A4 Caltrops (`multiplierCaltropsTriggerShare`,
+ConfigOptions:1771) + A5 Briarpatch (`multiplierBriarpatchGroundShare`, :1774), default 0,
+Phase 6 calibration. Under the window-18 directive the remaining families (A6 Toads damage,
+A7 Haemocrystals, remnant conditional spawns, splinter/wildshard stacks, ...) are implemented as
+tagged approximations when reached — guessed rates are legitimate under the charter because every
+term carries an `Approx*` GUI tag and a Phase 6 calibration path. Phase 3 stays open until the
+window-18 backlog is worked through.
 
 ## Suggested window order
 
-There is no remaining clean wiring in either phase. Per the charter (`AGENTS.md`) and D-002 the
-remaining items are worked through in order under the blanket analogy directive — decisions are
-made by the agent and documented in `docs/phase-decisions.md`; the mission is to complete both
-phases end to end. Items already CLOSED as structurally-zero / dead-end (1 Mirage Archer —
-upstream-disabled, a parallel build would double-count on re-enable; 6 A11; 7 A12; 8 A2; 10
-offering) are not blind-re-explored: each gets a cheap re-verification (consumers/conditions
-unchanged?) before the next increment continues.
+Per the charter (`AGENTS.md`), D-002 and the window-18 directive, the remaining items are worked
+through in order as tagged approximations — decisions are made by the agent and documented in
+`docs/phase-decisions.md`; the mission is to complete both phases end to end. Window-18 order:
+inc 18.1 flask-uptime-from-generation keystone → 18.2 killing-blow family → 18.3 Feast of Flesh →
+18.4 Bitter Dead consume-count → 18.5 charge spend-timing clock → 18.6+ the remainder (remnant
+conditional spawns, warcry echo, ward/life-spend conversions, one-shots, projectile geometry,
+ES sacrifice, minion recovery share, AbidingHex, thorns-on-stun, ballista, sundering consume).
+Items previously marked CLOSED (1 Mirage Archer — upstream-disabled; 6 A11; 7 A12; 8 A2; 10
+offering) get the same treatment when reached: implement + tag, or record a concrete structural
+fact (e.g. the upstream disable) in `phase-decisions.md` — never a skip.
 
 ## Verification tooling (paths)
 
