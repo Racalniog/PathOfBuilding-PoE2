@@ -19,6 +19,7 @@ local skillTypes = {
 	"other",
 	"minion",
 	"spectre",
+	"shadow_1_0",
 	"sup_str",
 	"sup_dex",
 	"sup_int",

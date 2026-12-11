@@ -836,3 +836,50 @@ increment needs is recorded here the day it is made.
   last full-suite run (inc 12) was **1233/0/0/0 exit=0**, and the optimizer build is byte-identical across
   inc 11-14. Quick re-confirm this increment: reload-check **FAILURES 0** (fields 701/694), gem census
   **380 active / 249 support** (unchanged). LF verified (0 CR).
+
+## 2026-12-11 — Tree-version load order fix, stale-spec 0_5 pin, Shadow 1.0 trap gem data (v1)
+
+- **Root cause (suite regression after #2699 landed the 1.0 tree):** three raw
+  `main.tree[latestTreeVersion]` reads ran before the tree existed: `Build.lua:535`
+  (buildMode:Init, before `treeTab` at :543 triggered `main:LoadTree`),
+  `Build.lua:1538` (UpdateClassDropdowns) and `CompareEntry.lua:44`. Under a pinned
+  `latestTreeVersion` the nil tree aborted `buildMode:Init` (`abortSave`/`buildFlag`
+  -> `CloseBuild()` in OnFrame), so no `BuildOutput()` ever ran and the skill list
+  stayed at the default unarmed skill — every downstream spec silently saw one skill.
+- **Fix:** all three sites now call `main:LoadTree(version)` (Modules/Main.lua:348 —
+  cache hit, else `isValueInTable` -> `setJewelRadiiGlobally` + new PassiveTree). The
+  production path is a cache hit, so behaviour is unchanged; harness/pinned paths now
+  load-if-missing instead of indexing nil.
+- **Stale-spec pin (stopgap):** TestSkills + TestBuildOptimizer reference 0_5 node IDs
+  (57141 "Acidic Concoction" renamed "Brew Concoction" in 1_0; 18940 removed). Both
+  specs now pin `_G.latestTreeVersion = "0_5"` (save/restore around `newBuild()`).
+  The pin must be `_G`-qualified: busted loads specs in a sandboxed env where bare
+  global writes land in the spec's `_ENV`, not `_G` (proved by probe). Rebase on 1_0
+  data when the client-derived skill data lands; until then this is the stopgap.
+- **Shadow 1.0 trap gems (v1 data):** converted the 8 trap gems from ExileData
+  PoE2 1.0.0.1 (`skill_gems.min.json` + `skills.min.json`) via
+  `AIProgressFolder/.../shadow_1_0/exiledata_to_pob2.py` into
+  `src/Data/Skills/shadow_1_0.lua` + a marked block in `src/Data/Gems.lua` +
+  `skillTypes` in `Modules/Data.lua`. Mapping validated against IceNovaPlayer
+  (baseEffectiveness 1.52, incremental 0.13, dmgIncremental 0.0074, crit 1200->12,
+  mana curve 7..449 — all exact). Cluster Trap mana 60@Lv13 and damage_multiplier
+  117@Lv13 cross-check against poe2db. Damage stat =
+  `active_skill_has_%_standard_scaling_attack_damage` (SkillStatMap:2446 ->
+  baseMultiplier = value/100). Every statSet carries `baseFlags` (ModParser:6950
+  indexes `.buff` unconditionally) and non-nil `stats` (Generated.lua:85 reads
+  `gemData.tags`; CalcTools ipairs over `statSet.stats`).
+- **Known gaps (job-dir CONVERT_GAPS.md):** trap linkage is engine-side (throw ->
+  trap effect stat set; `additionalStatSet*` has no runtime consumer — only the GGPK
+  export writer at Export/Scripts/skills.lua:950); sparse stats-array slots
+  (radius/fragments) need stats_by_file correlation; unmapped GGG types (ThrowsTrap,
+  TriggeredByTrap, Hit, Fragment, IceFragment, CreatesGasCloud, TraumaStack...);
+  descriptions empty; Tier = 0; 22 TrapTool + 24 Dagger bases not converted yet
+  (weapon = quarterstaff placeholder in the smoke build).
+- **Verify:** full suite **1263/0/0/0 exit=0** (960.953 s) vs baseline 1261/1/1 —
+  the two former failures (Acidic Concoction, node 18940) now pass under the pin.
+  TestSkills 99/0/0, TestPassiveSpec 31/0/0, TestBuildOptimizer 27/0/0,
+  TestShadowGemData 4/0/0 (new). Optimizer smoke `--class Shadow --skill "Cluster
+  Trap"` (minimal params): Infiltrator 380.2 vs Assassin 379.3 -> **Infiltrator**,
+  tree 7340.5 -> jewels **7710.8**, saved XML contains `SkillGemClusterTrap`
+  (wiring path reached; trap damage not yet linked — v1 gap above). Logs:
+  `shadow_1_0/full-suite-1263-green.log`, `optimizer_smoke_cluster_trap.log`.
