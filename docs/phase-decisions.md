@@ -1102,3 +1102,47 @@ support gate (`509f3bf86` landed separately just before).
 - **Verify:** support-gate spec 8/8 (committed `509f3bf86`); data edits
   (ModItemExclusive + act_dex + ConfigOptions) luajit-parse-checked; full suite
   re-run pending (expect 1273 + 8 = 1281).
+
+## 2026-12-11 — Shadow 1.0 granted companions (Backstab / Virulent Burst / Shade Explosion): scoring decision (D-016)
+
+Task #12 — make the granted sub-skills scoreable. Surveyed the engine path end to
+end; the gap is structural, not a mapping miss, so this is a decision fork.
+
+- **Finding — all three are orphaned companions.** No gem (cannot be socketed) and
+  no `triggeredBy` link: `CalcActiveSkill.lua:827` only sets `triggeredBy` for a
+  socketed **trigger support** (`grantedEffect.support and isTrigger`), and these
+  are standalone `SkillType.InbuiltTrigger` / companion skills. Their damage
+  statSets therefore count nowhere. CONVERT_GAPS.md already flags their unmapped
+  types (Backstab: DoesNotBreakStealth/Hit/Strike; Shade Explosion:
+  DoesNotBreakStealth/Hit) and the Volatile Shades support's empty
+  `requireSkillTypes` (needs a `SkillType.Stealth` the 290-entry enum lacks).
+- **Per companion:**
+  - **Backstab** (`ShadowExtractionBackstabPlayer`): Shadow Extraction's ambush
+    dash mode ("⊂ Shadow Extraction") — a dual-wield variant with its own scaling
+    (90→745% vs 60→497%) + dual-wield final-damage mods. Mode **selection**, not
+    additive.
+  - **Virulent Burst** (`TriggeredViperStrikeNovaPlayer`): Viper Strike's
+    ambush-gated on-hit nova ("Ambushing an enemy Empowers your next 3 Melee
+    Attacks to Trigger Virulent Burst on Hit"). Conditional on-hit trigger.
+  - **Shade Explosion** (`TriggeredVolatileShadesExplosionPlayer`): Volatile
+    Shades support's shade-death explosion (`trigger_volatile_shades_explosion_on_
+    shade_death`). Conditional (shade-death frequency).
+- **Why not a Design A merge:** the trap throw→detonation chain was a clean 1:1
+  trigger (every detonation counted). These are conditional / alternate-mode — a
+  wholesale merge would count ambush-gated or shade-death damage as if it always
+  fires (overcount).
+- **Options:**
+  (a) *Trigger-frequency event loop* (D-014 pattern): model ambush frequency,
+  on-hit trigger rate, shade-death frequency; count companion damage at that rate.
+  Correct; an engine increment.
+  (b) *Share approximation:* merge each companion into its parent under a share
+  config (the `multiplierCaltropsTriggerShare` precedent) — cheap, calibratable in
+  Phase 6; Backstab as a Shadow Extraction dual-wield mode flag, not a score.
+  (c) *Standalone ceiling:* wire `--skill` to resolve them by name and fabricate a
+  socket group; score always-firing (upper bound). The literal "--skill resolves
+  them," but new machinery + overcounts.
+- **Recommendation:** (b) for Virulent Burst + Shade Explosion (matches the
+  Caltrops share precedent, cheapest correct, Phase 6 calibration); Backstab as a
+  Shadow Extraction mode flag. Full (a) only once the event loop lands for
+  stealth/shade anyway (D-015 sequence).
+- **Status:** decision recorded; fork (a/b/c) for the user, else proceed-with-(b).
