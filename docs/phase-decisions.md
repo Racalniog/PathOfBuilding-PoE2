@@ -1033,3 +1033,72 @@ increment needs is recorded here the day it is made.
   hit 1638, Infiltrator + Impale support).
 - **CONVERT_GAPS.md:** regenerated, 82 entries (the drop-the-flag entry is
   replaced by the Design A description; the engine chain gap note updated).
+
+## 2026-12-11 — Shadow 1.0 batch-2 mirror notes: support gate, jewel roll, Caltrops trigger, ceilings (D-015)
+
+Batch-2 rules from the mirror notes (job-dir `mechanics/*.txt`), triaged into
+implement-now vs ceiling. One commit for the data edits, this doc, and the
+support gate (`509f3bf86` landed separately just before).
+
+- **Supports no longer assume attacks hit — IMPLEMENTED (`509f3bf86`).** 1.0 rule:
+  "Support gems no longer assume that attacks hit enemies." A skill whose *every*
+  stat set carries `base_deal_no_damage` (Hollow Form) never hits, so supports are
+  rejected at the single choke point `calcLib.canGrantedEffectSupportActiveSkill`
+  (covers CalcActiveSkill passes, BuildOptimizer `supportCandidates`, CalcTriggers).
+  New helper `calcLib.grantedEffectDealsDamage` scans `grantedEffect.statSets` for
+  `base_deal_no_damage` (any set without it = damaging; lazy-cached on the effect).
+  Gate fires only when `skillFlags.hit` is set (nil-safe), outranks
+  `requireSkillTypes`. Trap throws stay supported: Design A merges the
+  TriggeredByTrap explosion sets into the throw, so only the no-damage umbrella
+  set carries the stat. Spec `TestShadowSupportAssumeHit` 8/8 (data premises +
+  5 gate cases).
+- **Against the Darkness jewel Spirit variant +8-12 → +6-8 — IMPLEMENTED.** Mirror
+  note (Darkness.txt): "The Against the Darkness Unique Jewel Modifier now grants
+  Notable Passive Skills in Radius also grant +6-8 to Spirit (previously +8-12)."
+  `UniqueJewelRadiusSpirit` (ModItemExclusive.lua:222, nodeType 2) roll changed;
+  `Uniques/Special/Generated.lua` builds the unique's variant lines from
+  `UniqueJewelRadius*` mods, so the jewel text follows automatically. tradeHash key
+  left stale (GGG hash not recomputable locally; trade-link cosmetic). Converter
+  note: the exiledata source roll needs the same change on regeneration.
+- **Trail of Caltrops trigger: dodge → dodge or Travel Skill — IMPLEMENTED.** 1.0
+  rule widens the trigger ("creates 3 Caltrops on dodge or travel-skill use,
+  previously dodge only"). `TrailOfCaltropsPlayer` description (act_dex.lua:9789)
+  and the `multiplierCaltropsTriggerShare` tooltip (ConfigOptions.lua:1795) updated.
+  The share approximation absorbs trigger count (dodge rate × scatters × enemy
+  encounter rate); widening raises in-game uptime, so a higher share is the correct
+  calibration — Phase 6 unchanged.
+- **Unwavering Stance rework — CEILING (tree data in, no engine model).** The 1.0
+  tree already carries the reworked strings (TreeData/1_0/tree.lua:52565:
+  "Cannot be Light Stunned / Hits taken while Sprinting only cause 35% Heavy Stun
+  buildup / Movement Speed bonus from Sprinting is halved"). The engine has no
+  player Light-Stun model, no player HeavyStunBuildupTaken stat, and no sprint
+  movement-speed-bonus stat (sprint conventions are `Condition:Sprinting` +
+  UnaffectedBySlows / StunImmune-while-sprinting flags only). All three strings are
+  data-only flavor; ModParser lines with no consumers would be dead code, and the
+  keystone has zero optimizer impact (defensive/movement). Upgrade path: model
+  light-stun + sprint stun buildup when a defensive pass lands.
+- **Serpent Bearer / Shadow Illusion / Agility — PROVENANCE GAPS.** Serpent Bearer
+  ("stores Venom during sprint, releases at end of sprint"), Shadow Illusion (unique:
+  Shade on dodge during sprint, 1 Life, explodes when destroyed; explodes when hit
+  during sprint; double evasion during sprint), Agility buff ("temporarily grants
+  sprint benefits") — no tree/gem data found in src. Templates exist when data
+  lands: shade-on-dodge = Void Illusion pattern (`supportTriggerOnCopyDestroyed` +
+  `approxDodgeRollsPerSecond` + `Condition:Sprinting`); shade = Hollow Form-style
+  copy (UsedByClone/UsedByProxy); venom storage/release = D-014 event-loop
+  increment.
+- **Ruzhan's Trap / Beetle ascendancy (scales with Cooldown Recovery Speed) —
+  VERIFY WHEN DATA CONFIRMED.** CDR stat exists in the engine; if the ascendancy
+  nodes exist in tree data with CDR-scaled stats they parse via ModParser
+  (data-level). Not found in TreeData/1_0 grep — likely converter/provenance gap.
+- **#11 design sketches (stealth / shade / glory / eclipse) — SEQUENCE AFTER DATA.
+  ** All four are event-loop increments (D-014 pattern), not engine skeletons now
+  (YAGNI — no data to wire): **Stealth** = actor condition + break-on-hit rules +
+  "does not break until released" skills (Icy Blast); **Shade** = copy-minion
+  family (Hollow Form precedent) + copy-destroyed explosion trigger;
+  **Glory** = resource pool + spend consumers (CanGainGlory); **Eclipse** =
+  provenance first (rule text not yet in the mirror notes). SkillType enum gaps
+  (Stealth/Shade/CreatesShades/GrantsStealth/CanGainGlory) are tracked in
+  CONVERT_GAPS.md.
+- **Verify:** support-gate spec 8/8 (committed `509f3bf86`); data edits
+  (ModItemExclusive + act_dex + ConfigOptions) luajit-parse-checked; full suite
+  re-run pending (expect 1273 + 8 = 1281).

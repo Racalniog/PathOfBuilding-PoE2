@@ -9786,7 +9786,7 @@ skills["TrailOfCaltropsPlayer"] = {
 	baseTypeName = "Trail of Caltrops",
 	icon = "Art/2DArt/SkillIcons/CaltropsOnDodgeSkillIcon.dds",
 	color = 2,
-	description = "While active, scatters caltrops in your wake when you dodge.",
+	description = "While active, scatters caltrops in your wake when you dodge or use a Travel Skill.",
 	skillTypes = { [SkillType.HasReservation] = true, [SkillType.OngoingSkill] = true, [SkillType.Persistent] = true, [SkillType.Buff] = true, [SkillType.CanHaveMultipleOngoingSkillInstances] = true, [SkillType.GeneratesEnergy] = true, [SkillType.Triggers] = true, [SkillType.AttackInPlace] = true, },
 	castTime = 0,
 	qualityStats = {
