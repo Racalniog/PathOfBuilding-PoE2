@@ -95,4 +95,118 @@ itemBases["Refined Trap"] = {
 	implicitModTypes = { },
 	req = { },
 }
+		-- <<< SHADOW 1.0 bases block (exiledata_to_pob2.py) - regenerate, do not hand-edit >>>
+itemBases["Basket Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		tags = { ezomyte_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "",
+		implicitModTypes = { },
+		req = { },
+}
+itemBases["Brazier Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		tags = { maraketh_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "",
+		implicitModTypes = { },
+		req = { level = 21, dex = 23, int = 23, },
+}
+itemBases["Conduit Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		tags = { vaal_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "",
+		implicitModTypes = { },
+		req = { level = 38, dex = 39, int = 39, },
+}
+itemBases["Snare Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		tags = { karui_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "",
+		implicitModTypes = { },
+		req = { level = 45, dex = 45, int = 45, },
+}
+itemBases["Clockwork Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		tags = { oriath_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "",
+		implicitModTypes = { },
+		req = { level = 57, dex = 56, int = 56, },
+}
+itemBases["Jaw Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		tags = { ezomyte_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "",
+		implicitModTypes = { },
+		req = { level = 67, dex = 67, int = 67, },
+}
+itemBases["Amphora Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		tags = { maraketh_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "",
+		implicitModTypes = { },
+		req = { level = 72, dex = 79, int = 79, },
+}
+itemBases["Arsonist's Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		tags = { maraketh_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "",
+		implicitModTypes = { },
+		req = { level = 75, dex = 85, int = 85, },
+}
+itemBases["Lethal Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		tags = { maraketh_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "",
+		implicitModTypes = { },
+		req = { level = 74, dex = 83, int = 83, },
+}
+itemBases["Voltaic Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		tags = { vaal_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "",
+		implicitModTypes = { },
+		req = { level = 78, dex = 91, int = 91, },
+}
+itemBases["Hook Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		tags = { karui_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "",
+		implicitModTypes = { },
+		req = { level = 76, dex = 87, int = 87, },
+}
+itemBases["Heavy Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		tags = { karui_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "",
+		implicitModTypes = { },
+		req = { level = 77, dex = 89, int = 89, },
+}
+itemBases["Mechanised Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		tags = { oriath_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "",
+		implicitModTypes = { },
+		req = { level = 79, dex = 93, int = 93, },
+}
+itemBases["Masterwork Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		tags = { thebeast_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "",
+		implicitModTypes = { },
+		req = { level = 78, dex = 86, int = 100, },
+}
+		-- <<< end SHADOW 1.0 bases block >>>
 			end

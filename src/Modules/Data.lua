@@ -39,6 +39,7 @@ local itemTypes = {
 	"sceptre",
 	"sword",
 	"talisman",
+	"traptool",
 	"wand",
 	"body",
 	"gloves",

@@ -883,3 +883,78 @@ increment needs is recorded here the day it is made.
   tree 7340.5 -> jewels **7710.8**, saved XML contains `SkillGemClusterTrap`
   (wiring path reached; trap damage not yet linked — v1 gap above). Logs:
   `shadow_1_0/full-suite-1263-green.log`, `optimizer_smoke_cluster_trap.log`.
+
+## 2026-12-11 — Shadow 1.0 gem data v2 (26 gems + dagger/trap-tool bases), traptool loader fix, spec lock
+
+- **v2 scope:** the converter grew from the 8 trap gems to the full Shadow set —
+  **26 gems** (8 traps + 14 actives: BladeOfNight, CloakOfDarkness, CobraLash,
+  ContingencyPlan, Eclipse, EtherealKnives, GrimBargain, PestilentVolley, ScrapCollector,
+  ShadowAssault, ShadowExtraction, Shroud, ViperStrike, WhirlingBlades + 4 shade
+  supports BeguilingShades/ResilientShades(I+II)/VolatileShades), **41 skill blocks**,
+  and **12 new dagger + 14 new trap-tool bases** (marked blocks in
+  `src/Data/Bases/dagger.lua` / `traptool.lua`). Idempotent, marker-block regenerated.
+- **traptool loader fix (root cause, one line):** `"traptool"` was missing from the
+  `itemTypes` list (`Modules/Data.lua:27`), so the load loop at `:1150` never ran
+  `Data/Bases/traptool.lua` — the 13 pre-existing trap-tool bases were dead (absent from
+  `data.itemBases`), and `Data/Uniques/traptool.lua` (empty table) was likewise never
+  loaded at `:1192`. The export side already treats traptool as a base type
+  (`Export/Scripts/bases.lua:511`, `GGPKData.lua:297` TrapTools.dat), so this was a
+  loader omission, not intent. Fixed by adding `"traptool"` to `itemTypes` — the shared
+  loader gate, not a per-skill special case (one guard in the shared path beats 27
+  callers). Effect: 27 trap-tool bases (13 old + 14 new) + the empty uniques table now
+  load; `data.itemBaseLists["TrapTool"]` populates. No spec iterates the base lists, and
+  `Data/Uniques/traptool.lua` returns `{}`, so the blast radius is contained.
+- **v2 mapping additions (all proven against generated output):**
+  - *Variable stats:* ExileData `static.stats` is an ordered, sparse array with
+    per-level overrides in `per_level[L].stats[i].value`. A stat whose index appears in
+    any `per_level` row becomes a variable `stats` entry + a positional `levels[L]`
+    array + `statInterpolation = { 1, … }` (IceNova convention); DM-stat first
+    (position 1). A stat with no per-level variation becomes a `constantStats`
+    `{ id, value }` row. Stat sets with no valued stats still emit `stats = { }` +
+    actorLevel-only `levels` so `ipairs` never sees nil. (CobraLash: chains
+    `number_of_additional_chains_when_ambushing` 4@L1 → 5@L9; dual-wield attack speed
+    constant 30.)
+  - *Trap flag:* an effect gets `baseFlags.trap = true` iff its gem key contains
+    "Trap", the effect is not `*ThrowPlayer`, and it is not a support — this is all
+    `CalcActiveSkill.lua:687` needs (`KeywordFlag.Trap`) plus `CalcPerform.lua:438`
+    (`TriggeredTrapsRecently`) and the self-cast skip. The throw effect carries no
+    trap flag (the detonation does).
+  - *Supports:* `is_support = true` gems take the support path — `color = 2`,
+    `support = true`, `gemFamily = { families[0] }`, `levels = { [1] = {
+    levelRequirement = 0 } }`, constantStats only, description from `support_text`
+    (markup stripped). `requireSkillTypes` left empty: `SkillType.Stealth` is absent
+    from the 290-entry enum (gap).
+  - *Bases:* `physical_damage_min/max` → `PhysicalMin/Max`; `critical_strike_chance/100`
+    → `CritChanceBase`; `AttackRateBase = round2(1000/attack_time)` (Ethereal Blade 667
+    → 1.5, Phantom Kris → 1.75, req 49/57/40). Dagger `socketLimit = 3`, `Range = 10`
+    (pob2 convention over ExileData's 1/14 — gap). New bases only; pre-existing
+    dagger/trap-tool bases keep their 0.5-era values (full base sync = separate increment).
+- **Converter bugs fixed this pass (6):** `Metadata/Items/Gems/` vs `Gem/` key prefix
+  (ShadowAssault + ScrapCollector are singular — lookup tries both, pob2 game_id stays
+  `Gems/`); missing trailing comma on the `stats = { …, }` line; empty `req` emitted
+  `req = { }, ,`; **emit_bases idempotency** — it scanned the file for existing base
+  names, so after run-1 inserted the marked block, run-2 saw them as pre-existing and
+  the block never regenerated (fix: strip MARK_A…MARK_B before the existing-name scan);
+  empty `gemFamily = { , }`; GGG implicit/stat text carries `\r\n` (strip_markup now
+  collapses `\s+` → space, single-line).
+- **DM-curve hole fill (7th fix):** ExileData leaves exactly one level per damage
+  curve null/missing (`damage_multiplier`) — 136 stat sets dataset-wide, including
+  Shadow traps inside usable gem-level range (ConcussiveTrap L5, ElectrocutionTrap L6,
+  CobraLash L6, BladeOfNight L9, IceFragments L13). The old `else 1` fallback broke
+  the curve (CobraLash 93 → 1 → 106); `fill_dm_curve()` now linearly interpolates a
+  hole between the nearest known levels (nearest-known at the edges). CobraLash L6 =
+  100; known levels unchanged (ClusterTrap DM@L13 = 117 held).
+- **Spec lock:** `TestShadowGemData` 4 → **8** — added trap-flag (detonation vs throw),
+  CobraLash variable-stat positional resolution, Beguiling Shades support constants +
+  gem entry, and the 1.0 dagger/trap-tool bases (Phantom Kris req + AttackRateBase,
+  Basket/Voltaic Trap). All 8 output files luajit-parse OK.
+- **Verify (targeted, post-DM-fix):** TestShadowGemData **8/0/0**, TestItemParse
+  **90/0/0** (7.9 s), TestSkills **99/0/0** (10.4 s); all 5 regenerated files luajit-
+  parse OK. Full-suite re-verification (expect **1271** = 1267 + 4 new) launched
+  detached on the final state; commit gated on it.
+- **Remaining gaps (job-dir CONVERT_GAPS.md, 94 entries):** engine throw→detonation
+  trap trigger chain (hazard timing — `SkillType.Triggers` has no runtime consumer);
+  stealth/darkness/glory/shade engine design (`SkillType.Stealth/Shade/CreatesShades/
+  GrantsStealth/CanGainGlory` all absent from the 290-entry enum); mirror-notes batch 2;
+  tooltips (`stat_translations`, 307 stat descriptions) deferred; support color
+  assumed 2; Tier = 0. (DM-curve holes are now interpolated, not a gap — see above.)

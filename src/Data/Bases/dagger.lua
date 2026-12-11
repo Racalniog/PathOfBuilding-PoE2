@@ -131,4 +131,125 @@ itemBases["Cinquedea"] = {
 	weapon = { PhysicalMin = 21, PhysicalMax = 62, CritChanceBase = 15, AttackRateBase = 1.55, Range = 10, },
 	req = { level = 65, dex = 63, int = 63, },
 }
+		-- <<< SHADOW 1.0 bases block (exiledata_to_pob2.py) - regenerate, do not hand-edit >>>
+itemBases["Phantom Kris"] = {
+		type = "Dagger",
+		quality = 20,
+		socketLimit = 3,
+		tags = { karui_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
+		implicit = "+(5-7) to Maximum Darkness",
+		implicitModTypes = { },
+		weapon = { PhysicalMin = 14, PhysicalMax = 43, CritChanceBase = 15, AttackRateBase = 1.75, Range = 10, },
+		req = { level = 49, dex = 57, int = 40, },
+}
+itemBases["Charged Dirk"] = {
+		type = "Dagger",
+		quality = 20,
+		socketLimit = 3,
+		tags = { oriath_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
+		implicit = "Impales inflicted with this Weapon are Electrified",
+		implicitModTypes = { },
+		weapon = { PhysicalMin = 13, PhysicalMax = 71, CritChanceBase = 15, AttackRateBase = 1.7, Range = 10, },
+		req = { level = 58, dex = 66, int = 47, },
+}
+itemBases["Hexed Blade"] = {
+		type = "Dagger",
+		quality = 20,
+		socketLimit = 3,
+		tags = { ezomyte_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
+		implicit = "",
+		implicitModTypes = { },
+		weapon = { PhysicalMin = 27, PhysicalMax = 56, CritChanceBase = 17.5, AttackRateBase = 1.8, Range = 10, },
+		req = { level = 67, dex = 78, int = 57, },
+}
+itemBases["Honed Dagger"] = {
+		type = "Dagger",
+		quality = 20,
+		socketLimit = 3,
+		tags = { ezomyte_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
+		implicitModTypes = { },
+		weapon = { PhysicalMin = 22, PhysicalMax = 51, CritChanceBase = 15, AttackRateBase = 1.9, Range = 10, },
+		req = { level = 72, dex = 88, int = 67, },
+}
+itemBases["Crescent Dagger"] = {
+		type = "Dagger",
+		quality = 20,
+		socketLimit = 3,
+		tags = { maraketh_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
+		implicit = "Ambushing Strikes are Lunaris Boosted",
+		implicitModTypes = { },
+		weapon = { PhysicalMin = 22, PhysicalMax = 50, CritChanceBase = 15, AttackRateBase = 1.8, Range = 10, },
+		req = { level = 79, dex = 102, int = 82, },
+}
+itemBases["Ornate Knife"] = {
+		type = "Dagger",
+		quality = 20,
+		socketLimit = 3,
+		tags = { maraketh_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
+		implicit = "Damage of Ambushing Hits with this weapon is Lucky",
+		implicitModTypes = { },
+		weapon = { PhysicalMin = 17, PhysicalMax = 68, CritChanceBase = 15, AttackRateBase = 1.6, Range = 10, },
+		req = { level = 77, dex = 98, int = 78, },
+}
+itemBases["Midnight Dirk"] = {
+		type = "Dagger",
+		quality = 20,
+		socketLimit = 3,
+		tags = { vaal_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
+		implicit = "Ambushing Hits with this weapon inflict Bleeding",
+		implicitModTypes = { },
+		weapon = { PhysicalMin = 16, PhysicalMax = 49, CritChanceBase = 17, AttackRateBase = 1.8, Range = 10, },
+		req = { level = 74, dex = 92, int = 72, },
+}
+itemBases["Ritual Dagger"] = {
+		type = "Dagger",
+		quality = 20,
+		socketLimit = 3,
+		tags = { vaal_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
+		implicit = "Ambushing Hits with this Weapon inflict Corrupted Blood on Hit equal to (21-37)% of Damage dealt",
+		implicitModTypes = { },
+		weapon = { PhysicalMin = 20, PhysicalMax = 53, CritChanceBase = 16, AttackRateBase = 1.7, Range = 10, },
+		req = { level = 78, dex = 100, int = 80, },
+}
+itemBases["Plate Piercer"] = {
+		type = "Dagger",
+		quality = 20,
+		socketLimit = 3,
+		tags = { karui_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
+		implicit = "Ambushing Hits with this weapon Break (1500-2000) Armour",
+		implicitModTypes = { },
+		weapon = { PhysicalMin = 24, PhysicalMax = 50, CritChanceBase = 15, AttackRateBase = 1.8, Range = 10, },
+		req = { level = 75, dex = 94, int = 74, },
+}
+itemBases["Spectral Kris"] = {
+		type = "Dagger",
+		quality = 20,
+		socketLimit = 3,
+		tags = { karui_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
+		implicit = "+(5-7) to Maximum Darkness",
+		implicitModTypes = { },
+		weapon = { PhysicalMin = 18, PhysicalMax = 55, CritChanceBase = 15, AttackRateBase = 1.75, Range = 10, },
+		req = { level = 76, dex = 96, int = 76, },
+}
+itemBases["Storm Dagger"] = {
+		type = "Dagger",
+		quality = 20,
+		socketLimit = 3,
+		tags = { oriath_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
+		implicit = "Impales inflicted with this Weapon are Electrified",
+		implicitModTypes = { },
+		weapon = { PhysicalMin = 15, PhysicalMax = 86, CritChanceBase = 15, AttackRateBase = 1.7, Range = 10, },
+		req = { level = 77, dex = 98, int = 78, },
+}
+itemBases["Winged Dagger"] = {
+		type = "Dagger",
+		quality = 20,
+		socketLimit = 3,
+		tags = { dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
+		implicit = "Projectile Attacks Chain an additional time",
+		implicitModTypes = { },
+		weapon = { PhysicalMin = 23, PhysicalMax = 69, CritChanceBase = 15, AttackRateBase = 1.4, Range = 10, },
+		req = { level = 61, dex = 69, int = 49, },
+}
+		-- <<< end SHADOW 1.0 bases block >>>
 			end
