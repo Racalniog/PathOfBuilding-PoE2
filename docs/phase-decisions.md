@@ -1146,3 +1146,32 @@ end; the gap is structural, not a mapping miss, so this is a decision fork.
   Shadow Extraction mode flag. Full (a) only once the event loop lands for
   stealth/shade anyway (D-015 sequence).
 - **Status:** decision recorded; fork (a/b/c) for the user, else proceed-with-(b).
+
+## 2026-12-11 — Shadow 1.0 converter gap sweep (D-017): unmapped GGG types are ceilings, not missing mappings
+
+Task #13 — map the remaining unmapped GGG skill types (ThrowsTrap/Hit/Strike/
+Fragment/CreatesShades/DoesNotBreakStealth/CanGainGlory/TotemCastsAlone/
+SkillType.Stealth) where a consumer or enum slot exists. Swept the 290-entry
+`SkillType` enum (Data/Global.lua:339), the converter `TYPE_MAP`
+(exiledata_to_pob2.py:95), and consumers. Result: **nothing to map for Shadow
+scoring** — every gap type is a ceiling:
+
+- **Hit** — already functionally covered: `skillFlags.hit` derives from
+  Attack/Damage/Projectile (CalcActiveSkill.lua:215) and is what the #10 support
+  gate keys on. No separate enum slot needed.
+- **TotemCastsAlone** — enum slot exists (`= 23`) but **zero consumers** in
+  Modules/Classes and **zero Shadow gems** use it; mapping it now is dead data
+  (the converter's own rule: unmapped types go to the gaps doc, not guessed).
+  Consumers gate it, not the map.
+- **Strike / Stealth / Fragment / CreatesShades / CanGainGlory /
+  DoesNotBreakStealth** — **no enum slot and no consumer**. These are the
+  stealth / shade / glory mechanics D-015 and D-016 already sequenced as
+  event-loop increments; an enum slot without a consumer scores nothing.
+- **ThrowsTrap** — resolved by Design A (umbrella merge, D-014 increment), not a
+  type-map entry.
+
+**Conclusion:** the Shadow-relevant gaps (Backstab/Shade-Explosion
+DoesNotBreakStealth/Hit/Strike; Volatile Shades' Stealth filter) all lack
+consumer-backed enum slots, so they land with the stealth/shade/glory event loop
+(D-015/D-016), not a converter regen. No data regeneration this pass; CONVERT_GAPS.md
+entries stand as the accurate record.
