@@ -958,3 +958,23 @@ increment needs is recorded here the day it is made.
   GrantsStealth/CanGainGlory` all absent from the 290-entry enum); mirror-notes batch 2;
   tooltips (`stat_translations`, 307 stat descriptions) deferred; support color
   assumed 2; Tier = 0. (DM-curve holes are now interpolated, not a gap — see above.)
+- **Trap sweep regression root-caused + fixed (2026-12-11):** the 8-gem Shadow trap
+  optimizer sweep (`shadow_sweep.sh`) returned rc=1 / "The skill deals no damage in this
+  setup" for every gem — yet the v1 smoke scored 7710.8 on the same command. Bisect
+  chain: full-v1 tree = **7711** (exact smoke repro); single-file reverts (Gems.lua,
+  dagger/traptool bases, Data.lua traptool loader line) and stat-level patches
+  (baseFlags.trap, showAverage) all still 0; instrumented `eval` dump (DBG1) showed the
+  gem's main skill resolves to `ClusterTrapThrowPlayer` (statSet "Throw") with
+  `baseMultiplier = 0` and `AverageHit = 0` regardless of weapon. Root cause: the gem's
+  `grantedEffectId` points at the THROW companion, and the v2 converter's static-stats
+  split emitted ExileData's honest `base_deal_no_damage` into the throw's constantStats
+  → `DealNoDamage` flag → every damage type blocked → score 0 (v1 predates the
+  constantStats split, so the throw proxied trap damage through its Attack+Hazard
+  flags). The engine's umbrella fix (`statSetDealsNoDamage`, CalcActiveSkill B1) only
+  scans `set.stats`, not `constantStats`, and the throw has no damaging sibling statSet
+  to merge anyway — the structural fix is the throw→detonation chain (#17 gap). Fix
+  (data): converter now drops `base_deal_no_damage` from `*ThrowPlayer` statSets
+  (ponytail comment in `emit_statset`; upgrade path = detonation chain restores the
+  flag); regenerated diff = exactly 8 deletions, one per throw companion.
+  ContingencyPlan/Eclipse keep the flag (true no-damage utility skills — "deals no
+  damage" is the correct optimizer outcome for them). CONVERT_GAPS.md now 95 entries.

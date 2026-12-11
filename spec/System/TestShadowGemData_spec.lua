@@ -66,6 +66,26 @@ describe("TestShadowGemData", function()
 		assert.is_nil(data.skills["ClusterTrapThrowPlayer"].statSets[1].baseFlags.trap)
 	end)
 
+	it("proxies trap damage on throws but keeps the flag on true utility skills", function()
+		-- converter rule (emit_statset, ponytail): *ThrowPlayer statSets drop
+		-- base_deal_no_damage so the optimizer scores the gem through the throw
+		-- (the gem grants the throw) until the throw->detonation chain lands;
+		-- ContingencyPlan/Eclipse are genuine no-damage utility skills and keep it
+		for _, id in ipairs({ "ClusterTrapThrowPlayer", "FireTrapThrowPlayer",
+			"PoisonTrapThrowPlayer", "WeaverTrapThrowPlayer" }) do
+			for _, set in ipairs(data.skills[id].statSets) do
+				for _, row in ipairs(set.constantStats or {}) do
+					assert.not_equal("base_deal_no_damage", row[1], id .. " kept the flag")
+				end
+			end
+		end
+		local kept
+		for _, row in ipairs(data.skills["EclipsePlayer"].statSets[1].constantStats) do
+			if row[1] == "base_deal_no_damage" then kept = true end
+		end
+		assert.is_true(kept)
+	end)
+
 	it("resolves variable stat arrays positionally (Cobra Lash chains)", function()
 		local set = data.skills["CobraLashPlayer"].statSets[1]
 		local dual
