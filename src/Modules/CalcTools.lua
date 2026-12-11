@@ -124,9 +124,45 @@ function calcLib.doesTypeExpressionMatch(checkTypes, skillTypes, minionTypes)
 	return false
 end
 
+-- 1.0 rule: "Support gems no longer assume that attacks hit enemies". A skill whose
+-- every stat set carries base_deal_no_damage (e.g. Hollow Form) never hits, so supports
+-- are rejected. Lazy-cached on the grantedEffect (statSets are static after load).
+function calcLib.grantedEffectDealsDamage(grantedEffect)
+	local cached = grantedEffect._dealsDamage
+	if cached ~= nil then
+		return cached
+	end
+	local dealsDamage = true
+	local statSets = grantedEffect.statSets
+	if statSets and statSets[1] then
+		dealsDamage = false
+		for _, set in ipairs(statSets) do
+			local noDamage = false
+			for _, stat in ipairs(set.stats or { }) do
+				if stat == "base_deal_no_damage" then
+					noDamage = true
+					break
+				end
+			end
+			if not noDamage then
+				dealsDamage = true
+				break
+			end
+		end
+	end
+	grantedEffect._dealsDamage = dealsDamage
+	return dealsDamage
+end
+
 -- Check if given support skill can support the given active skill
 function calcLib.canGrantedEffectSupportActiveSkill(grantedEffect, activeSkill)
 	if activeSkill.activeEffect.grantedEffect.cannotBeSupported then
+		return false
+	end
+	-- Supports no longer assume attacks hit: an "attack" whose every stat set deals no
+	-- damage is not supported (Hollow Form; a trap throw stays supported once its
+	-- TriggeredByTrap explosion sets are merged in — Design A).
+	if activeSkill.skillFlags and activeSkill.skillFlags.hit and not calcLib.grantedEffectDealsDamage(activeSkill.activeEffect.grantedEffect) then
 		return false
 	end
 	if grantedEffect.supportGemsOnly and not activeSkill.activeEffect.gemData then
