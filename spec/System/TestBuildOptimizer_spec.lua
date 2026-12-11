@@ -1,9 +1,22 @@
 describe("BuildOptimizer", function()
 	local optimizer
+	-- The 1.0.0 tree (#2699) became latestTreeVersion; these specs predate it and reference
+	-- 0_5 node IDs/skills (e.g. the Acidic Concoction node, renamed "Brew Concoction" in 1_0).
+	-- Pin to 0_5 until the specs are rebased on 1_0 data (needs the 1.0 client skill data).
+	-- NOTE: must write _G.latestTreeVersion, not the bare global: busted loads specs in a
+	-- sandboxed env where bare writes shadow _G, while app chunks (LoadModule/loadfile)
+	-- read the real _G. (Verified by probe: a bare pin left _G at "1_0" and TreeTab:48
+	-- still built a 1_0 spec; _G.latestTreeVersion reaches it.)
+	local origTreeVersion = rawget(_G, "latestTreeVersion")
 
 	before_each(function()
+		_G.latestTreeVersion = "0_5"
 		newBuild()
 		optimizer = LoadModule("Modules/BuildOptimizer")
+	end)
+
+	after_each(function()
+		_G.latestTreeVersion = origTreeVersion
 	end)
 
 	local function score()

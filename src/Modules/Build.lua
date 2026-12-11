@@ -532,7 +532,10 @@ function buildMode:Init(dbFileName, buildName, buildXML, convertBuild, importLin
 	end
 
 	-- Initialise build components
-	self.latestTree = main.tree[latestTreeVersion]
+	-- LoadTree (not a raw main.tree[] read) so latestTree is never nil when
+	-- latestTreeVersion points at a tree that isn't cached yet (e.g. a spec pinning
+	-- an older tree version in tests). Cache-hit in production = no behaviour change.
+	self.latestTree = main:LoadTree(latestTreeVersion)
 	data.setJewelRadiiGlobally(latestTreeVersion)
 	self.data = data
 	self.importTab = new("ImportTab"):ImportTab(self)
@@ -1535,7 +1538,7 @@ function buildMode:ClearDisplayStat()
 end
 
 function buildMode:UpdateClassDropdowns(treeVersion)
-	local classes = main.tree[treeVersion or latestTreeVersion].classes
+	local classes = main:LoadTree(treeVersion or latestTreeVersion).classes
 	wipeTable(self.controls.classDrop.list)
 	-- Initialise class dropdown
 	for classId, class in pairs(classes) do

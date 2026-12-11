@@ -1,6 +1,20 @@
 describe("TestSkills", function()
+	-- The 1.0.0 tree (#2699) became latestTreeVersion; this spec references 0_5 node IDs
+	-- (the 57141/18940 Concoction nodes; 18940 no longer exists in 1_0). Pin to 0_5 until
+	-- rebased on 1_0 data (needs the 1.0 client skill data).
+	-- NOTE: must write _G.latestTreeVersion, not the bare global: busted loads specs in a
+	-- sandboxed env where bare writes shadow _G, while app chunks (LoadModule/loadfile)
+	-- read the real _G. (Verified by probe: a bare pin left _G at "1_0" and TreeTab:48
+	-- still built a 1_0 spec; _G.latestTreeVersion reaches it.)
+	local origTreeVersion = rawget(_G, "latestTreeVersion")
+
 	before_each(function()
+		_G.latestTreeVersion = "0_5"
 		newBuild()
+	end)
+
+	after_each(function()
+		_G.latestTreeVersion = origTreeVersion
 	end)
 
 	teardown(function()

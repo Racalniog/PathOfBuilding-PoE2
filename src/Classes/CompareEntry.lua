@@ -41,7 +41,7 @@ function CompareEntryClass:CompareEntry(xmlText, label)
 	}
 
 	-- Shared data (read-only references)
-	self.latestTree = main.tree[latestTreeVersion]
+	self.latestTree = main:LoadTree(latestTreeVersion)
 	self.data = data
 
 	-- Flags
