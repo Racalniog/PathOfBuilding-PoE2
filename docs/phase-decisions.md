@@ -1175,3 +1175,36 @@ DoesNotBreakStealth/Hit/Strike; Volatile Shades' Stealth filter) all lack
 consumer-backed enum slots, so they land with the stealth/shade/glory event loop
 (D-015/D-016), not a converter regen. No data regeneration this pass; CONVERT_GAPS.md
 entries stand as the accurate record.
+
+## 2026-12-11 — Bloodstalker / Curtain Call provenance + ImpaleStacksMax close-out (D-018)
+
+Tasks #15 and #14.
+
+- **Provenance (task #15): GGG 1.0 mirror notes**, job-dir
+  `mechanics/Stealth.txt` / `Shade.txt`, plus the exiledata survey scripts
+  (`survey_exiledata2.py` / `survey_exiledata3.py`). Both are 1.0 Shadow skills the
+  survey captured; the converter's gem list did not emit them (not a GGPK-extraction
+  question — the mirror notes + survey ARE the upstream source).
+  - **Bloodstalker** (Stealth.txt:102): Spell/Attack/Trigger/Projectile/AoE/
+    Duration, lvl 18, 80 mana, 9 s cd, req lvl 78 + any martial weapon/unarmed.
+    Enters Stealth, creates a Shade, singles out a Prey, Deathtouches nearby
+    enemies; the kill heals and Triggers a bloodsoaked dagger that Chains between
+    Deathtouched enemies; usable to interrupt. Stealth + Shade + dagger chain →
+    stealth/shade event-loop family (D-015/D-016).
+  - **Curtain Call** (Stealth.txt:167, Shade.txt:71): Spell/Trigger/AoE/Duration,
+    lvl 13, 0.5 s cd — "Trigger Curtain Call when your Marks Activate." A
+    Mark-activation trigger → mark/trigger event-loop family.
+  - (Also seen in the same pages: **Contingency Plan** — trap-cooldown refresh +
+    Empowered Traps, "does not break Stealth"; already handled by Design A, which
+    keeps the ContingencyPlan/Eclipse utility flag — and the **Conceal** support,
+    "Skills which can put you into Stealth … grant Darkness", stealth family.)
+- **Conclusion:** both belong to the stealth/shade/mark event-loop increments
+  (D-015/D-016), not standalone scoring. No converter action this pass; noted in
+  CONVERT_GAPS / IMPL_MAP as known-unemitted 1.0 skills.
+- **ImpaleStacksMax (task #14): already resolved.** `CalcSetup.lua:54-55` carries
+  the decision: "1.0.0: default max Impale stacks 20 (was 60 in game; PoB base was
+  5) … source: 1.0 mirror EN L819 / CN L813 … **User sign-off 2026-12-07**." The
+  engine base is 20 (game cap), consumed by CalcOffence.lua:6110 /
+  CalcPerform.lua:4238. The task's "base 5 vs cap 20" note is stale — the base-5
+  PoB default was replaced by 20 at sign-off. Remaining `[NEEDS OFFICIAL
+  CONFIRMATION]` tag is GGG-official paperwork, not a working-resolution blocker.
