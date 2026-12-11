@@ -41,10 +41,12 @@ describe("TestShadowGemData", function()
 		assert.is_true(s.skillTypes[SkillType.Attack])
 	end)
 
-	it("gives trap effects the standard-scaling damage stat", function()
-		local s = data.skills["ClusterTrapPlayer"]
-		assert.is_not_nil(s)
-		local set = s.statSets[1]
+	it("gives the merged trap sets the standard-scaling damage stat", function()
+		-- Design A: the TriggeredByTrap damage effect is merged into the throw as
+		-- a damaging sibling set (statSets[2]) — no standalone ClusterTrapPlayer
+		local s = data.skills["ClusterTrapThrowPlayer"]
+		assert.is_nil(data.skills["ClusterTrapPlayer"], "merged trap emitted standalone")
+		local set = s.statSets[2]
 		assert.equal("Trap", set.label)
 		assert.equal("active_skill_has_%_standard_scaling_attack_damage", set.stats[1])
 		assert.is_not_nil(set.levels[13])
@@ -59,24 +61,37 @@ describe("TestShadowGemData", function()
 	end)
 
 	it("flags trap detonation effects but not the throws", function()
-		-- the detonation (and the freezing fragment) carry KeywordFlag.Trap;
-		-- the throw effect does not (TriggeredTrapsRecently belongs to the trap)
-		assert.is_true(data.skills["ClusterTrapPlayer"].statSets[1].baseFlags.trap)
+		-- the merged detonation set (and the freezing fragment) carry
+		-- KeywordFlag.Trap; the throw's own umbrella set does not
+		-- (TriggeredTrapsRecently belongs to the trap)
+		assert.is_true(data.skills["ClusterTrapThrowPlayer"].statSets[2].baseFlags.trap)
 		assert.is_true(data.skills["IceFragmentsFreezingTrapPlayer"].statSets[1].baseFlags.trap)
 		assert.is_nil(data.skills["ClusterTrapThrowPlayer"].statSets[1].baseFlags.trap)
 	end)
 
-	it("proxies trap damage on throws but keeps the flag on true utility skills", function()
-		-- converter rule (emit_statset, ponytail): *ThrowPlayer statSets drop
-		-- base_deal_no_damage so the optimizer scores the gem through the throw
-		-- (the gem grants the throw) until the throw->detonation chain lands;
-		-- ContingencyPlan/Eclipse are genuine no-damage utility skills and keep it
+	it("umbrellas merged trap throws over the trap damage sets", function()
+		-- converter rule (emit_statset, Design A): merged trap gems move
+		-- base_deal_no_damage into the throw set's `stats` (AncestralCry umbrella
+		-- convention) so the engine's B1 merge sums the trap's damaging siblings;
+		-- Weaver (no TriggeredByTrap companion) keeps the proxy (flag dropped);
+		-- ContingencyPlan/Eclipse are genuine utility skills and keep it in
+		-- constantStats
 		for _, id in ipairs({ "ClusterTrapThrowPlayer", "FireTrapThrowPlayer",
-			"PoisonTrapThrowPlayer", "WeaverTrapThrowPlayer" }) do
-			for _, set in ipairs(data.skills[id].statSets) do
-				for _, row in ipairs(set.constantStats or {}) do
-					assert.not_equal("base_deal_no_damage", row[1], id .. " kept the flag")
-				end
+			"PoisonTrapThrowPlayer" }) do
+			local set = data.skills[id].statSets[1]
+			local umbrella
+			for _, stat in ipairs(set.stats or {}) do
+				if stat == "base_deal_no_damage" then umbrella = true end
+			end
+			assert.is_true(umbrella, id .. " set1 is not a no-damage umbrella")
+			assert.is_true(#data.skills[id].statSets >= 2, id .. " has no merged damage sibling")
+		end
+		for _, set in ipairs(data.skills["WeaverTrapThrowPlayer"].statSets) do
+			for _, row in ipairs(set.constantStats or {}) do
+				assert.not_equal("base_deal_no_damage", row[1], "Weaver kept the flag")
+			end
+			for _, stat in ipairs(set.stats or {}) do
+				assert.not_equal("base_deal_no_damage", stat, "Weaver umbrella-flagged")
 			end
 		end
 		local kept

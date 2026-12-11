@@ -978,3 +978,58 @@ increment needs is recorded here the day it is made.
   flag); regenerated diff = exactly 8 deletions, one per throw companion.
   ContingencyPlan/Eclipse keep the flag (true no-damage utility skills — "deals no
   damage" is the correct optimizer outcome for them). CONVERT_GAPS.md now 95 entries.
+
+## 2026-12-11 — Shadow trap throw→detonation chain (data-level Design A): umbrella merge
+
+- **Goal:** the sweep scored the 7 non-Weaver trap gems at ~20K Combined DPS
+  (throw-proxy shape) vs Weaver's 2.13M — the user asked why, and picked
+  "build the throw→detonation chain so trap gems get their true explosion
+  damage" (option 2).
+- **Survey (end-to-end trace):** the gem grants the THROW effect
+  (`grantedEffectId = grants[0]`); the `TriggeredByTrap` damage effect
+  (`<Trap>TrapPlayer`, 181% attack-damage scaling @ L20, impale ×3 @ 200%
+  magnitude, area) was emitted as a standalone skill and orphaned — no
+  consumer. `TriggeredByTrap`/`ThrowsTrap` have no SkillType enum entries and
+  no engine consumer; `secondary_skill_triggered_by_primary_skill_of_gem`
+  (Null Trap's EngulfedInDarkness companion) and `triggerable_in_any_set`
+  (Freezing Trap's IceFragments) exist only as data stats — no calc reads
+  them. The engine already has the right machinery: the **B1 umbrella merge**
+  (`CalcActiveSkill.mergeSkillInstanceMods`) — when statSet[1] carries
+  `base_deal_no_damage` in its `stats` array, it sums all damaging sibling
+  statSets of the same effect and skips the umbrella. Working precedent:
+  AncestralCryPlayer (flags in `stats`, actorLevel-only levels);
+  `buildSkillInstanceStats` maps `stats` positionally (default value 1) and
+  merges `constantStats` by name into the same stat→value map, and
+  `statSetDealsNoDamage` scans `set.stats` only.
+- **Design A (data-level chain, no engine change):** the converter merges the
+  `TriggeredByTrap` companion's statSets into the throw effect as damaging
+  siblings (numbered after the throw's own set) and turns the throw's first
+  set into the no-damage umbrella: value-1 flags (`base_deal_no_damage`,
+  `is_hazard`, `can_perform_skill_while_moving`) move from constantStats to
+  the `stats` array (AncestralCry convention). Merged sets keep
+  `baseFlags.trap` (their own GGG types drive `area`). The companion is no
+  longer emitted standalone. Weaver has no `TriggeredByTrap` companion
+  (Meta throw + support) and keeps the 4a78bbd88 proxy (flag dropped) — its
+  2.13M meta scoring is untouched. Freezing/Null third companions
+  (IceFragments, EngulfedInDarkness) keep being emitted standalone (no
+  consumer either way).
+- **Ceiling (B1 ponytail, inherited):** B1 merges damaging sets wholesale —
+  shared constantStats aggregate. Concretely: both ClusterTrapPlayer sets
+  ("Trap" and "Projectiles") carry `active_skill_impale_magnitude_+%_final =
+  200`, so the merged skill gets ImpaleEffect MORE 200 + 200 = 400
+  (multiplicative 9x, not 3x). Locked in
+  `TestShadowTrapUmbrellaMerge` with the ceiling noted. Upgrade path:
+  data-level combine markers upstream (same as the B1 comment's upgrade
+  path). Also: B1 skips the umbrella set, so throw-only utility stats
+  (movement penalty while throwing, `is_hazard`) leave the scoring —
+  accepted umbrella semantics.
+- **Verify:** TestShadowGemData 8/8 updated to the merge shape (merged set =
+  statSets[2], umbrella flag in `stats`, Weaver proxy kept, Eclipse keeps the
+  constant); TestShadowTrapUmbrellaMerge 1/1 (ImpaleEffect 400 runtime lock);
+  full suite **1272/0/0 exit=0** on the regenerated data
+  (`shadow_1_0/full-suite.log`, 16:14→16:33). Optimizer re-run (Cluster
+  Trap, same minimal params): **38720 Combined DPS** vs 20490 pre-merge —
+  the trap damage now reaches the score (different convergence: 1.00/s,
+  hit 1638, Infiltrator + Impale support).
+- **CONVERT_GAPS.md:** regenerated, 82 entries (the drop-the-flag entry is
+  replaced by the Design A description; the engine chain gap note updated).
