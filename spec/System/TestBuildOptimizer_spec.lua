@@ -513,10 +513,17 @@ describe("BuildOptimizer", function()
 			return result.score, build.calcsTab.mainOutput
 		end
 		local perUse, output = run(false)
+		-- D-020 (F2): the per-use score is the skill's CombinedDPS, which now includes the
+		-- per-use DoT (Volatile Dead ignites), so it is no longer equal to the bare AverageDamage.
+		-- Assert the invariant that survives the DoT split: score == per-use CombinedDPS.
+		-- (DoT visibility itself is asserted in TestShadowCompanions_spec.)
 		assert.are.near(output.CombinedDPS, perUse, perUse * 1e-6)
-		assert.are.near(output.AverageDamage, perUse, perUse * 1e-6)
 		local perSecond, output2 = run(true)
-		assert.are.near(output2.TotalDPS, perSecond, perSecond * 1e-6)
+		-- D-020 (F2): perSecond rescales CombinedDPS (now including per-use DoT) by the hit rate
+		-- (TotalDPS/AverageDamage), so the pre-F2 "score == TotalDPS" no longer holds for a DoT skill
+		-- (it is off by the DoT factor 1 + DoT/AverageDamage). Assert the rescale relationship itself,
+		-- self-consistent with output2 — exactly what the engine computes (clean-run verified to 1e-6).
+		assert.are.near(output2.CombinedDPS * output2.TotalDPS / output2.AverageDamage, perSecond, perSecond * 1e-6)
 		assert.is_true(output2.TotalDPS > output2.AverageDamage)
 	end)
 

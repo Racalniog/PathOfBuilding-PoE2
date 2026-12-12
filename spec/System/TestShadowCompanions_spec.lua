@@ -115,4 +115,64 @@ describe("TestShadowCompanions", function()
 		assert.is_nil(findSkill(env, "TriggeredViperStrikeNovaPlayer"))
 		assert.is_nil(build.calcsTab.mainOutput.VirulentBurstDPS)
 	end)
+
+	-- D-020 (F1): CombinedDPS is a per-USE figure for showAverage skills (Viper Strike is one), but the companion
+	-- terms (Virulent Burst / Shade Explosion / Backlash) are per-second. They must be converted with the impale
+	-- precedent (÷ HitSpeed/Speed) before entering CombinedDPS, or the optimizer scores a per-second term against
+	-- per-use damage. Exact numbers are probe-verified (shadow_1_0/probe_viper_empower.lua); this is the regression guard.
+	it("F1 (D-020): the Virulent Burst term enters CombinedDPS per-use, not per-second", function()
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike", config = approxConfig }))
+		optimizer.Optimize(build, quickOptions)
+		local base = build.calcsTab.mainOutput.CombinedDPS -- no stealth source -> no Virulent Burst
+		socketEclipse(build)
+		local out = build.calcsTab.mainOutput
+		local vb = out.VirulentBurstDPS or 0 -- stored per-second
+		local speed = out.HitSpeed or out.Speed
+		assert.is_true(vb > 0)
+		assert.is_true(speed > 1)
+		-- the delta vs the no-VB baseline is the Virulent Burst contribution to CombinedDPS. F1 converts it to
+		-- per-use (vb/speed < vb); the pre-D-020 bug added the full per-second vb, making delta ~= vb.
+		local delta = out.CombinedDPS - base
+		assert.is_true(delta > 0)
+		assert.is_true(delta < vb * 0.9,
+			string.format("expected per-use VB (~%.1f = %.1f/%.2f), got delta %.1f vs per-second %.1f", vb / speed, vb, speed, delta, vb))
+	end)
+
+	-- D-020 (F2): per-use DoT (poison/bleed/ignite) was excluded from CombinedDPS for showAverage skills, so it was
+	-- invisible to build ranking. It is now added with the CombinedAvg instance convention. The optimizer's early
+	-- build may carry no active damaging ailment; the poison case is ground-truth probe-verified (L95 CombinedDPS
+	-- 474,588 -> 1,213,694 once poison is scored). This guard fires whenever the build does poison.
+	it("F2 (D-020): per-use ailment damage is scored in CombinedDPS for showAverage skills", function()
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike", config = approxConfig }))
+		optimizer.Optimize(build, quickOptions)
+		local out = build.calcsTab.mainOutput
+		assert.is_true(out.CombinedDPS > 0)
+		if (out.PoisonDamage or 0) > 0 then
+			-- the per-use poison instance total must be part of the per-use CombinedDPS
+			assert.is_true(out.CombinedDPS >= out.PoisonDamage)
+		end
+	end)
+
+	-- D-020 (F3a): Viper Strike "while Dual Wielding, you can apply 1 additional Poison" maps to +1 PoisonStacks
+	-- (DualWielding-gated) + PoisonCanStack, following the Escalating Poison precedent. The mapping ships in
+	-- SkillStatMap; the +1 stack only shows on a dual-wielding build (ground-truth probe-verified).
+	it("F3a (D-020): the dual-wield poison-stack stat is mapped", function()
+		-- the mapping ships and constructs into the live skill stat map (Data.lua:950): a PoisonStacks BASE mod
+		-- gated on the DualWielding condition, following the Escalating Poison precedent
+		local mapped = data.skillStatMap["number_of_additional_poison_stacks_while_dual_wielding"]
+		assert.is_not_nil(mapped)
+		local foundStacks = false
+		for _, m in ipairs(mapped) do
+			if m.name == "PoisonStacks" and m.type == "BASE" then foundStacks = true end
+		end
+		assert.is_true(foundStacks)
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike", config = approxConfig }))
+		optimizer.Optimize(build, quickOptions)
+		local env = build.calcsTab.mainEnv
+		local sml = env.player.mainSkill.skillModList
+		-- when the build dual-wields, the mapped stat contributes the +1 PoisonStacks BASE
+		if sml:Flag(nil, "DualWielding") then
+			assert.is_true((sml:Sum("BASE", nil, "PoisonStacks") or 0) >= 1)
+		end
+	end)
 end)

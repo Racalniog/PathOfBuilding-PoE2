@@ -6504,12 +6504,17 @@ function calcs.offence(env, actor, activeSkill)
 			if skillFlags[ailment:lower() .. "CanStack"] then
 				if skillData.showAverage then
 					output.CombinedAvg = output.CombinedDPS + output[ailment .. "Damage"]
+					-- D-020 (F2): the optimizer scores CombinedDPS, and for showAverage skills it is a per-USE figure.
+					-- The per-use DoT (one ailment instance's total damage, the CombinedAvg convention) belongs in it,
+					-- otherwise poison/bleed/ignite from this skill is invisible to build ranking.
+					output.CombinedDPS = output.CombinedDPS + output[ailment .. "Damage"]
 				else
 					output["With" .. ailment .. "DPS"] = baseDPS + output["Total" .. ailment .. "DPS"]
 				end
 			elseif skillData.showAverage then
 				output["With" .. ailment .. "DPS"] = baseDPS + output[ailment .. "Damage"]
 				output.CombinedAvg = output.CombinedAvg + output[ailment .. "Damage"]
+				output.CombinedDPS = output.CombinedDPS + output[ailment .. "Damage"]
 			else
 				output["With" .. ailment .. "DPS"] = baseDPS + output[ailment .. "DPS"]
 			end
@@ -6838,7 +6843,12 @@ function calcs.offence(env, actor, activeSkill)
 		local backlashes = m_min(hits, cooldown > 0 and 1 / cooldown or m_huge)
 		output.BacklashDPS = thornsHit * backlashes
 		output.TotalDPS = output.TotalDPS + output.BacklashDPS
-		output.CombinedDPS = output.CombinedDPS + output.BacklashDPS
+		-- D-020 (F1): per-second term, per-use for showAverage skills (impale precedent); TotalDPS keeps the per-second figure
+		if skillData.showAverage then
+			output.CombinedDPS = output.CombinedDPS + output.BacklashDPS / (output.HitSpeed or output.Speed)
+		else
+			output.CombinedDPS = output.CombinedDPS + output.BacklashDPS
+		end
 		activeSkill.infoMessage2 = thorns and s_format("Approximation: %.2f backlashes per second (enemy Hits on you, at most one per %.2f s) of %.1f Thorns damage", backlashes, cooldown, thornsHit)
 			or "No Thorns damage to backlash with"
 		if breakdown then
@@ -6882,7 +6892,21 @@ function calcs.offence(env, actor, activeSkill)
 				local triggers = m_min(empower * ambushes, hits)
 				local novaHit = calcs.getCachedOutputValue(env, nova, "AverageDamage") or 0
 				output.VirulentBurstDPS = novaHit * triggers
-				output.CombinedDPS = output.CombinedDPS + output.VirulentBurstDPS
+				-- D-020 (F1): CombinedDPS is a per-USE figure for showAverage skills (Viper Strike is one); the nova
+				-- terms are per-second, so convert with the impale precedent (ImpaleExplosionDPS). The stored
+				-- VirulentBurstDPS stays per-second for the breakdown.
+				if skillData.showAverage then
+					output.CombinedDPS = output.CombinedDPS + output.VirulentBurstDPS / (output.HitSpeed or output.Speed)
+				else
+					output.CombinedDPS = output.CombinedDPS + output.VirulentBurstDPS
+				end
+				-- D-020 (F4) BLOCKED: scoring the nova's own poison (the companion carries global_poison_on_hit and
+				-- +200% poison effect) is held back because the companion's cached PoisonDPS is anomalous - its poison
+				-- source damage works out to ~5.8x the nova's own hit damage (effective ~21.6k vs AverageDamage 3.7k on
+				-- the short build), inflating the term ~16x. Same companion-ailment-calc family as F7 (main-skill poison
+				-- resolving to nil on a pure-physical build). Fix the companion ailment source/chance path first, then
+				-- re-enable: read nova PoisonDPS/PoisonDuration via getCachedOutputValue and add novaPoisonPerTrigger x
+				-- triggers / (HitSpeed or Speed) to CombinedDPS for showAverage skills (F2 instance convention).
 				if breakdown then
 					breakdown.VirulentBurstDPS = {
 						s_format("%.1f ^8(Virulent Burst damage per trigger)", novaHit),
@@ -6898,7 +6922,12 @@ function calcs.offence(env, actor, activeSkill)
 			if deaths > 0 then
 				local explosionHit = calcs.getCachedOutputValue(env, explosion, "AverageDamage") or 0
 				output.ShadeExplosionDPS = explosionHit * deaths
-				output.CombinedDPS = output.CombinedDPS + output.ShadeExplosionDPS
+				-- D-020 (F1): per-second term, per-use for showAverage skills (impale precedent)
+				if skillData.showAverage then
+					output.CombinedDPS = output.CombinedDPS + output.ShadeExplosionDPS / (output.HitSpeed or output.Speed)
+				else
+					output.CombinedDPS = output.CombinedDPS + output.ShadeExplosionDPS
+				end
 				if breakdown then
 					breakdown.ShadeExplosionDPS = {
 						s_format("%.1f ^8(Shade Explosion damage per death)", explosionHit),

@@ -1359,3 +1359,65 @@ Tasks #15 and #14.
   emission), TestShadowCompanions 5/5 (D-016 gate intact), TestItemParse 90/90,
   reload-check FAILURES: 0, full suite 1293/0/0 (pre-regen; post-regen full suite =
   task #9).
+
+## D-020 (2026-12-12): Viper Strike DPS review fixes — per-use unit conversion, DoT scoring, DW poison stacks (F1–F4)
+
+Follow-up to the Shadow optimizer DPS correctness review
+(`AIProgressFolder/PathOfBuilding-PoE2/shadow_1_0/REVIEW_VIPER_DPS.md`). Four
+findings, three fixed, one blocked on a data anomaly.
+
+- **F1 — companion terms entered the per-use `CombinedDPS` as per-second values.**
+  `CombinedDPS` is a per-USE figure for `showAverage` skills (the 11 Shadow skills:
+  Viper Strike, the triggered nova, all 6 trap throws, Shroud, Shade Stab, Backstab),
+  but `VirulentBurstDPS`, `ShadeExplosionDPS` and `BacklashDPS` are per-second. The
+  impale term already handled this by multiplying into per-use upstream
+  (`output.ImpaleDPS = output.ImpaleDPS * (output.HitSpeed or output.Speed)` in the
+  `not showAverage` branch, CalcOffence.lua:6605-6612). Fix: the three companion terms
+  now follow the impale precedent — for `showAverage` skills the value added to
+  `CombinedDPS` is `X / (output.HitSpeed or output.Speed)` (per-use), while the stored
+  `VirulentBurstDPS`/`BacklashDPS`/`ShadeExplosionDPS` stay per-second for the
+  breakdown and `TotalDPS`. Measured: short combo `CombinedDPS` 87,151.94 -> 84,141.28
+  (the per-second VB 6,623.46 now enters as 3,763.33).
+- **F2 — per-use DoT was excluded from `CombinedDPS` for `showAverage` skills**, so
+  poison/bleed/ignite were invisible to build ranking (only `CombinedAvg` carried them).
+  Fix: both ailment branches of the `CombinedDPS`/`CombinedAvg` loop now add the
+  per-use instance total `output[ailment .. "Damage"]` to `CombinedDPS` (the same
+  convention `CombinedAvg` already used). Measured on the L95 probe: `CombinedDPS`
+  474,588 -> 1,213,694 (poison 137,222/s over a 4 s duration + bleed/ignite per-use
+  instances now scored). This is the single largest scoring change of the review.
+- **F3a — Viper Strike "while Dual Wielding, you can apply 1 additional Poison" was
+  unmapped.** Added to `SkillStatMap.lua` (after `cannot_poison_poisoned_enemies`):
+  `["number_of_additional_poison_stacks_while_dual_wielding"]` -> `mod("PoisonStacks",
+  "BASE", ...)` gated on `{type="Condition", var="DualWielding"}` plus an
+  unconditional `flag("PoisonCanStack")`, following the Escalating Poison precedent
+  (sup_dex.lua:2185-2205). Harmless for non-DW builds (`maxStacks = 1 + 0 = 1`); a DW
+  poison build gains the +1 stack. The stat is present on `ViperStrikePlayer`
+  (shadow_1_0.lua:4105/:4169).
+- **F3b/F3c — documented ceilings, not mapped.** `base_osm_duration` (~12 s empower
+  window on the nova) semantics unconfirmed from the 1.0 drop — recorded in
+  `CONVERT_GAPS.md`, NOT mapped (guessing a duration would be wrong). `is_area_damage`
+  already sits in `SkillStatNoCalc.lua:128` with no engine consumer — kept as a
+  documented gap (area-vs-single-target has no consumer in the current offence model).
+- **F4 — BLOCKED (data anomaly, same family as F7).** The Virulent Burst nova's own
+  poison (+200% effect via `global_poison_on_hit` +
+  `active_skill_poison_effect_+%_final`) should be scored into the trigger term. The
+  block was implemented (read the nova's cached `PoisonDPS`/`PoisonDuration`, add
+  `novaPoisonPerTrigger * triggers / speed` for `showAverage`) then PULLED: the
+  companion's cached poison is inflated ~16x (cache dump: nova `AverageDamage` 3,763
+  but `poisonDPS` 12,986 / `poisonDmg` 64,410 — source damage ~5.8x the nova's own
+  average, inflating the term). The inflation is in the nova's source-damage /
+  `ailmentStacks` cooldown branch (CalcOffence.lua:5396), the same unexplained
+  ailment-source anomaly as F7 (short-build `PoisonChance=nil` despite the gate
+  passing 3x). A long `-- D-020 (F4) BLOCKED:` comment records the reason and the
+  exact re-enable recipe. Shipping a 16x-inflated term would corrupt every optimizer
+  score; fixing F7/F4 is the next increment.
+- **F1 audit of the remaining `CombinedDPS` add-sites** (task #14): Impale (:6613)
+  unit-corrected upstream; ImpaleExplosion (:6623), Fissure (:6699), ThornsOnHit
+  (:6793 block guard), otherStatSetDps (:6944) all `not showAverage`-guarded;
+  Caltrops (:6740) / ThornyGround (:6776) are `CombinedDPS * share/100` percent shares
+  (unit-safe). **Mirage (:6989-7016) adds five per-second terms unguarded** — but no
+  `showAverage` skill has been shown to carry Mirage, so it is recorded as a finding
+  (reachability unverified) rather than speculatively patched.
+- **Verification:** TestShadowCompanions 8/8 (3 new: F1 socket-diff per-use guard, F2
+  poison-scoring guard, F3a mapping + DW check), full suite + reload-check + before/after
+  probes on the short and L95 builds (see daily log).

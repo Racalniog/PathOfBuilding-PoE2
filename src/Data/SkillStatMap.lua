@@ -151,6 +151,13 @@ return function(mod, flag, skill)
 ["cannot_poison_poisoned_enemies"] = {
 	flag("Condition:SinglePoison"),
 },
+["number_of_additional_poison_stacks_while_dual_wielding"] = {
+	-- D-020 (F3a): Viper Strike "while Dual Wielding, you can apply 1 additional Poison". Escalating Poison
+	-- precedent (sup_dex.lua): +1 PoisonStacks BASE and enable stack handling; the mod is DualWielding-gated so
+	-- a non-DW build keeps its single stack (the flag alone is harmless: maxStacks = 1 + 0).
+	mod("PoisonStacks", "BASE", nil, 0, 0, { type = "Condition", var = "DualWielding" }),
+	flag("PoisonCanStack"),
+},
 ["spell_damage_modifiers_apply_to_skill_dot"] = {
 	skill("dotIsSpell", true),
 },
