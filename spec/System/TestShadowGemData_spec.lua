@@ -146,4 +146,28 @@ describe("TestShadowGemData", function()
 		assert.equal("TrapTool", basket.type)
 		assert.is_not_nil(data.itemBases["Voltaic Trap"])
 	end)
+
+	it("syncs overlapping 0.5-era bases to 1.0 values", function()
+		-- Glass Shank: 0.5 rate 1.55 / dmg 3-10 / range 10 -> 1.0 1.85 / 4-7 / 14,
+		-- socketLimit from 1.0 data (1) instead of the 0.5 convention (3)
+		local gs = data.itemBases["Glass Shank"]
+		assert.is_not_nil(gs)
+		assert.equal(1.85, gs.weapon.AttackRateBase)
+		assert.equal(4, gs.weapon.PhysicalMin)
+		assert.equal(7, gs.weapon.PhysicalMax)
+		assert.equal(14, gs.weapon.Range)
+		assert.equal(1, gs.socketLimit)
+		-- Crone Knife: 1.0 implicit_text is empty -> the 0.5 leech implicit and
+		-- its implicitModTypes are carried over; req synced to 5/9/8
+		local ck = data.itemBases["Crone Knife"]
+		assert.is_not_nil(ck)
+		assert.equal("Leeches 4% of Physical Damage as Mana", ck.implicit)
+		assert.equal(5, ck.req.level)
+		assert.equal(8, ck.req.int)
+		-- Trap tools: req synced from 1.0 (0.5 had none) + socketLimit 2
+		local clay = data.itemBases["Clay Trap"]
+		assert.is_not_nil(clay)
+		assert.equal(5, clay.req.level)
+		assert.equal(2, clay.socketLimit)
+	end)
 end)

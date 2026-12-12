@@ -3,28 +3,7 @@
 			return function(itemBases)
 
 
-itemBases["Clay Trap"] = {
-	type = "TrapTool",
-	quality = 20,
-	tags = { default = true, trap = true, twohand = true, },
-	implicitModTypes = { },
-	req = { },
-}
-itemBases["Clamping Trap"] = {
-	type = "TrapTool",
-	quality = 20,
-	tags = { default = true, trap = true, twohand = true, },
-	implicitModTypes = { },
-	req = { },
-}
 itemBases["Shrapnel Trap"] = {
-	type = "TrapTool",
-	quality = 20,
-	tags = { default = true, trap = true, twohand = true, },
-	implicitModTypes = { },
-	req = { },
-}
-itemBases["Urn Trap"] = {
 	type = "TrapTool",
 	quality = 20,
 	tags = { default = true, trap = true, twohand = true, },
@@ -39,21 +18,7 @@ itemBases["Incense Trap"] = {
 	implicitModTypes = { {  }, },
 	req = { },
 }
-itemBases["Bladed Trap"] = {
-	type = "TrapTool",
-	quality = 20,
-	tags = { default = true, trap = true, twohand = true, },
-	implicitModTypes = { },
-	req = { },
-}
 itemBases["Dart Trap"] = {
-	type = "TrapTool",
-	quality = 20,
-	tags = { default = true, trap = true, twohand = true, },
-	implicitModTypes = { },
-	req = { },
-}
-itemBases["Spike Trap"] = {
 	type = "TrapTool",
 	quality = 20,
 	tags = { default = true, trap = true, twohand = true, },
@@ -67,28 +32,7 @@ itemBases["Coiled Trap"] = {
 	implicitModTypes = { },
 	req = { },
 }
-itemBases["Lead Trap"] = {
-	type = "TrapTool",
-	quality = 20,
-	tags = { default = true, trap = true, twohand = true, },
-	implicitModTypes = { },
-	req = { },
-}
-itemBases["Medallion Trap"] = {
-	type = "TrapTool",
-	quality = 20,
-	tags = { default = true, trap = true, twohand = true, },
-	implicitModTypes = { },
-	req = { },
-}
 itemBases["Intricate Trap"] = {
-	type = "TrapTool",
-	quality = 20,
-	tags = { default = true, trap = true, twohand = true, },
-	implicitModTypes = { },
-	req = { },
-}
-itemBases["Refined Trap"] = {
 	type = "TrapTool",
 	quality = 20,
 	tags = { default = true, trap = true, twohand = true, },
@@ -99,112 +43,189 @@ itemBases["Refined Trap"] = {
 itemBases["Basket Trap"] = {
 		type = "TrapTool",
 		quality = 20,
+		socketLimit = 2,
 		tags = { ezomyte_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
-		implicit = "",
 		implicitModTypes = { },
 		req = { },
+}
+itemBases["Clay Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		socketLimit = 2,
+		tags = { ezomyte_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicitModTypes = { },
+		req = { level = 5, dex = 9, int = 9, },
+}
+itemBases["Clamping Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		socketLimit = 2,
+		tags = { ezomyte_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "Physical Damage is Pinning",
+		implicitModTypes = { },
+		req = { level = 11, dex = 14, int = 14, },
+}
+itemBases["Urn Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		socketLimit = 2,
+		tags = { maraketh_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicitModTypes = { },
+		req = { level = 16, dex = 19, int = 19, },
 }
 itemBases["Brazier Trap"] = {
 		type = "TrapTool",
 		quality = 20,
+		socketLimit = 2,
 		tags = { maraketh_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
-		implicit = "",
+		implicit = "Ignites you inflict spread to other Enemies that stay within 1.5 metres for 0.5 seconds",
 		implicitModTypes = { },
 		req = { level = 21, dex = 23, int = 23, },
+}
+itemBases["Bladed Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		socketLimit = 2,
+		tags = { maraketh_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicitModTypes = { },
+		req = { level = 26, dex = 28, int = 28, },
+}
+itemBases["Spike Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		socketLimit = 2,
+		tags = { vaal_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "Impaling Hits with this Weapon Impale +1 time",
+		implicitModTypes = { },
+		req = { level = 33, dex = 34, int = 34, },
 }
 itemBases["Conduit Trap"] = {
 		type = "TrapTool",
 		quality = 20,
+		socketLimit = 2,
 		tags = { vaal_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
-		implicit = "",
 		implicitModTypes = { },
 		req = { level = 38, dex = 39, int = 39, },
 }
 itemBases["Snare Trap"] = {
 		type = "TrapTool",
 		quality = 20,
+		socketLimit = 2,
 		tags = { karui_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
-		implicit = "",
+		implicit = "Snares targets Hit",
 		implicitModTypes = { },
 		req = { level = 45, dex = 45, int = 45, },
+}
+itemBases["Lead Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		socketLimit = 2,
+		tags = { karui_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "Traps have 100% Surpassing Chance to Rearm Trap Rearm time is 4 seconds",
+		implicitModTypes = { },
+		req = { level = 48, dex = 48, int = 48, },
+}
+itemBases["Medallion Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		socketLimit = 2,
+		tags = { oriath_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicitModTypes = { },
+		req = { level = 54, dex = 53, int = 53, },
 }
 itemBases["Clockwork Trap"] = {
 		type = "TrapTool",
 		quality = 20,
+		socketLimit = 2,
 		tags = { oriath_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
-		implicit = "",
+		implicit = "Skills which Throw Traps have +1 Cooldown Use",
 		implicitModTypes = { },
 		req = { level = 57, dex = 56, int = 56, },
+}
+itemBases["Refined Trap"] = {
+		type = "TrapTool",
+		quality = 20,
+		socketLimit = 2,
+		tags = { thebeast_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
+		implicit = "+1 to Trap Limit",
+		implicitModTypes = { },
+		req = { level = 61, dex = 54, int = 64, },
 }
 itemBases["Jaw Trap"] = {
 		type = "TrapTool",
 		quality = 20,
+		socketLimit = 2,
 		tags = { ezomyte_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
-		implicit = "",
+		implicit = "Physical Damage is Pinning",
 		implicitModTypes = { },
 		req = { level = 67, dex = 67, int = 67, },
 }
 itemBases["Amphora Trap"] = {
 		type = "TrapTool",
 		quality = 20,
+		socketLimit = 2,
 		tags = { maraketh_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
-		implicit = "",
 		implicitModTypes = { },
 		req = { level = 72, dex = 79, int = 79, },
 }
 itemBases["Arsonist's Trap"] = {
 		type = "TrapTool",
 		quality = 20,
+		socketLimit = 2,
 		tags = { maraketh_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
-		implicit = "",
+		implicit = "Ignites you inflict spread to other Enemies that stay within 1.5 metres for 0.5 seconds",
 		implicitModTypes = { },
 		req = { level = 75, dex = 85, int = 85, },
 }
 itemBases["Lethal Trap"] = {
 		type = "TrapTool",
 		quality = 20,
+		socketLimit = 2,
 		tags = { maraketh_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
-		implicit = "",
 		implicitModTypes = { },
 		req = { level = 74, dex = 83, int = 83, },
 }
 itemBases["Voltaic Trap"] = {
 		type = "TrapTool",
 		quality = 20,
+		socketLimit = 2,
 		tags = { vaal_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
-		implicit = "",
 		implicitModTypes = { },
 		req = { level = 78, dex = 91, int = 91, },
 }
 itemBases["Hook Trap"] = {
 		type = "TrapTool",
 		quality = 20,
+		socketLimit = 2,
 		tags = { karui_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
-		implicit = "",
+		implicit = "Snares targets Hit",
 		implicitModTypes = { },
 		req = { level = 76, dex = 87, int = 87, },
 }
 itemBases["Heavy Trap"] = {
 		type = "TrapTool",
 		quality = 20,
+		socketLimit = 2,
 		tags = { karui_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
-		implicit = "",
+		implicit = "Traps have 100% Surpassing Chance to Rearm Trap Rearm time is 4 seconds",
 		implicitModTypes = { },
 		req = { level = 77, dex = 89, int = 89, },
 }
 itemBases["Mechanised Trap"] = {
 		type = "TrapTool",
 		quality = 20,
+		socketLimit = 2,
 		tags = { oriath_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
-		implicit = "",
+		implicit = "Skills which Throw Traps have +1 Cooldown Use",
 		implicitModTypes = { },
 		req = { level = 79, dex = 93, int = 93, },
 }
 itemBases["Masterwork Trap"] = {
 		type = "TrapTool",
 		quality = 20,
+		socketLimit = 2,
 		tags = { thebeast_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
-		implicit = "",
+		implicit = "+1 to Trap Limit",
 		implicitModTypes = { },
 		req = { level = 78, dex = 86, int = 100, },
 }
