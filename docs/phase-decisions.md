@@ -1317,3 +1317,45 @@ Tasks #15 and #14.
   CalcPerform.lua:4238. The task's "base 5 vs cap 20" note is stale — the base-5
   PoB default was replaced by 20 at sign-off. Remaining `[NEEDS OFFICIAL
   CONFIRMATION]` tag is GGG-official paperwork, not a working-resolution blocker.
+
+## D-019 (2026-12-12): GGG-type ceiling sweep + stealth/shade/glory state model (tasks #7/#8)
+
+- **Ceiling sweep (#7):** every unmapped GGG skill type was enumerated against the
+  `SkillType` enum (Data/Global.lua:339, 290 entries at the time). Mapped the ones with
+  BOTH an enum slot and an engine consumer: `TotemCastsAlone=23`, `Travel=79`,
+  `EmpowersOtherSkill=148`, `PerformsFinalStrike=149`, `CanCancelActions=200`, and
+  `Strike->Melee=20` (all Shadow Strike gems are melee; Melee is consumed by
+  CalcMirages.lua:197 / CalcOffence.lua:3553). Everything else is a documented ceiling
+  in CONVERT_GAPS.md: `ThrowsTrap`/`TriggeredByTrap` (throw->detonate chain = D-017
+  engine design), `Hit` (descriptive; attacks hit by default), `Fragment`/`IceFragment`
+  (Freezing Trap), `CreatesGasCloud` (Pestilent Volley), `DoesNotBreakStealth` (no pob2
+  consumer).
+- **State model (#8): three pob2 extension enum slots** — `Stealth=291`,
+  `CreatesShades=292`, `CanGainGlory=293` (Global.lua; NOT in the 0.5
+  ActiveSkillType.dat mirror, commented as pob2 extensions). GGG type mappings:
+  `GrantsStealth->Stealth`, `CreatesShades->CreatesShades`, `CanGainGlory->CanGainGlory`.
+- **grantsStealth marker is now type-driven:** any skill with GGG type `GrantsStealth`
+  (Shroud — "enter Stealth") gets `grantsStealth = true` from the mapped type; Eclipse
+  stays in the converter's `STEALTH_SKILLS` set because its stealth ("Attacks count as
+  being used from Stealth") is a stat effect with no GGG type. `hasGlobalEffect`
+  (aux-pickability for the D-016 gate) stays STEALTH_SKILLS-only — Shroud is a travel
+  skill, not an aux pattern; its marker is data-correct, and the gate only sees
+  socketed skills (movement-skill modelling = phase-6 state model).
+- **Support `requireSkillTypes` now emitted from `support_gem.allowed_types`**
+  (converter): `Beguiling Shades {SkillType.Stealth}`, `Resilient I/II + Volatile
+  Shades {SkillType.CreatesShades}`. The optimizer enforces this through
+  `calcLib.canGrantedEffectSupportActiveSkill` (BuildOptimizer.lua:872 ->
+  CalcTools.lua:188 `doesTypeExpressionMatch`), so shade supports only socket into
+  shade-creating / stealth skills — data-faithful to GGG (Eclipse has no GrantsStealth
+  type, so Beguiling Shades legitimately cannot socket into it). Unmapped allowed types
+  are skipped with a gaps note (WeaverTrap's ThrowsTrap/TriggeredByTrap stay empty —
+  ceiling, D-017); the filter is never wrong, only incomplete.
+- **Glory hookup deferred:** Eclipse now carries `SkillType.CanGainGlory`, but its
+  resource gain is NOT wired into the glory calcs (`chayulaGlory` /
+  `spearOfSolarisGlory` / `resourceSpentGlory` are skill-specific). Design decision
+  pending — likely a phase-6 resource model. SupportGloryOnKill (allowed_types
+  CanGainGlory) is outside the 22-gem conversion set.
+- **Verification:** TestShadowGemData 12/12 (2 new: type-slot mapping + requireSkillTypes
+  emission), TestShadowCompanions 5/5 (D-016 gate intact), TestItemParse 90/90,
+  reload-check FAILURES: 0, full suite 1293/0/0 (pre-regen; post-regen full suite =
+  task #9).

@@ -170,4 +170,39 @@ describe("TestShadowGemData", function()
 		assert.equal(5, clay.req.level)
 		assert.equal(2, clay.socketLimit)
 	end)
+
+	it("maps the stealth/shade/glory GGG types to SkillType slots (#8 state model)", function()
+		-- pob2 extension enum slots (Global.lua 291-293, not in the 0.5 ActiveSkillType mirror)
+		assert.equal(291, SkillType.Stealth)
+		assert.equal(292, SkillType.CreatesShades)
+		assert.equal(293, SkillType.CanGainGlory)
+		-- Shroud: GGG GrantsStealth + CreatesShades types; grantsStealth marker is
+		-- type-driven; travel skill, not an aux pattern -> no hasGlobalEffect
+		local shroud = data.skills["ShroudPlayer"]
+		assert.is_true(shroud.skillTypes[SkillType.Stealth])
+		assert.is_true(shroud.skillTypes[SkillType.CreatesShades])
+		assert.is_true(shroud.grantsStealth)
+		assert.is_nil(shroud.hasGlobalEffect)
+		-- Eclipse: stat-effect stealth (STEALTH_SKILLS marker, aux-pickable) + CanGainGlory type
+		local eclipse = data.skills["EclipsePlayer"]
+		assert.is_true(eclipse.grantsStealth)
+		assert.is_true(eclipse.hasGlobalEffect)
+		assert.is_true(eclipse.skillTypes[SkillType.CanGainGlory])
+		-- shade creators carry CreatesShades (gates the shade supports' filter)
+		assert.is_true(data.skills["ShadowAssaultPlayer"].skillTypes[SkillType.CreatesShades])
+		assert.is_true(data.skills["ShadowExtractionPlayer"].skillTypes[SkillType.CreatesShades])
+	end)
+
+	it("emits support requireSkillTypes from allowed_types (#8)", function()
+		-- Beguiling Shades: GrantsStealth -> SkillType.Stealth filter
+		assert.equal(SkillType.Stealth, data.skills["SupportBeguilingShadesPlayer"].requireSkillTypes[1])
+		-- Resilient/Volatile Shades: CreatesShades filter
+		for _, id in ipairs({ "SupportResilientShadesPlayer", "SupportResilientShadesPlayerTwo",
+				"SupportVolatileShadesPlayer" }) do
+			assert.equal(SkillType.CreatesShades, data.skills[id].requireSkillTypes[1], id)
+		end
+		-- WeaverTrap: ThrowsTrap/TriggeredByTrap have no enum slot (ceiling, D-017)
+		-- -> filter stays empty rather than wrong
+		assert.is_nil(data.skills["SupportWeaverTrapPlayer"].requireSkillTypes[1])
+	end)
 end)

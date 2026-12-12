@@ -627,6 +627,12 @@ SkillType = {
 	SupportedByAbidingHex = 288,
 	SupportedByFrenziedRiposte = 289,
 	SupportedByCreepingChill = 290,
+	-- pob2 extension slots (not in the 0.5 ActiveSkillType.dat mirror) — Shadow 1.0
+	-- state model (2026-12-12): GGG skill data uses GrantsStealth / CreatesShades /
+	-- CanGainGlory types; converter maps them to these slots.
+	Stealth = 291,
+	CreatesShades = 292,
+	CanGainGlory = 293,
 }
 
 -- build reverse lookup
