@@ -6850,6 +6850,66 @@ function calcs.offence(env, actor, activeSkill)
 		end
 	end
 
+	-- Shadow companions (D-016 increment 1, Use approximations on; docs/phase-decisions.md): the orphaned trigger
+	-- skills of the Shadow gems (CalcSetup adds them to activeSkillList off their mapped skillData markers),
+	-- scored at their trigger frequency.
+	-- * Virulent Burst (Viper Strike): "Ambushing an enemy Empowers your next 3 Melee Attacks to Trigger Virulent
+	--   Burst on Hit" (viper_strike_on_first_hit_from_stealth_empower_the_next_X_melee_attacks_to_trigger_poison_nova).
+	--   The engine has no stealth model (D-017), so the ambush frequency is the ApproxAmbushesPerSecond input; each
+	--   ambush empowers the next X Attacks of this skill and each empowered Hit triggers the nova once: the input x X,
+	--   at most this skill's landed Hits per second (the empowered Attacks are its own). Each trigger deals the
+	--   companion's Average Damage (an area nova on the adjacent target: no extra hit roll, the Runic-backlash precedent).
+	--   ponytail: this skill's Attacks are assumed to be the ones that consume the empower; upgrade path = a stealth model
+	-- * Shade Explosion (the Volatile Shades support on a shade-creating skill): one explosion per shade death, at the
+	--   ApproxShadeDeathsPerSecond input (the shade creation rate is not in the game data).
+	--   ponytail: flat shade-death guess; upgrade path = in-game measurement (plan Phase 6)
+	if actor == env.player and skillModList:Flag(nil, "Condition:UseApproximations") then
+		local nova, explosion
+		for _, skill in ipairs(actor.activeSkillList) do
+			local id = skill.activeEffect.grantedEffect.id
+			if id == "TriggeredViperStrikeNovaPlayer" then
+				nova = skill
+			elseif id == "TriggeredVolatileShadesExplosionPlayer" then
+				explosion = skill
+			end
+		end
+		local empower = skillData.viperStrikeEmpowerNovaHits or 0
+		if empower > 0 and nova then
+			local ambushes = modDB:GetMultiplier("ApproxAmbushesPerSecond")
+			if ambushes > 0 then
+				-- landed hits per second on the target, as for Thorns on-hit
+				local hits = (output.HitSpeed or output.Speed) * output.HitChance / 100 * output.DpsMultiplier / (skillFlags.bothWeaponAttack and skillData.combinesHitsWhenDualWielding and 2 or 1)
+				local triggers = m_min(empower * ambushes, hits)
+				local novaHit = calcs.getCachedOutputValue(env, nova, "AverageDamage") or 0
+				output.VirulentBurstDPS = novaHit * triggers
+				output.CombinedDPS = output.CombinedDPS + output.VirulentBurstDPS
+				if breakdown then
+					breakdown.VirulentBurstDPS = {
+						s_format("%.1f ^8(Virulent Burst damage per trigger)", novaHit),
+						s_format("x %.2f ^8(ambushes per second: an approximation, no stealth model)", ambushes),
+						s_format("x %d ^8(empowered Attacks per ambush, at most this skill's %.2f Hits per second)", empower, hits),
+						s_format("= %.1f ^8(Virulent Burst DPS)", output.VirulentBurstDPS),
+					}
+				end
+			end
+		end
+		if (skillData.volatileShadesExplosion or 0) > 0 and (skillData.shadeBaseMaximumLife or 0) > 0 and explosion then
+			local deaths = modDB:GetMultiplier("ApproxShadeDeathsPerSecond")
+			if deaths > 0 then
+				local explosionHit = calcs.getCachedOutputValue(env, explosion, "AverageDamage") or 0
+				output.ShadeExplosionDPS = explosionHit * deaths
+				output.CombinedDPS = output.CombinedDPS + output.ShadeExplosionDPS
+				if breakdown then
+					breakdown.ShadeExplosionDPS = {
+						s_format("%.1f ^8(Shade Explosion damage per death)", explosionHit),
+						s_format("x %.2f ^8(shade deaths per second: an approximation, no shade model)", deaths),
+						s_format("= %.1f ^8(Shade Explosion DPS)", output.ShadeExplosionDPS),
+					}
+				end
+			end
+		end
+	end
+
 	-- The other stat set of a skill a trigger calculates in the selected set (The Stars Answer's other star, CalcTriggers.lua, intervalTrigger,
 	-- Use approximations on): its damage per second is added to this skill's Total DPS and Combined DPS
 	if skillData.otherStatSetDps and not skillData.showAverage then

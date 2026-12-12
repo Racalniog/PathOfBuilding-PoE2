@@ -3751,6 +3751,20 @@ return function(mod, flag, skill)
 	skill("intervalStarfall", nil),
 	value = 100,
 },
+-- Shadow companions (D-016 increment 1, docs/phase-decisions.md): the trigger-frequency event loop scores the
+-- orphaned trigger skills of the Shadow gems off these markers (CalcSetup adds the companion, CalcOffence rates it)
+-- Viper Strike: "Ambushing an enemy Empowers your next 3 Melee Attacks to Trigger Virulent Burst on Hit" (X = 3)
+["viper_strike_on_first_hit_from_stealth_empower_the_next_X_melee_attacks_to_trigger_poison_nova"] = {
+	skill("viperStrikeEmpowerNovaHits", nil),
+},
+-- The only shade-creation marker in the data (the GGG type CreatesShades has no enum slot, D-017)
+["skill_shade_base_maximum_life"] = {
+	skill("shadeBaseMaximumLife", nil),
+},
+-- Volatile Shades support (constantStat): merges onto the socketed skill's skillData (supportTriggerChance precedent)
+["trigger_volatile_shades_explosion_on_shade_death"] = {
+	skill("volatileShadesExplosion", nil),
+},
 ["active_skill_requires_X_glory"] = {
 	skill("gloryRequired", nil),
 },

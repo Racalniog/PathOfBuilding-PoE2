@@ -1146,6 +1146,72 @@ end; the gap is structural, not a mapping miss, so this is a decision fork.
   Shadow Extraction mode flag. Full (a) only once the event loop lands for
   stealth/shade anyway (D-015 sequence).
 - **Status:** decision recorded; fork (a/b/c) for the user, else proceed-with-(b).
+- **Resolution (2026-12-12, USER): (a)** — the trigger-frequency event loop (D-014 pattern),
+  not the share approximation. Implemented as the increment below.
+
+## 2026-12-12 — D-016 increment 1: Shadow companions score via a trigger-frequency event loop
+
+User chose (a): model the trigger frequency, count the companion damage at that rate
+(D-014 directive: implement it, tag it as an approximation, never a blocker).
+
+- **Grounding probe** (spec `TestShadowCompanionProbe`, 2026-12-11/12): a TEMP PROBE in
+  `CalcSetup.initEnv` injected the two orphaned companions into `activeSkillList` and
+  `getCachedOutputValue` calculated them (Viper Strike build: main 7102.4 CombinedDPS,
+  `TriggeredViperStrikeNovaPlayer` AverageDamage 393.5; Shadow Extraction build 10748.2).
+  The probe is replaced by the gated wiring below.
+- **Spec** (`spec/System/TestShadowCompanions_spec.lua`, 4 tests, green 2026-12-12):
+  marker flow + companion presence + scored term for both companions; rate-0 removes the
+  Virulent Burst term; approximations off → no companion, no term. Note: shadow statSets
+  carry no `attack` in `baseFlags`, so shadow skills score through CalcOffence's non-weapon
+  "Skill" pass (added damage × `baseMultiplier`) — the Shade Explosion test therefore
+  optimizes first (gear) and re-sockets Volatile Shades afterwards (the optimizer evicts
+  supports it values below its own picks).
+- **Data markers** (all were unmapped; `SkillStatMap.lua` gets three `skillData` entries):
+  - `viper_strike_on_first_hit_from_stealth_empower_the_next_X_melee_attacks_to_trigger_poison_nova`
+    (Viper Strike statSet, value 3 at every level — "Ambushing an enemy Empowers your next
+    3 Melee Attacks to Trigger Virulent Burst on Hit") → `viperStrikeEmpowerNovaHits`.
+  - `trigger_volatile_shades_explosion_on_shade_death` (Volatile Shades support's
+    constantStat) → `volatileShadesExplosion`. A socketed support's skillData lands on the
+    supported skill (`supportTriggerChance` precedent, CalcActiveSkill effectList merge).
+  - `skill_shade_base_maximum_life` (Shadow Extraction statSet, 20→…) →
+    `shadeBaseMaximumLife`: the only shade-creation marker in the data (the GGG type
+    `CreatesShades` has no enum slot, D-017), so the gate for "this skill creates Shades".
+- **Companion presence** (`CalcSetup.initEnv`, after the group loop, both modes): for each
+  player active skill — `viperStrikeEmpowerNovaHits` → add `TriggeredViperStrikeNovaPlayer`;
+  `volatileShadesExplosion` AND `shadeBaseMaximumLife` → add
+  `TriggeredVolatileShadesExplosionPlayer`. Level copies the parent gem (the Volatile Shades
+  support: "Copies parent gem level"). Replaces the unconditional TEMP PROBE.
+- **Event rates** (two new Approximations config inputs, `ConfigOptions.lua`, each a
+  ponytail with a Phase-6 upgrade path):
+  - `approxAmbushesPerSecond` (default 1): the engine has no stealth model (D-017), so the
+    ambush frequency of the stealth rotation is the input.
+  - `approxShadeDeathsPerSecond` (default 1): shade creation rate is not in the data; shades
+    have 20 Life and die fast, so deaths ≈ a flat input.
+- **Scoring** (`CalcOffence.lua`, after the Runic backlash block, gated on
+  `Condition:UseApproximations`, Thorns-on-hit shape):
+  - **Virulent Burst** on the parent skill: triggers/s = `min(viperStrikeEmpowerNovaHits x
+    approxAmbushesPerSecond, parent Hits/s)` — the empowered attacks are the parent's own
+    attacks, so the parent's landed-Hit rate caps them; each trigger is the companion's
+    Average Damage (area nova on the adjacent target: no extra hit roll, the Runic-backlash
+    precedent). Adds to CombinedDPS with a breakdown block.
+  - **Shade Explosion** on the socketed shade-creating skill: one explosion per shade death
+    = companion Average Damage x `approxShadeDeathsPerSecond`. Adds to CombinedDPS with a
+    breakdown block.
+- **Ponytails:** the parent's attacks are assumed to be the ones that consume the empower
+  (a faster third melee skill could); ambush frequency and shade deaths are flat guesses;
+  the nova/explosion hits are assumed to land on the target.
+- **Backstab** (`ShadowExtractionBackstabPlayer`): mode selection, not additive — stays out
+  of the event loop; increment 2 (Shadow Extraction dual-wield mode flag).
+- **Sweep parameters:** the FULL95 sweep ran without approximations, so the companion terms
+  were 0 there; the re-run passes `--config useApproximations=true
+  --config approxAmbushesPerSecond=1 --config approxShadeDeathsPerSecond=1` (the CLI
+  `--approx` flag is the separate D-015 kill-rate approximation, not these inputs).
+  Scripts: `shadow_1_0/shadow_full95{,b}_approx.sh` + chains + `rank95_approx.sh`
+  → `RANKING_FULL95_APPROX.md`.
+- **Status (2026-12-12): increment 1 implemented** — `SkillStatMap.lua` (3 markers),
+  `ConfigOptions.lua` (2 rate inputs), `CalcSetup.lua` (gated companion block replacing
+  the probe), `CalcOffence.lua` (VirulentBurstDPS / ShadeExplosionDPS terms),
+  `TestShadowCompanions_spec.lua` (4/4).
 
 ## 2026-12-11 — Shadow 1.0 converter gap sweep (D-017): unmapped GGG types are ceilings, not missing mappings
 

@@ -220,6 +220,16 @@ local configSettings = {
 	{ var = "approxLightningRemnantsPerSecond", type = "float", label = "^xADAA47Lightning ^7Infusion Remnants/s, other:", ifOption = "useApproximations", tooltip = "Lightning Infusion Remnants you collect per second from sources PoB can't read,\ne.g. skills that leave a Remnant or class mechanics. Used to estimate your Lightning Infusions\nwhen '# of Lightning Infusions' is left empty.", apply = function(val, modList, enemyModList)
 		modList:NewMod("Multiplier:ApproxLightningRemnantsPerSecond", "BASE", m_max(val, 0), "Config", { type = "Condition", var = "UseApproximations" })
 	end },
+	-- ponytail: D-016 increment 1 - the engine has no stealth model (D-017), so the ambush frequency of the stealth
+	-- rotation is a flat guess (1 per second, like the kill rate); upgrade path = in-game measurement (plan Phase 6)
+	{ var = "approxAmbushesPerSecond", type = "float", label = "Ambushes per second:", ifOption = "useApproximations", defaultState = 1, tooltip = "Ambushes you make per second (a Hit while in Stealth), used to estimate Virulent Burst:\nViper Strike's 'Ambushing an enemy Empowers your next 3 Melee Attacks to Trigger Virulent Burst on Hit'.\nSet 0 for builds that never ambush.", apply = function(val, modList, enemyModList)
+		modList:NewMod("Multiplier:ApproxAmbushesPerSecond", "BASE", m_max(val, 0), "Config", { type = "Condition", var = "UseApproximations" })
+	end },
+	-- ponytail: D-016 increment 1 - the shade creation rate is not in the game data; 1 shade death per second is a
+	-- guess (shades have 20 Life and die fast); upgrade path = in-game measurement (plan Phase 6)
+	{ var = "approxShadeDeathsPerSecond", type = "float", label = "Shade deaths per second:", ifOption = "useApproximations", defaultState = 1, tooltip = "Your Shades that die per second (all of them together), used to estimate the Volatile Shades\nsupport's explosion on shade death. Set 0 for builds that create no shades.", apply = function(val, modList, enemyModList)
+		modList:NewMod("Multiplier:ApproxShadeDeathsPerSecond", "BASE", m_max(val, 0), "Config", { type = "Condition", var = "UseApproximations" })
+	end },
 	-- Section: General options
 	{ section = "General", col = 1 },
 	{ var = "resistancePenalty", type = "list", label = "Elemental Resistance penalty:", list = {{val=0,label="Act 1 (0%)"},{val=-10,label="Act 2 (-10%)"},{val=-20,label="Act 3 (-20%)"},{val=-30,label="Act 4 (-30%)"},{val=-40,label="Act 5 (-40%)"},{val=-50,label="Act 6 (-50%)"},{val=-60,label="Endgame (-60%)"}}, defaultIndex = 7 },

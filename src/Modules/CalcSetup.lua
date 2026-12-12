@@ -2566,6 +2566,44 @@ function calcs.initEnv(build, mode, override, specEnv)
 			calcs.buildActiveSkillModList(env, activeSkill)
 		end
 
+		-- Shadow companions (D-016 increment 1, docs/phase-decisions.md): the orphaned trigger skills of the Shadow
+		-- gems join the calculation so the event loop in CalcOffence can score them (getCachedOutputValue reads
+		-- their outputs; the hidden-Thorns pattern). The gates are the mapped skillData markers:
+		-- * Virulent Burst: Viper Strike's ambush empower stat (viperStrikeEmpowerNovaHits)
+		-- * Shade Explosion: the Volatile Shades support (volatileShadesExplosion, merged onto the socketed
+		--   skill) on a skill that creates Shades (shadeBaseMaximumLife, the only shade marker in the data)
+		-- The level copies the parent gem (the Volatile Shades support: "Copies parent gem level").
+		-- After the modifier-list loop above: the gates read skillData, which buildActiveSkillModList fills.
+		-- Gated on the same Condition:UseApproximations the scoring checks - the companion exists only to be scored.
+		do
+			local companionsToAdd = { }
+			for _, activeSkill in ipairs(env.player.activeSkillList) do
+				local data = activeSkill.skillData
+				if not activeSkill.activeEffect.grantedEffect.support and data
+						and activeSkill.skillModList:Flag(nil, "Condition:UseApproximations") then
+					if (data.viperStrikeEmpowerNovaHits or 0) > 0 then
+						t_insert(companionsToAdd, { activeSkill, "TriggeredViperStrikeNovaPlayer" })
+					elseif (data.volatileShadesExplosion or 0) > 0 and (data.shadeBaseMaximumLife or 0) > 0 then
+						t_insert(companionsToAdd, { activeSkill, "TriggeredVolatileShadesExplosionPlayer" })
+					end
+				end
+			end
+			for _, entry in ipairs(companionsToAdd) do
+				local parent, companionId = entry[1], entry[2]
+				local found = false
+				for _, activeSkill in ipairs(env.player.activeSkillList) do
+					found = found or activeSkill.activeEffect.grantedEffect.id == companionId
+				end
+				local effect = env.data.skills[companionId]
+				if not found and effect then
+					local companion = calcs.createActiveSkill({ grantedEffect = effect, level = parent.activeEffect.level, quality = 0, enabled = true,
+						statSet = { index = 1 }, statSetCalcs = { index = 1 } }, { }, env, env.player)
+					t_insert(env.player.activeSkillList, companion)
+					calcs.buildActiveSkillModList(env, companion)
+				end
+			end
+		end
+
 		-- Rebuild auxiliary groups assigned exclusively to the other weapon set in
 		-- that set's actor context. Their skill modifier lists retain that context
 		-- when their buffs and debuffs are applied to the selected main skill.
