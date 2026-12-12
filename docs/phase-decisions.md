@@ -1213,6 +1213,49 @@ User chose (a): model the trigger frequency, count the companion damage at that 
   the probe), `CalcOffence.lua` (VirulentBurstDPS / ShadeExplosionDPS terms),
   `TestShadowCompanions_spec.lua` (4/4).
 
+## 2026-12-12 — D-016 stealth gate: Virulent Burst requires a socketed stealth source (user correctness fix)
+
+User distinction (same day): an **approximation** is a guessed *value* not in the game data
+(ambushes/s, shade deaths/s — tag it, Phase-6 measure); **ignoring a mechanic** is skipping
+a rule the mechanic *requires*. Virulent Burst only fires on an **ambush**, and ambushing
+requires **Stealth** — increment 1 scored it at a flat `approxAmbushesPerSecond` with no
+stealth model and no stealth source in the build. That is a correctness bug, not an
+approximation: the gate must be enforced; the rate stays the tagged guess.
+
+- **Stealth representation** — the engine has no stealth state and no `grants_stealth` stat;
+  Eclipse's whole job ("Attacks count as being used from Stealth") was description text only.
+  Decision: an Eclipse-only `grantsStealth = true` marker on the skill data, emitted by the
+  converter (`exiledata_to_pob2.py`, `shadow_1_0.lua` regenerated — gem blocks are
+  regenerate-don't-hand-edit). No `SkillStatMap` entry: the gate reads the skill-data field
+  directly, there is no stat to map. Other stealth-flavoured data (Beguiling Shades'
+  detection immunity, Ethereal Knives' "Stealth" statSet) is flavor, not a stealth grant.
+- **Gate** (`CalcSetup.lua` companion block): scan `activeSkillList` for a socketed
+  `grantedEffect.grantsStealth` skill → `hasStealthSource`; without it the Virulent Burst
+  companion is never created, so `VirulentBurstDPS` stays nil. Same `Condition:UseApproximations`
+  gate as before. Shade Explosion is untouched (shade deaths don't need stealth).
+- **Pickability** — `auxCandidates` (`BuildOptimizer.lua:1911`) requires `hasGlobalEffect`;
+  Eclipse had none, so the optimizer could not select it at all. The converter now emits
+  `hasGlobalEffect = true` on Eclipse (it genuinely is a global effect). With the gate in
+  place, socketing Eclipse is what *turns on* Virulent Burst, so the optimizer picks it
+  because it raises the score.
+- **Spec** (`TestShadowCompanions_spec.lua`, 5/5 green): the scored test now sockets Eclipse
+  (helper) before asserting the companion; new test — no stealth source keeps the term nil
+  even with approximations on; the rate-0 test sockets Eclipse too, so the rate is what
+  removes the term.
+- **Verified end-to-end**: probe of the saved "Viper Strike max B (uniques)" build (no
+  stealth socketed, pre-gate `VirulentBurstDPS` 47,824) → term nil, CombinedDPS 525,641 →
+  473,838: exactly the nova share a no-stealth build should not get. Short combo run
+  (aux ON) confirms Eclipse pickability (`shadow_1_0/viper_max/short_run.log`).
+- **Scope**: Eclipse only (user decision). D-017's "the engine has no stealth model" stays
+  true — this is a presence gate, not a stealth-state model; a full stealth/ambush rotation
+  model remains a D-017/Phase-6 item.
+- **Verify triple**: suite 1292/0/0 exit=0; reload-check — the stale Dec-8 baseline (2
+  Lightning Arrow fixtures, pre-1.0-pivot) failed 1602 on the PRISTINE tree too; the
+  fixture-neutral gate proved via identical dumps with/without the change, then the
+  baseline was deliberately re-written for the committed 1.0 pivot + the Cluster Trap
+  fixtures (4 fixtures, FAILURES: 0 after re-baseline). Census delta 0 — the increment
+  adds skill-data fields (`grantsStealth`/`hasGlobalEffect`), no stat names.
+
 ## 2026-12-11 — Shadow 1.0 converter gap sweep (D-017): unmapped GGG types are ceilings, not missing mappings
 
 Task #13 — map the remaining unmapped GGG skill types (ThrowsTrap/Hit/Strike/

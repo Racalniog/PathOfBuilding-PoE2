@@ -2576,12 +2576,23 @@ function calcs.initEnv(build, mode, override, specEnv)
 		-- After the modifier-list loop above: the gates read skillData, which buildActiveSkillModList fills.
 		-- Gated on the same Condition:UseApproximations the scoring checks - the companion exists only to be scored.
 		do
+			-- D-016 stealth gate (user, 2026-12-12): Virulent Burst only fires on an AMBUSH, and ambushing
+			-- requires Stealth. Mechanic gate (correctness), not the frequency approximation: with no stealth
+			-- source socketed (grantsStealth skill, e.g. Eclipse) the nova companion is not created at all, so
+			-- VirulentBurstDPS stays nil. The ambush RATE (ApproxAmbushesPerSecond) is still the tagged guess.
+			local hasStealthSource = false
+			for _, activeSkill in ipairs(env.player.activeSkillList) do
+				if activeSkill.activeEffect.grantedEffect.grantsStealth then
+					hasStealthSource = true
+					break
+				end
+			end
 			local companionsToAdd = { }
 			for _, activeSkill in ipairs(env.player.activeSkillList) do
 				local data = activeSkill.skillData
 				if not activeSkill.activeEffect.grantedEffect.support and data
 						and activeSkill.skillModList:Flag(nil, "Condition:UseApproximations") then
-					if (data.viperStrikeEmpowerNovaHits or 0) > 0 then
+					if (data.viperStrikeEmpowerNovaHits or 0) > 0 and hasStealthSource then
 						t_insert(companionsToAdd, { activeSkill, "TriggeredViperStrikeNovaPlayer" })
 					elseif (data.volatileShadesExplosion or 0) > 0 and (data.shadeBaseMaximumLife or 0) > 0 then
 						t_insert(companionsToAdd, { activeSkill, "TriggeredVolatileShadesExplosionPlayer" })

@@ -2567,6 +2567,8 @@
 		color = 4,
 		description = "Attacks count as being used from Stealth and",
 		skillTypes = { [SkillType.Buff] = true, [SkillType.Spell] = true, [SkillType.HasUsageCondition] = true, [SkillType.UsableWhileMoving] = true },
+		grantsStealth = true,
+		hasGlobalEffect = true,
 		castTime = 0.75,
 		levels = {
 			[1] = { levelRequirement = 1, cost = { Mana = 17, }, },

@@ -26,6 +26,20 @@ describe("TestShadowCompanions", function()
 
 	local approxConfig = { useApproximations = true, approxAmbushesPerSecond = 1, approxShadeDeathsPerSecond = 1 }
 
+	-- D-016 stealth gate: Virulent Burst only fires on an AMBUSH, and ambushing requires Stealth, so the
+	-- companion is only created when a grantsStealth skill (Eclipse) is socketed. Socket it the same way
+	-- the Volatile Shades test sockets its support: into the main group, then a fresh OnFrame pass.
+	local function socketEclipse(build)
+		local group = build.skillsTab.socketGroupList[build.mainSocketGroup]
+		group.gemList[#group.gemList + 1] = {
+			level = 1, quality = 0, count = 1, enabled = true, enableGlobal1 = true, enableGlobal2 = true,
+			gemId = "Metadata/Items/Gems/SkillGemEclipse", nameSpec = "Eclipse", skillId = "EclipsePlayer",
+		}
+		build.skillsTab:ProcessSocketGroup(group)
+		build.buildFlag = true
+		runCallback("OnFrame")
+	end
+
 	local function findSkill(env, skillId)
 		for _, s in ipairs(env.player.activeSkillList) do
 			if s.activeEffect.grantedEffect.id == skillId then
@@ -40,6 +54,10 @@ describe("TestShadowCompanions", function()
 		local env = build.calcsTab.mainEnv
 		-- the mapped marker (SkillStatMap: viper_strike_on_first_hit_from_stealth_empower...) reaches the skill's skillData
 		assert.is_true((env.player.mainSkill.skillData.viperStrikeEmpowerNovaHits or 0) > 0)
+		-- the stealth gate: no stealth source yet, so socket Eclipse to turn Virulent Burst on
+		assert.is_nil(findSkill(env, "TriggeredViperStrikeNovaPlayer"))
+		socketEclipse(build)
+		env = build.calcsTab.mainEnv
 		-- the gated CalcSetup wiring added the companion and the CalcOffence event loop scored it
 		local nova = findSkill(env, "TriggeredViperStrikeNovaPlayer")
 		assert.is_not_nil(nova)
@@ -47,10 +65,21 @@ describe("TestShadowCompanions", function()
 		assert.is_true((build.calcsTab.mainOutput.VirulentBurstDPS or 0) > 0)
 	end)
 
+	it("Viper Strike: no stealth source keeps Virulent Burst silent even with approximations on", function()
+		-- mechanic gate (correctness, D-016): without a socketed grantsStealth skill there are no ambushes,
+		-- so the companion is never created regardless of the frequency approximation
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike", config = approxConfig }))
+		optimizer.Optimize(build, quickOptions)
+		local env = build.calcsTab.mainEnv
+		assert.is_nil(findSkill(env, "TriggeredViperStrikeNovaPlayer"))
+		assert.is_nil(build.calcsTab.mainOutput.VirulentBurstDPS)
+	end)
+
 	it("Viper Strike: ambushes/s = 0 removes the Virulent Burst term", function()
 		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike",
 			config = { useApproximations = true, approxAmbushesPerSecond = 0 } }))
 		optimizer.Optimize(build, quickOptions)
+		socketEclipse(build) -- stealth source present; the rate approximation is what removes the term now
 		assert.is_true((build.calcsTab.mainOutput.VirulentBurstDPS or 0) == 0)
 	end)
 
