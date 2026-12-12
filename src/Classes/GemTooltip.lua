@@ -349,13 +349,16 @@ function GemTooltip.AddGemTooltip(tooltip, build, gemInstance, options)
 	else
 		tooltip:AddLine(fontSizeTitle, colorCodes.GEM .. iconNameIndent .. gemInstance.gemData.name, "FONTIN SC")
 	end
-	tooltip:AddLine(fontSizeBig, colorCodes.GEMINFO .. iconTagIndent .. gemInstance.gemData.gemType, "FONTIN SC")
+	-- gemType/tagString are optional on imported gems with no data entry (nil would
+	-- crash the concatenation / the ~= "" test below; belt-and-braces next to the
+	-- Shadow 1.0 data fix that regenerated gemType/tagString for every active gem)
+	tooltip:AddLine(fontSizeBig, colorCodes.GEMINFO .. iconTagIndent .. (gemInstance.gemData.gemType or ""), "FONTIN SC")
 	tooltip:AddSeparator(8)
 	if grantedEffect.legacy then
 		tooltip:AddLine(fontSizeBig, colorCodes.WARNING .. "   Legacy Gem", "FONTIN SC")
 		tooltip:AddLine(fontSizeBig, colorCodes.WARNING .. "   Gem only exists in Standard League", "FONTIN SC")
 	end
-	if gemInstance.gemData.tagString ~= "" then
+	if (gemInstance.gemData.tagString or "") ~= "" then
 		tooltip:AddLine(fontSizeBig, "   ^x7F7F7F" .. gemInstance.gemData.tagString, "FONTIN")
 	end
 	if gemInstance.gemData.gemFamily then
