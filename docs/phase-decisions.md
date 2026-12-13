@@ -1519,3 +1519,29 @@ findings, three fixed, one blocked on a data anomaly.
   the refresh function/seam is removed or neutered, confirmed by negative control) plus
   the invariant plus this probe record are the regression net. Commit on `build-optimizer`
   (never push).
+
+- **D-025 (2026-12-13, agent):** Nightguard ("Embrace the Night") — base-pool remainder
+  drop was a correctness bug; the 5-second reservation window is a tagged approximation.
+  Two distinct things, kept separate per the approximation-vs-ignoring-a-mechanic rule
+  (MEMORY.md). **(1) Correctness fix (commit 3fe69d75e):** the keystone line
+  "Base Maximum Nightguard is 100 +10 to Maximum Nightguard per Level …" parsed via the
+  generic OVERRIDE form and left a `"Base  "` remainder; both the tree path (PassiveTree
+  ProcessStats) and the custom-mod fallback **skip any line that parses with an
+  unrecognized remainder**, so the base 100 never reached `modDB` and the pool was
+  10/level only (950 at L95 instead of 1050). This is a *correctness bug, not an*
+  *approximation* (MEMORY.md rule): the mechanic's base value was silently dropped.
+  Fixed with a dedicated whole-line ModParser pattern `base maximum nightguard is (%d+)`
+  → `BASE` (mirrors the `base maximum darkness` precedent) and **deleting the 4 stale
+  ModCache literals** for that line (window-9 precedent — no `SaveModCache` regen) so it
+  cold-parses through the new pattern. The pool stays `Sum("BASE")`; the per-level
+  `+10 … per Level` is a `{type="Multiplier",var="Level"}` BASE that `modDB.multipliers`
+  auto-scales, so base+per-level = 1050 at L95 with no consumer-side change. Verified on
+  the viper100 rares winner XML: Nightguard=1050 on both paths, EHP 84,236→85,685,
+  score +0.9%; TestNightguard_spec 4/4. **(2) Approximation (ponytail):** the keystone's
+  "Nightguard Reservation lasts for 5 seconds" **duration window is not modelled** — the
+  engine reserves Nightguard per-hit instead of losing ES/Life, which already approximates
+  the window. Tagged in the `CalcDefence.lua:1503` comment; ceiling = the window's
+  timing interaction is unmodelled, upgrade path = Phase 6 calibration against real
+  Nightguard uptime. This is a genuine *value* approximation (the window interaction is
+  not in the game data as a single number), so it is the acceptable kind — not a skipped
+  rule.
