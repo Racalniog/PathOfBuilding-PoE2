@@ -176,6 +176,12 @@ describe("TestShadowGemData", function()
 		assert.equal(291, SkillType.Stealth)
 		assert.equal(292, SkillType.CreatesShades)
 		assert.equal(293, SkillType.CanGainGlory)
+		-- trap-chain slots (2026-12-13): throw effects carry ThrowsTrap; the
+		-- TriggeredByTrap effects were merged into the throws (Design A) so no
+		-- skill entry carries TriggeredByTrap — the support's OR filter does.
+		assert.equal(294, SkillType.ThrowsTrap)
+		assert.equal(295, SkillType.TriggeredByTrap)
+		assert.is_true(data.skills["ClusterTrapThrowPlayer"].skillTypes[SkillType.ThrowsTrap])
 		-- Shroud: GGG GrantsStealth + CreatesShades types; grantsStealth marker is
 		-- type-driven; travel skill, not an aux pattern -> no hasGlobalEffect
 		local shroud = data.skills["ShroudPlayer"]
@@ -201,8 +207,9 @@ describe("TestShadowGemData", function()
 				"SupportVolatileShadesPlayer" }) do
 			assert.equal(SkillType.CreatesShades, data.skills[id].requireSkillTypes[1], id)
 		end
-		-- WeaverTrap: ThrowsTrap/TriggeredByTrap have no enum slot (ceiling, D-017)
-		-- -> filter stays empty rather than wrong
-		assert.is_nil(data.skills["SupportWeaverTrapPlayer"].requireSkillTypes[1])
+		-- WeaverTrap: ThrowsTrap/TriggeredByTrap slots exist since 2026-12-13 (D-028)
+		-- -> the OR filter closes (was empty rather than wrong under D-017)
+		assert.equal(SkillType.ThrowsTrap, data.skills["SupportWeaverTrapPlayer"].requireSkillTypes[1])
+		assert.equal(SkillType.TriggeredByTrap, data.skills["SupportWeaverTrapPlayer"].requireSkillTypes[2])
 	end)
 end)

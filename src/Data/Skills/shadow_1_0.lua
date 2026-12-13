@@ -12,7 +12,7 @@
 		icon = "Art/2DArt/SkillIcons/4k/ShadowClusterTrap.dds",
 		color = 4,
 		description = "",
-		skillTypes = { [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
+		skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cost = { Mana = 15, }, },
@@ -253,7 +253,7 @@
 		icon = "Art/2DArt/SkillIcons/4k/ShadowConcussiveTrap.dds",
 		color = 4,
 		description = "",
-		skillTypes = { [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Duration] = true, [SkillType.Triggers] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
+		skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Duration] = true, [SkillType.Triggers] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cost = { Mana = 8, }, },
@@ -553,7 +553,7 @@
 		icon = "Art/2DArt/SkillIcons/4k/ShadowParalysisTrap.dds",
 		color = 4,
 		description = "",
-		skillTypes = { [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Lightning] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
+		skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Lightning] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cost = { Mana = 9, }, },
@@ -722,7 +722,7 @@
 		icon = "Art/2DArt/SkillIcons/4k/ShadowFireTrap.dds",
 		color = 4,
 		description = "",
-		skillTypes = { [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Fire] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
+		skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Fire] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cost = { Mana = 7, }, },
@@ -890,7 +890,7 @@
 		icon = "Art/2DArt/SkillIcons/4k/ShadowFreezingTrap.dds",
 		color = 4,
 		description = "",
-		skillTypes = { [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Cold] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
+		skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Cold] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cost = { Mana = 7, }, },
@@ -1238,7 +1238,7 @@
 		icon = "Art/2DArt/SkillIcons/4k/ShadowNullTrap.dds",
 		color = 4,
 		description = "",
-		skillTypes = { [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Chaos] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
+		skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Chaos] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cost = { Mana = 7, }, },
@@ -1516,7 +1516,7 @@
 		icon = "Art/2DArt/SkillIcons/4k/ShadowNoxiousTrap.dds",
 		color = 4,
 		description = "",
-		skillTypes = { [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true, [SkillType.Chaos] = true, [SkillType.Fire] = true },
+		skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true, [SkillType.Chaos] = true, [SkillType.Fire] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cost = { Mana = 6, }, },
@@ -1746,7 +1746,7 @@
 		icon = "Art/2DArt/SkillIcons/4k/ShadowWeaverTrap.dds",
 		color = 4,
 		description = "",
-		skillTypes = { [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Meta] = true },
+		skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Meta] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, },
@@ -1858,7 +1858,7 @@
 		description = "Supported Skills have 9% reduced Cooldown Recovery Rate",
 		color = 2,
 		support = true,
-		requireSkillTypes = { },
+		requireSkillTypes = { SkillType.ThrowsTrap, SkillType.TriggeredByTrap },
 		addSkillTypes = { },
 		excludeSkillTypes = { },
 		gemFamily = { },

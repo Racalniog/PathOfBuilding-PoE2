@@ -1595,3 +1595,24 @@ findings, three fixed, one blocked on a data anomaly.
 - Verification: luajit syntax OK both files; full suite + reload-check (FAILURES 0)
   on the regenerated data; census delta 0 (bases are not gem metadata). Hand-written
   CONVERT_GAPS.md entries preserved across the regeneration rerun.
+
+## D-028 (2026-12-13, agent): ThrowsTrap/TriggeredByTrap SkillType slots — Weaver Trap support filter closes
+- **Task:** the ceiling-sweep gap "WeaverTrap/CalculatedTraps/... requireSkillTypes stay
+  empty until slots exist". The one real consumer in the 1.0 data is
+  **SupportWeaverTrapPlayer** (allowed_types = ThrowsTrap OR TriggeredByTrap); until
+  now its requireSkillTypes emitted empty, so the optimizer could socket Weaver Trap
+  into any skill.
+- **Change:** enum slots `ThrowsTrap = 294`, `TriggeredByTrap = 295` (Global.lua,
+  continuation of the 291-293 extension block); converter TYPE_MAP maps both; the 8
+  *ThrowPlayer effects now carry `SkillType.ThrowsTrap`; the support emits
+  `requireSkillTypes = { SkillType.ThrowsTrap, SkillType.TriggeredByTrap }` — a bare
+  list is an implicit OR in calcLib.doesTypeExpressionMatch (CalcTools.lua), matching
+  the GGG allowed_types semantics.
+- **TriggeredByTrap never appears on a skill entry:** Design A merges the 13
+  TriggeredByTrap damage effects into their throw effects, so no data.skills entry
+  carries the type — the OR list stays faithful to the gem data, the throw side is
+  what actually gets socketed. CalculatedTraps/ChainReaction/Skitterbots/MultiTrap:
+  no allowed_type references found anywhere in the 1.0 gem data — still no consumer,
+  no slot needed (YAGNI).
+- Spec TestShadowGemData_spec 12/12 (Weaver filter asserts replaced the empty-filter
+  ceiling asserts); full suite + reload-check pending at commit time.

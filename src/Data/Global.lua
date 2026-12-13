@@ -633,6 +633,11 @@ SkillType = {
 	Stealth = 291,
 	CreatesShades = 292,
 	CanGainGlory = 293,
+	-- Trap-chain types (2026-12-13): the 14 *ThrowPlayer / 13 TriggeredByTrap effects
+	-- carry them; the Weaver Trap support's allowed_types filter (requireSkillTypes)
+	-- is the consumer.
+	ThrowsTrap = 294,
+	TriggeredByTrap = 295,
 }
 
 -- build reverse lookup
