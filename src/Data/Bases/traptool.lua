@@ -62,7 +62,7 @@ itemBases["Clamping Trap"] = {
 		socketLimit = 2,
 		tags = { ezomyte_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
 		implicit = "Physical Damage is Pinning",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		req = { level = 11, dex = 14, int = 14, },
 }
 itemBases["Urn Trap"] = {
@@ -79,7 +79,7 @@ itemBases["Brazier Trap"] = {
 		socketLimit = 2,
 		tags = { maraketh_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
 		implicit = "Ignites you inflict spread to other Enemies that stay within 1.5 metres for 0.5 seconds",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		req = { level = 21, dex = 23, int = 23, },
 }
 itemBases["Bladed Trap"] = {
@@ -96,7 +96,7 @@ itemBases["Spike Trap"] = {
 		socketLimit = 2,
 		tags = { vaal_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
 		implicit = "Impaling Hits with this Weapon Impale +1 time",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		req = { level = 33, dex = 34, int = 34, },
 }
 itemBases["Conduit Trap"] = {
@@ -113,7 +113,7 @@ itemBases["Snare Trap"] = {
 		socketLimit = 2,
 		tags = { karui_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
 		implicit = "Snares targets Hit",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		req = { level = 45, dex = 45, int = 45, },
 }
 itemBases["Lead Trap"] = {
@@ -122,7 +122,7 @@ itemBases["Lead Trap"] = {
 		socketLimit = 2,
 		tags = { karui_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
 		implicit = "Traps have 100% Surpassing Chance to Rearm Trap Rearm time is 4 seconds",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		req = { level = 48, dex = 48, int = 48, },
 }
 itemBases["Medallion Trap"] = {
@@ -139,7 +139,7 @@ itemBases["Clockwork Trap"] = {
 		socketLimit = 2,
 		tags = { oriath_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
 		implicit = "Skills which Throw Traps have +1 Cooldown Use",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		req = { level = 57, dex = 56, int = 56, },
 }
 itemBases["Refined Trap"] = {
@@ -148,7 +148,7 @@ itemBases["Refined Trap"] = {
 		socketLimit = 2,
 		tags = { thebeast_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
 		implicit = "+1 to Trap Limit",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		req = { level = 61, dex = 54, int = 64, },
 }
 itemBases["Jaw Trap"] = {
@@ -157,7 +157,7 @@ itemBases["Jaw Trap"] = {
 		socketLimit = 2,
 		tags = { ezomyte_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
 		implicit = "Physical Damage is Pinning",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		req = { level = 67, dex = 67, int = 67, },
 }
 itemBases["Amphora Trap"] = {
@@ -174,7 +174,7 @@ itemBases["Arsonist's Trap"] = {
 		socketLimit = 2,
 		tags = { maraketh_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
 		implicit = "Ignites you inflict spread to other Enemies that stay within 1.5 metres for 0.5 seconds",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		req = { level = 75, dex = 85, int = 85, },
 }
 itemBases["Lethal Trap"] = {
@@ -199,7 +199,7 @@ itemBases["Hook Trap"] = {
 		socketLimit = 2,
 		tags = { karui_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
 		implicit = "Snares targets Hit",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		req = { level = 76, dex = 87, int = 87, },
 }
 itemBases["Heavy Trap"] = {
@@ -208,7 +208,7 @@ itemBases["Heavy Trap"] = {
 		socketLimit = 2,
 		tags = { karui_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
 		implicit = "Traps have 100% Surpassing Chance to Rearm Trap Rearm time is 4 seconds",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		req = { level = 77, dex = 89, int = 89, },
 }
 itemBases["Mechanised Trap"] = {
@@ -217,7 +217,7 @@ itemBases["Mechanised Trap"] = {
 		socketLimit = 2,
 		tags = { oriath_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
 		implicit = "Skills which Throw Traps have +1 Cooldown Use",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		req = { level = 79, dex = 93, int = 93, },
 }
 itemBases["Masterwork Trap"] = {
@@ -226,7 +226,7 @@ itemBases["Masterwork Trap"] = {
 		socketLimit = 2,
 		tags = { thebeast_basetype = true, trap = true, ranged = true, two_hand_weapon = true, twohand = true, weapon = true, default = true },
 		implicit = "+1 to Trap Limit",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		req = { level = 78, dex = 86, int = 100, },
 }
 		-- <<< end SHADOW 1.0 bases block >>>

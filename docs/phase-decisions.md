@@ -1571,3 +1571,27 @@ findings, three fixed, one blocked on a data anomaly.
   has no other offensive stat); Pure-Brutality variant still nil (gate intact). Spec
   TestBrutalityGemData_spec 3/3. Note: the old short-combo fixture is a stale build
   (Pure Brutality on a poison build) — kept as-is; the optimizer now prefers I/II.
+
+## D-027 (2026-12-13, agent): dagger/trap-tool implicit modTags mapped — converter is the source of truth
+- **Task:** Shadow 1.0 base-data cleanup — 30 dagger/trap-tool bases emitted 1.0
+  implicit text with `implicitModTypes = { }` ("semantic mapping pending" gap since
+  the 12-12 sync). modTags feed catalyst scalars (Item.lua getCatalystScalar) and
+  tag search (ItemsTab getTagBasedModifiers); a nil/empty entry means the implicit
+  is invisible to both.
+- **Fix in the converter** (exiledata_to_pob2.py IMPLICIT_TAG_MAP), not the generated
+  files — rerun verified idempotent (all four outputs byte-identical before the edit).
+  Tagged only unambiguous categories from the existing 78-tag itemMods vocabulary:
+  Life-per-kill → `resource, life`; inflict Bleeding → the spear-base bleed set;
+  Corrupted Blood → `chaos, chaos_damage, damage, ailment`; +Maximum Darkness →
+  `resource` (7 bases). The other 23 stay explicitly untagged `{ {  }, }` (the
+  97-entry convention for one implicit, no tags) — deliberately NOT guessed: e.g.
+  "Break Armour" tagged `armour` would let the armour catalyst scale it, "Ignites
+  spread"/"is Lucky"/"are Electrified" have no magnitude to scale. Each logs a gap
+  line in CONVERT_GAPS.md.
+- **Socket-count review flag closed:** 1.0 base_items data is uniform — Dagger
+  socket_limit 1 (all 24), TrapTool 2 (all 22); emitted values match. Legacy pob2-only
+  bases (Kris Knife, Arcane Dirk, socketLimit 3; old trap tools) keep their 0.5
+  convention — removal remains a separate decision (gaps doc).
+- Verification: luajit syntax OK both files; full suite + reload-check (FAILURES 0)
+  on the regenerated data; census delta 0 (bases are not gem metadata). Hand-written
+  CONVERT_GAPS.md entries preserved across the regeneration rerun.

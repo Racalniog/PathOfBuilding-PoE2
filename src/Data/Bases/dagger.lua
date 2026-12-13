@@ -64,7 +64,7 @@ itemBases["Skinning Knife"] = {
 		socketLimit = 1,
 		tags = { maraketh_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "Gain (8-12) Life per enemy killed",
-		implicitModTypes = { },
+		implicitModTypes = { { "resource", "life" }, },
 		weapon = { PhysicalMin = 8, PhysicalMax = 21, CritChanceBase = 14, AttackRateBase = 1.7, Range = 14, },
 		req = { level = 16, dex = 21, int = 16, },
 }
@@ -74,7 +74,7 @@ itemBases["Moon Dagger"] = {
 		socketLimit = 1,
 		tags = { maraketh_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "Ambushing Strikes are Lunaris Boosted",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		weapon = { PhysicalMin = 9, PhysicalMax = 20, CritChanceBase = 15, AttackRateBase = 1.8, Range = 14, },
 		req = { level = 20, dex = 25, int = 19, },
 }
@@ -84,7 +84,7 @@ itemBases["Engraved Knife"] = {
 		socketLimit = 1,
 		tags = { maraketh_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "Damage of Ambushing Hits with this weapon is Lucky",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		weapon = { PhysicalMin = 8, PhysicalMax = 33, CritChanceBase = 15, AttackRateBase = 1.6, Range = 14, },
 		req = { level = 27, dex = 33, int = 24, },
 }
@@ -94,7 +94,7 @@ itemBases["Obsidian Dagger"] = {
 		socketLimit = 1,
 		tags = { vaal_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "Ambushing Hits with this weapon inflict Bleeding",
-		implicitModTypes = { },
+		implicitModTypes = { { "bleed", "physical_damage", "damage", "physical", "attack", "ailment" }, },
 		weapon = { PhysicalMin = 10, PhysicalMax = 29, CritChanceBase = 16, AttackRateBase = 1.8, Range = 14, },
 		req = { level = 33, dex = 39, int = 29, },
 }
@@ -104,7 +104,7 @@ itemBases["Bloodletting Dagger"] = {
 		socketLimit = 1,
 		tags = { vaal_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "Ambushing Hits with this Weapon inflict Corrupted Blood on Hit equal to (21-37)% of Damage dealt",
-		implicitModTypes = { },
+		implicitModTypes = { { "chaos", "chaos_damage", "damage", "ailment" }, },
 		weapon = { PhysicalMin = 13, PhysicalMax = 34, CritChanceBase = 15, AttackRateBase = 1.7, Range = 14, },
 		req = { level = 39, dex = 46, int = 33, },
 }
@@ -114,7 +114,7 @@ itemBases["Mail Breaker"] = {
 		socketLimit = 1,
 		tags = { karui_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "Ambushing Hits with this weapon Break (400-500) Armour",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		weapon = { PhysicalMin = 17, PhysicalMax = 35, CritChanceBase = 15, AttackRateBase = 1.8, Range = 14, },
 		req = { level = 45, dex = 52, int = 37, },
 }
@@ -124,7 +124,7 @@ itemBases["Phantom Kris"] = {
 		socketLimit = 1,
 		tags = { karui_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "+(5-7) to Maximum Darkness",
-		implicitModTypes = { },
+		implicitModTypes = { { "resource" }, },
 		weapon = { PhysicalMin = 14, PhysicalMax = 43, CritChanceBase = 15, AttackRateBase = 1.75, Range = 14, },
 		req = { level = 49, dex = 57, int = 40, },
 }
@@ -143,7 +143,7 @@ itemBases["Charged Dirk"] = {
 		socketLimit = 1,
 		tags = { oriath_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "Impales inflicted with this Weapon are Electrified",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		weapon = { PhysicalMin = 13, PhysicalMax = 71, CritChanceBase = 15, AttackRateBase = 1.7, Range = 14, },
 		req = { level = 58, dex = 66, int = 47, },
 }
@@ -153,7 +153,7 @@ itemBases["Cinquedea"] = {
 		socketLimit = 1,
 		tags = { thebeast_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "Extracts an additional Impale on Hit",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		weapon = { PhysicalMin = 15, PhysicalMax = 45, CritChanceBase = 15, AttackRateBase = 1.75, Range = 14, },
 		req = { level = 61, dex = 69, int = 49, },
 }
@@ -181,7 +181,7 @@ itemBases["Crescent Dagger"] = {
 		socketLimit = 1,
 		tags = { maraketh_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "Ambushing Strikes are Lunaris Boosted",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		weapon = { PhysicalMin = 22, PhysicalMax = 50, CritChanceBase = 15, AttackRateBase = 1.8, Range = 14, },
 		req = { level = 79, dex = 102, int = 82, },
 }
@@ -191,7 +191,7 @@ itemBases["Ornate Knife"] = {
 		socketLimit = 1,
 		tags = { maraketh_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "Damage of Ambushing Hits with this weapon is Lucky",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		weapon = { PhysicalMin = 17, PhysicalMax = 68, CritChanceBase = 15, AttackRateBase = 1.6, Range = 14, },
 		req = { level = 77, dex = 98, int = 78, },
 }
@@ -201,7 +201,7 @@ itemBases["Midnight Dirk"] = {
 		socketLimit = 1,
 		tags = { vaal_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "Ambushing Hits with this weapon inflict Bleeding",
-		implicitModTypes = { },
+		implicitModTypes = { { "bleed", "physical_damage", "damage", "physical", "attack", "ailment" }, },
 		weapon = { PhysicalMin = 16, PhysicalMax = 49, CritChanceBase = 17, AttackRateBase = 1.8, Range = 14, },
 		req = { level = 74, dex = 92, int = 72, },
 }
@@ -211,7 +211,7 @@ itemBases["Ritual Dagger"] = {
 		socketLimit = 1,
 		tags = { vaal_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "Ambushing Hits with this Weapon inflict Corrupted Blood on Hit equal to (21-37)% of Damage dealt",
-		implicitModTypes = { },
+		implicitModTypes = { { "chaos", "chaos_damage", "damage", "ailment" }, },
 		weapon = { PhysicalMin = 20, PhysicalMax = 53, CritChanceBase = 16, AttackRateBase = 1.7, Range = 14, },
 		req = { level = 78, dex = 100, int = 80, },
 }
@@ -221,7 +221,7 @@ itemBases["Plate Piercer"] = {
 		socketLimit = 1,
 		tags = { karui_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "Ambushing Hits with this weapon Break (1500-2000) Armour",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		weapon = { PhysicalMin = 24, PhysicalMax = 50, CritChanceBase = 15, AttackRateBase = 1.8, Range = 14, },
 		req = { level = 75, dex = 94, int = 74, },
 }
@@ -231,7 +231,7 @@ itemBases["Spectral Kris"] = {
 		socketLimit = 1,
 		tags = { karui_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "+(5-7) to Maximum Darkness",
-		implicitModTypes = { },
+		implicitModTypes = { { "resource" }, },
 		weapon = { PhysicalMin = 18, PhysicalMax = 55, CritChanceBase = 15, AttackRateBase = 1.75, Range = 14, },
 		req = { level = 76, dex = 96, int = 76, },
 }
@@ -241,7 +241,7 @@ itemBases["Storm Dagger"] = {
 		socketLimit = 1,
 		tags = { oriath_basetype = true, dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "Impales inflicted with this Weapon are Electrified",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		weapon = { PhysicalMin = 15, PhysicalMax = 86, CritChanceBase = 15, AttackRateBase = 1.7, Range = 14, },
 		req = { level = 77, dex = 98, int = 78, },
 }
@@ -251,7 +251,7 @@ itemBases["Winged Dagger"] = {
 		socketLimit = 1,
 		tags = { dagger = true, one_hand_weapon = true, onehand = true, weapon = true, default = true },
 		implicit = "Projectile Attacks Chain an additional time",
-		implicitModTypes = { },
+		implicitModTypes = { {  }, },
 		weapon = { PhysicalMin = 23, PhysicalMax = 69, CritChanceBase = 15, AttackRateBase = 1.4, Range = 14, },
 		req = { level = 61, dex = 69, int = 49, },
 }
