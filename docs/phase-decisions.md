@@ -1648,3 +1648,65 @@ findings, three fixed, one blocked on a data anomaly.
   is a separate question for the companion model, not this term.
 - Spec TestShadowCompanions: new F4 guard + the F1 guard now subtracts the poison
   term from its delta; 9/9. Full suite + reload-check at commit time.
+
+## D-030 (2026-12-13, agent): Shadow 1.0 completeness pass — Eclipse Glory/Darkness cycle hooked up; osm + companion-support decisions closed
+- **Upstream audit first (new standing rule, AGENTS.md):** `git fetch upstream`
+  (PathOfBuildingCommunity, now at v0.25.0) — Eclipse/Glory/Darkness exist upstream
+  ONLY in data files (zero hits in `src/Modules/`); `gloryUptime` and friends are our
+  local work. `base_osm_duration`: dead data upstream too (24 occurrences in skill
+  data, no SkillStatMap mapping, no consumer). Nothing to port; all three items
+  implemented/decided locally.
+- **Eclipse hookup (task #4, the ECLIPSE_GLORY_DESIGN.md brief, now unblocked by
+  the user's "implement everything missing" directive):**
+  - Converter: `SupportGemConceal` added to GEM_KEYS (5th support) — synced
+    `SupportConcealPlayer` (support=true, `requireSkillTypes={Stealth}`, constantStat
+    `support_enter_shadow_gain_darkness_on_entering_stealth`=10) into shadow_1_0.lua +
+    Gems.lua. Idempotency proven (md5 stable across reruns).
+  - SkillStatMap: 7 mappings — `gloryPerDarknessGained`, `eclipseDrainDelay` (÷1000),
+    `eclipseDarknessDrainPerMinute` (÷60), `eclipseDarknessDrainIncrease`,
+    `eclipseDrainUpdateDelay` (÷1000), `eclipseDarknessGainFinal` (ponytail: stat-id
+    semantics "from Eclipse to grant" unverified; applied as a final supply
+    multiplier), `darknessPerStealthEntry` (the support constantStat lands on the
+    supported GrantsStealth skill's skillData — the Volatile Shades precedent).
+  - `calcs.eclipseUptime` (CalcTriggers, after resourceSpentGlory): finds Eclipse
+    anywhere in the build; supply = darknessPerStealthEntry × entries/s × supplyMult;
+    Glory rate = supply × gloryPerDarknessGained% (+ GloryGeneration INC, the shared
+    rule); fillTime = gloryRequired/rate; pool = static Darkness (doActorDarkness) +
+    supply accumulated during fill; discrete drain sim (grace, then escalating drain,
+    60-step cap); uptime = drain/(drain+fill) — the gloryUptime cycle shape. No
+    supply or no pool → 0 with a breakdown line (never free uptime).
+  - Config: `approxStealthEntriesPerSecond` (default 1, UseApproximations-gated,
+    ponytail: no stealth model D-017, same rationale as the ambush rate; Phase 6).
+  - Wiring: CalcPerform glory block (end of pass, after calcs.offence) sets
+    `output.EclipseUptime` + breakdown. Display row deliberately NOT added — the
+    Glory/s row is itself commented out in BuildDisplayStats (pre-existing for all
+    Glory rules; visibility stays in the breakdown).
+  - **Documented ceilings (the brief's "Consumers" section, deferred by design):**
+    shade-duration-pause (shades cannot expire while Eclipse is up) and
+    "attacks count as from Stealth" as a SCORED channel are not wired — the D-016
+    gate already treats a socketed Eclipse as the stealth source (correctness), and
+    the brief warns against duplicating the ambush gate. EclipseUptime is now an
+    output any future consumer can read; the optimizer still cannot rank the
+    Conceal+Eclipse shape above its cost until then. Upgrade path = the two
+    consumers + an event-simulation pool model.
+  - Spec: 3 new guards (scored cycle ~0.123 L1 hand-check; approximations-off → 0;
+    no-Conceal → 0). The optimizer run in the spec IS the wiring-path verification
+    (SetupCharacter + Optimize + socket + OnFrame; nothing scored yet, so no
+    minimal-optimizer-run requirement beyond that).
+- **`base_osm_duration` (task #7): stays unmapped, deliberately.** The acronym is
+  unresolved (poe2db prints "base osm duration" verbatim; the 8 carriers are all
+  empower-window gems — Barrage 5000, Unleash 4000, Viper Strike 12000, Ice-Tipped
+  Arrows 20000 ms — so the semantics read as "empower window length"), but there is
+  NO consumer anywhere (upstream or local): no SkillStatMap entry, no engine read,
+  and the Viper Strike empower model (D-016) uses its own markers. Mapping a stat no
+  code reads is dead weight (YAGNI); the CONVERT_GAPS line stands. Upgrade path =
+  whichever increment first models empower windows.
+- **Companion support inheritance (task #13): the 0-support companion model stays.**
+  Upstream has no `supportedBy`/secondary-skill inheritance pattern for triggered
+  effects; public GGG documentation covers *trigger supports* (Fluke etc.), not gem
+  secondary effects like Virulent Burst; the 1.0 data models the nova as an
+  independent skill effect with no supportable flag. D-029's ceiling note stands
+  (Pure Brutality blocks main poison via the engine's chaos-type poison convention
+  but not the nova's physical-source poison). Upgrade path = an in-game check of
+  whether socketed supports apply to a gem's triggered secondary, then a
+  supportedBy merge in the companion model.

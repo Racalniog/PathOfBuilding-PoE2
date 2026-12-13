@@ -1,7 +1,8 @@
 -- Shadow 1.0 gems — converted from ExileData PoE2 1.0.0.1
 -- (skill_gems.min.json + skills.min.json) by shadow_1_0/exiledata_to_pob2.py.
 -- Hand-added 2026-12-11; rerun the converter to regenerate. v2 scope: 22 Shadow
--- active gems + 4 shade supports and every effect they grant. Known gaps:
+-- active gems + 5 supports (4 shade + Conceal, D-030) and every effect they
+-- grant. Known gaps:
 -- CONVERT_GAPS.md (job dir).
 
 			return function(skills, mod, flag, skill)
@@ -4677,6 +4678,36 @@
 					[38] = { 936, statInterpolation = { 1, }, actorLevel = 265.172, },
 					[39] = { 1008, statInterpolation = { 1, }, actorLevel = 276.623, },
 					[40] = { 1086, statInterpolation = { 1, }, actorLevel = 288.3, },
+				},
+			},
+		},
+	}
+	skills["SupportConcealPlayer"] = {
+		name = "SupportConcealPlayer",
+		baseTypeName = "SupportConcealPlayer",
+		description = "Supports Skills which can put you into Stealth, causing them to grant you Darkness when they do.",
+		color = 2,
+		support = true,
+		requireSkillTypes = { SkillType.Stealth },
+		addSkillTypes = { },
+		excludeSkillTypes = { },
+		gemFamily = { "Conceal", },
+		levels = {
+			[1] = { levelRequirement = 0, },
+		},
+		statSets = {
+			[1] = {
+				label = "SupportConcealPlayer",
+				baseEffectiveness = 1,
+				incrementalEffectiveness = 0.055,
+				damageIncrementalEffectiveness = 0,
+				constantStats = {
+					{ "support_enter_shadow_gain_darkness_on_entering_stealth", 10, },
+				},
+				baseFlags = { },
+				stats = { },
+				levels = {
+					[1] = { actorLevel = 1, },
 				},
 			},
 		},

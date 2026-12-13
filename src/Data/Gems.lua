@@ -20781,5 +20781,20 @@ return {
 		Tier = 0, -- TODO: gem tier not in ExileData (gap)
 		naturalMaxLevel = 1,
 	},
+	["Metadata/Items/Gems/SupportGemConceal"] = {
+		name = "Conceal",
+		gameId = "Metadata/Items/Gems/SupportGemConceal",
+		variantId = "ConcealSupport",
+		grantedEffectId = "SupportConcealPlayer",
+		tags = { support = true },
+		gemType = "Support",
+		gemFamily = "Conceal",
+		tagString = "",
+		reqStr = 0,
+		reqDex = 100,
+		reqInt = 0,
+		Tier = 0, -- TODO: gem tier not in ExileData (gap)
+		naturalMaxLevel = 1,
+	},
 	-- <<< end SHADOW 1.0 hand-added block >>>
 }

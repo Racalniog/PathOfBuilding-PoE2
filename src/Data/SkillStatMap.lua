@@ -3783,6 +3783,39 @@ return function(mod, flag, skill)
 ["active_skill_requires_X_glory"] = {
 	skill("gloryRequired", nil),
 },
+-- Eclipse's Glory/Darkness cycle (D-030, calcs.eclipseUptime in CalcTriggers.lua): Glory accrues from
+-- Darkness gained; casting Eclipse spends the Glory cost and while active it drains the Darkness pool
+-- (grace, then an escalating drain) until it runs out.
+["active_skill_generates_%_of_darkness_gained_as_glory"] = {
+	skill("gloryPerDarknessGained", nil),
+},
+["eclipse_duration_until_darkness_drain_starts_ms"] = {
+	skill("eclipseDrainDelay", nil),
+	div = 1000,
+},
+["eclipse_base_darkness_drain_per_minute"] = {
+	skill("eclipseDarknessDrainPerMinute", nil),
+	div = 60,
+},
+["eclipse_darkness_drain_+%"] = {
+	skill("eclipseDarknessDrainIncrease", nil),
+},
+["eclipse_darkness_drain_update_delay_ms"] = {
+	skill("eclipseDrainUpdateDelay", nil),
+	div = 1000,
+},
+-- ponytail: the stat id reads "darkness gained, +% final, from Eclipse to grant"; the engine applies it
+-- as a final multiplier on the Eclipse supply (darkness per stealth entry). Exact in-game semantics
+-- unverified; upgrade path = in-game check (Phase 6).
+["darkness_gained_+%_final_from_eclipse_to_grant"] = {
+	skill("eclipseDarknessGainFinal", nil),
+},
+-- Conceal support: "Gain 10 Darkness when you enter Stealth with Supported Skills" — the Darkness supply
+-- for the Eclipse cycle. The support constantStat lands on the supported (GrantsStealth) skill's skillData
+-- (the Volatile Shades precedent); eclipseUptime reads it off any skill in the build carrying the key.
+["support_enter_shadow_gain_darkness_on_entering_stealth"] = {
+	skill("darknessPerStealthEntry", nil),
+},
 ["active_skill_generates_mp_%_glory_per_elemental_hit"] = {
 	skill("gloryPerElementalHit", nil),
 },

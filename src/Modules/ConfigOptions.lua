@@ -230,6 +230,12 @@ local configSettings = {
 	{ var = "approxShadeDeathsPerSecond", type = "float", label = "Shade deaths per second:", ifOption = "useApproximations", defaultState = 1, tooltip = "Your Shades that die per second (all of them together), used to estimate the Volatile Shades\nsupport's explosion on shade death. Set 0 for builds that create no shades.", apply = function(val, modList, enemyModList)
 		modList:NewMod("Multiplier:ApproxShadeDeathsPerSecond", "BASE", m_max(val, 0), "Config", { type = "Condition", var = "UseApproximations" })
 	end },
+	-- ponytail: D-030 - the engine has no stealth model (D-017), so how often a Conceal-supported skill
+	-- puts you into Stealth (the Darkness supply of the Eclipse Glory cycle) is a flat guess (1 per second,
+	-- like the ambush rate); upgrade path = in-game measurement (plan Phase 6)
+	{ var = "approxStealthEntriesPerSecond", type = "float", label = "Stealth entries per second:", ifOption = "useApproximations", defaultState = 1, tooltip = "Times per second you enter Stealth (a Conceal-supported skill putting you into Stealth),\nused to estimate the Eclipse Glory/Darkness cycle. Set 0 for builds that never enter Stealth.", apply = function(val, modList, enemyModList)
+		modList:NewMod("Multiplier:ApproxStealthEntriesPerSecond", "BASE", m_max(val, 0), "Config", { type = "Condition", var = "UseApproximations" })
+	end },
 	-- Section: General options
 	{ section = "General", col = 1 },
 	{ var = "resistancePenalty", type = "list", label = "Elemental Resistance penalty:", list = {{val=0,label="Act 1 (0%)"},{val=-10,label="Act 2 (-10%)"},{val=-20,label="Act 3 (-20%)"},{val=-30,label="Act 4 (-30%)"},{val=-40,label="Act 5 (-40%)"},{val=-50,label="Act 6 (-50%)"},{val=-60,label="Endgame (-60%)"}}, defaultIndex = 7 },

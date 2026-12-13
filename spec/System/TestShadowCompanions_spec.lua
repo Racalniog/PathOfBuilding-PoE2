@@ -190,4 +190,66 @@ describe("TestShadowCompanions", function()
 			assert.is_true((sml:Sum("BASE", nil, "PoisonStacks") or 0) >= 1)
 		end
 	end)
+
+	-- D-030: Eclipse's Glory/Darkness cycle. Eclipse is cast for 100 Glory; Glory accrues at 100% of the
+	-- Darkness gained; Conceal grants 10 Darkness per Stealth entry (the supply); while up, Eclipse drains
+	-- the pool (3 s grace, then 9.2/s doubling each second at L1) until it runs out. uptime = drain/(drain+fill).
+	-- The stealth-entry frequency is the approxStealthEntriesPerSecond config (no stealth model, D-017).
+	local eclipseConfig = { useApproximations = true, approxAmbushesPerSecond = 1, approxShadeDeathsPerSecond = 1, approxStealthEntriesPerSecond = 1 }
+
+	-- Shroud (the GrantsStealth skill) + Conceal (the support that turns its Stealth entries into Darkness),
+	-- socketed like socketEclipse sockets Eclipse. Conceal's constantStat merges onto Shroud's skillData
+	-- (the Volatile Shades precedent) and calcs.eclipseUptime reads it off the build's skill list.
+	local function socketStealthSupply(build)
+		local group = build.skillsTab.socketGroupList[build.mainSocketGroup]
+		group.gemList[#group.gemList + 1] = {
+			level = 1, quality = 0, count = 1, enabled = true, enableGlobal1 = true, enableGlobal2 = true,
+			gemId = "Metadata/Items/Gems/SkillGemShroud", nameSpec = "Shroud", skillId = "ShroudPlayer",
+		}
+		group.gemList[#group.gemList + 1] = {
+			level = 1, quality = 0, count = 1, enabled = true, enableGlobal1 = true, enableGlobal2 = true,
+			gemId = "Metadata/Items/Gems/SupportGemConceal", nameSpec = "Conceal", skillId = "SupportConcealPlayer",
+		}
+		build.skillsTab:ProcessSocketGroup(group)
+		build.buildFlag = true
+		runCallback("OnFrame")
+	end
+
+	it("Eclipse: the Glory/Darkness cycle is scored when Conceal supplies Darkness", function()
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike", config = eclipseConfig }))
+		optimizer.Optimize(build, quickOptions)
+		socketEclipse(build)
+		socketStealthSupply(build)
+		local out = build.calcsTab.mainOutput
+		-- the supply merged: Conceal's 10 Darkness/entry is on Shroud's skillData and the cycle ran
+		local env = build.calcsTab.mainEnv
+		local shroud = findSkill(env, "ShroudPlayer")
+		assert.is_not_nil(shroud)
+		assert.is_true((shroud.skillData.darknessPerStealthEntry or 0) >= 10)
+		-- L1 hand-check: 10 x 1 entry/s x 0.2 supply = 2 Darkness/s -> 2 Glory/s -> 50 s fill; pool 100
+		-- drains in 3 + 4 = 7 s -> uptime 7/57 ~= 0.123
+		local uptime = out.EclipseUptime
+		assert.is_not_nil(uptime)
+		assert.is_true(uptime > 0.05 and uptime < 0.5,
+			string.format("expected Eclipse uptime ~0.12, got %s", tostring(uptime)))
+	end)
+
+	it("Eclipse: approximations off means no supply, so no uptime", function()
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike", config = { useApproximations = false } }))
+		optimizer.Optimize(build, quickOptions)
+		socketEclipse(build)
+		socketStealthSupply(build)
+		-- the frequency approximation is gated on UseApproximations: without it the supply is 0 and the
+		-- cycle never fills (the engine models "no supply -> zero uptime", never free uptime)
+		assert.is_true((build.calcsTab.mainOutput.EclipseUptime or 0) == 0)
+	end)
+
+	it("Eclipse: no Conceal support means no Darkness supply and no uptime", function()
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike", config = eclipseConfig }))
+		optimizer.Optimize(build, quickOptions)
+		socketEclipse(build) -- Eclipse socketed, but no Stealth skill + Conceal supply
+		local out = build.calcsTab.mainOutput
+		assert.is_not_nil(out.EclipseUptime) -- the cycle is modelled...
+		assert.is_true(out.EclipseUptime == 0) -- ...but with no supply it never fills
+	end)
 end)

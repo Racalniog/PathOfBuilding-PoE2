@@ -4592,6 +4592,17 @@ local function performPass(env, skipEHP)
 				env.player.breakdown.GloryGenerationRate = gloryLines
 			end
 		end
+		-- Eclipse's Glory/Darkness cycle uptime (D-030): the supply-side counterpart of the Glory rules
+		-- above — same end-of-pass placement (it reads the config approximation and the Darkness pool from
+		-- doActorDarkness). Held as output.EclipseUptime with a breakdown; the shade-pause and
+		-- attacks-from-Stealth scoring consumers are documented ceilings in D-030.
+		local eclipseUptime, eclipseLines = calcs.eclipseUptime(env, env.player.mainSkill)
+		if eclipseUptime then
+			output.EclipseUptime = eclipseUptime
+			if env.player.breakdown then
+				env.player.breakdown.EclipseUptime = eclipseLines
+			end
+		end
 	--end
 
 	if env.minion then

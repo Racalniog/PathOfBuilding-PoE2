@@ -1875,6 +1875,93 @@ function calcs.resourceSpentGlory(env, mainSkill, output)
 	end
 end
 
+-- Eclipse's Glory/Darkness cycle (D-030): Eclipse is cast for its Glory cost; Glory accrues from the
+-- Darkness gained (the Conceal support grants darknessPerStealthEntry per Stealth entry, scaled by
+-- Eclipse's darkness_gained_+%_final_from_eclipse_to_grant); while active, Eclipse drains the Darkness
+-- pool — a grace period, then a drain that escalates every second — and ends when the pool runs out.
+-- Returns (uptime, lines): uptime = drainTime / (drainTime + fillTime), the share of the recast cycle
+-- Eclipse is up. Returns nothing when the build has no Eclipse skill; 0 (with a line) when there is no
+-- Darkness supply or no pool, so a build without the Conceal route is never credited.
+-- ponytail: two approximations, both tagged for Phase-6 measurement: (1) the Stealth-entry frequency is
+-- the approxStealthEntriesPerSecond config (no stealth model, D-017); (2) the cycle assumes each cast is
+-- followed by a full refill at the steady-state entry rate — no Darkness accumulates during the drain
+-- (Eclipse's -80% supply modifier applies while up), no Glory overfill between casts. Upgrade path =
+-- an event-simulation model of the pool.
+function calcs.eclipseUptime(env, mainSkill)
+	-- Eclipse is a buff cast into its own slot; find it anywhere in the build (not just the main group)
+	local eclipse
+	for _, skill in ipairs(env.player.activeSkillList) do
+		local data = skill.skillData
+		if data.gloryPerDarknessGained and (data.gloryRequired or 0) > 0 and data.eclipseDrainDelay then
+			eclipse = skill
+			break
+		end
+	end
+	if not eclipse then return end
+	local data = eclipse.skillData
+
+	-- Darkness supply: the Conceal support's per-entry grant on the supported (GrantsStealth) skill,
+	-- scaled by Eclipse's final darkness-gain modifier; the entry frequency is the config approximation
+	local perEntry = 0
+	for _, skill in ipairs(env.player.activeSkillList) do
+		perEntry = m_max(perEntry, skill.skillData.darknessPerStealthEntry or 0)
+	end
+	local entriesPerSec = env.player.modDB:GetMultiplier("ApproxStealthEntriesPerSecond") or 0
+	local supplyMult = m_max(1 + (data.eclipseDarknessGainFinal or 0) / 100, 0)
+	local darknessPerSec = perEntry * entriesPerSec * supplyMult
+
+	-- Glory accrues at a percentage of the Darkness gained; "increased Glory generation" mods, same as
+	-- the other Glory rules
+	local gloryRate = darknessPerSec * data.gloryPerDarknessGained / 100
+	local gloryGenInc = env.player.modDB:Sum("INC", nil, "GloryGeneration") or 0
+	if gloryGenInc > 0 then
+		gloryRate = gloryRate * (1 + gloryGenInc / 100)
+	end
+	if gloryRate <= 0 then
+		return 0, { s_format("No Darkness supply to build Glory for %s (needs the Conceal support on a Stealth skill)", eclipse.activeEffect.grantedEffect.name) }
+	end
+	local fillTime = data.gloryRequired / gloryRate
+
+	-- The pool Eclipse drains: the static Darkness pool (tree/item "maximum darkness" mods, doActorDarkness)
+	-- plus what the supply accumulates during the fill phase
+	local staticPool = env.player.output.Darkness or 0
+	local accumulated = darknessPerSec * fillTime
+	local pool = staticPool + accumulated
+
+	-- Drain simulation: grace, then the per-second drain escalates by the +% every update delay until the
+	-- pool is empty (an escalating drain empties any realistic pool in a handful of steps; the cap only
+	-- bounds the loop)
+	local grace = data.eclipseDrainDelay
+	local baseDrain = data.eclipseDarknessDrainPerMinute or 0
+	local step = m_max(data.eclipseDrainUpdateDelay or 1, 0.001)
+	local escalate = 1 + (data.eclipseDarknessDrainIncrease or 0) / 100
+	local remaining, drainTime, rate, steps = pool, grace, baseDrain, 0
+	while remaining > 0 and steps < 60 do
+		local drain = rate * step
+		if drain <= 0 then break end
+		remaining = remaining - drain
+		drainTime = drainTime + step
+		rate = rate * escalate
+		steps = steps + 1
+	end
+	if drainTime <= grace then
+		-- no drain (empty pool, or degenerate zero-rate data): Eclipse ends the moment it is cast
+		return 0, { s_format("No Darkness pool to drain for %s", eclipse.activeEffect.grantedEffect.name) }
+	end
+
+	local uptime = m_min(drainTime / (drainTime + fillTime), 1)
+	local lines = {
+		s_format("%.2f x %.2f x %.2f ^8(Darkness per Stealth entry x entries per second [approximation] x supply modifier)", perEntry, entriesPerSec, supplyMult),
+		s_format("= %.2f ^8(Darkness per second)", darknessPerSec),
+		s_format("%.2f ^8(Glory per second, %g%% of the Darkness gained)", gloryRate, data.gloryPerDarknessGained),
+		s_format("%g / %.2f = %.1f s ^8(time to fill the %g Glory)", data.gloryRequired, gloryRate, fillTime, data.gloryRequired),
+		s_format("%.1f ^8(Darkness pool: %.1f static + %.1f accumulated during the fill)", pool, staticPool, accumulated),
+		s_format("%.1f s grace, then %.1f/s draining x%.1f every %.1f s = %.2f s up", grace, baseDrain, escalate, step, drainTime - grace),
+		s_format("%.2f / (%.2f + %.2f) = %.3f ^8(uptime)", drainTime, drainTime, fillTime, uptime),
+	}
+	return uptime, lines
+end
+
 local function intervalTrigger(env, actor)
 	local mainSkill = actor.mainSkill
 	local skillData = mainSkill.skillData
