@@ -24,6 +24,23 @@ describe("Nightguard reservation pool", function()
 		assert.is_truthy(surv)
 	end)
 
+	-- Keystone "Embrace the Night" lines: "Base Maximum Nightguard is 100" + "+10 to Maximum
+	-- Nightguard per Level". The committed ModCache parses the base line as OVERRIDE and the
+	-- per-level line as BASE × Level; CalcDefence must yield 100 + 10×level = 1050 at L95.
+	it("takes the per-level gain into account (950 at level 95)", function()
+		build.characterLevel = 95
+		build.configTab.input.customMods = "+10 to Maximum Nightguard per Level"
+		local output = rebuild()
+		assert.equals(950, output.Nightguard or 0)
+	end)
+
+	it("combines the keystone base with the per-level gain (1050 at level 95)", function()
+		build.characterLevel = 95
+		build.configTab.input.customMods = "Base Maximum Nightguard is 100\n+10 to Maximum Nightguard per Level"
+		local output = rebuild()
+		assert.equals(1050, output.Nightguard or 0)
+	end)
+
 	it("counts the pool and raises effective hit pool when granted", function()
 		local output0, env0 = rebuild()
 		local surv0 = optimizer.Survivability(output0, 4, env0)

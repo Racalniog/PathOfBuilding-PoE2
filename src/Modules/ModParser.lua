@@ -3594,6 +3594,11 @@ local specialModList = {
 	} end,
 	-- Monk - Chayula
 	["base maximum darkness is (%d+)"] = function(num) return { flag("PlayerHasDarkness"), mod("Darkness", "BASE", num) } end,
+	-- 1.0.0 Nightguard keystone pool base ("Embrace the Night"); additive with the per-level gain.
+	-- Must consume the whole line (no leftover): the tree path skips node lines that parse with an
+	-- unrecognized remainder, which silently dropped the base 100 before this pattern existed.
+	-- The stale ModCache literals for this line were deleted so it cold-parses through here.
+	["base maximum nightguard is (%d+)"] = function(num) return { mod("Nightguard", "BASE", num) } end,
 	["removes all spirit"] = { mod("Spirit", "OVERRIDE", 0) },
 	["(%d+)%% chance to gain (%d+)%% of damage with hits as extra (%a+) damage"] = function(num, _, num2, strType) return {
 		mod("DamageGainAs"..firstToUpper(strType), "BASE", tonumber(num2) * (num / 100), nil, ModFlag.Hit, 0),
