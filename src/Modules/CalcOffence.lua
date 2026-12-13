@@ -6900,13 +6900,40 @@ function calcs.offence(env, actor, activeSkill)
 				else
 					output.CombinedDPS = output.CombinedDPS + output.VirulentBurstDPS
 				end
-				-- D-020 (F4) BLOCKED: scoring the nova's own poison (the companion carries global_poison_on_hit and
-				-- +200% poison effect) is held back because the companion's cached PoisonDPS is anomalous - its poison
-				-- source damage works out to ~5.8x the nova's own hit damage (effective ~21.6k vs AverageDamage 3.7k on
-				-- the short build), inflating the term ~16x. Same companion-ailment-calc family as F7 (main-skill poison
-				-- resolving to nil on a pure-physical build). Fix the companion ailment source/chance path first, then
-				-- re-enable: read nova PoisonDPS/PoisonDuration via getCachedOutputValue and add novaPoisonPerTrigger x
-				-- triggers / (HitSpeed or Speed) to CombinedDPS for showAverage skills (F2 instance convention).
+				-- D-020 (F4): the nova's own poison (the companion carries global_poison_on_hit and +200% poison effect).
+				-- The earlier "~16x anomaly" was a misdiagnosis (probe-verified 2026-12-13, short combo): the cached
+				-- PoisonDPS is internally consistent - its source is crit-weighted (overstacking shifts the ailment crit
+				-- chance up, and the build's ~9.7x crit multiplier makes crit instances dominate), hand-computed 12,994
+				-- vs cached 12,986. What the cached value does assume is equilibrium at the nova's OWN hit rate; rescale
+				-- the active stack count to the actual trigger rate (the engine's stack count is recoverable from
+				-- StackPotential x StacksMax). ponytail: the roll-average / crit-share shifts are not recomputed at the
+				-- trigger rate, only the stack count is scaled; upgrade path = rerun the ailment equilibrium at the rate
+				local novaPoison = calcs.getCachedOutputValue(env, nova, "PoisonDPS") or 0
+				if novaPoison > 0 then
+					local potential = calcs.getCachedOutputValue(env, nova, "PoisonStackPotential") or 0
+					local maxStacks = m_max(calcs.getCachedOutputValue(env, nova, "PoisonStacksMax") or 1, 1)
+					local duration = calcs.getCachedOutputValue(env, nova, "PoisonDuration") or 0
+					local chance = (calcs.getCachedOutputValue(env, nova, "PoisonChance") or 0) / 100
+					local engineStacks = m_min(potential * maxStacks, maxStacks)
+					local actualStacks = m_min(chance * duration * triggers, maxStacks)
+					local scaled = engineStacks > 0 and novaPoison * actualStacks / engineStacks or 0
+					if scaled > 0 then
+						output.VirulentBurstPoisonDPS = scaled
+						-- F1 convention: per-second term, per-use for showAverage skills (impale precedent)
+						if skillData.showAverage then
+							output.CombinedDPS = output.CombinedDPS + scaled / (output.HitSpeed or output.Speed)
+						else
+							output.CombinedDPS = output.CombinedDPS + scaled
+						end
+						if breakdown then
+							breakdown.VirulentBurstPoisonDPS = {
+								s_format("%.1f ^8(Virulent Burst poison DPS at the companion's own-rate equilibrium)", novaPoison),
+								s_format("x %.2f ^8(stack rescale: %.2f of %.2f active stacks at %.2f triggers per second)", actualStacks / m_max(engineStacks, 1e-9), actualStacks, engineStacks, triggers),
+								s_format("= %.1f ^8(Virulent Burst poison DPS)", scaled),
+							}
+						end
+					end
+				end
 				if breakdown then
 					breakdown.VirulentBurstDPS = {
 						s_format("%.1f ^8(Virulent Burst damage per trigger)", novaHit),

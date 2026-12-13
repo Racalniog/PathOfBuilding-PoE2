@@ -1410,7 +1410,8 @@ findings, three fixed, one blocked on a data anomaly.
   ailment-source anomaly as F7 (short-build `PoisonChance=nil` despite the gate
   passing 3x). A long `-- D-020 (F4) BLOCKED:` comment records the reason and the
   exact re-enable recipe. Shipping a 16x-inflated term would corrupt every optimizer
-  score; fixing F7/F4 is the next increment.
+  score; fixing F7/F4 is the next increment. **RESOLVED 2026-12-13 — the anomaly was
+  a misdiagnosis; see D-029.**
 - **F1 audit of the remaining `CombinedDPS` add-sites** (task #14): Impale (:6613)
   unit-corrected upstream; ImpaleExplosion (:6623), Fissure (:6699), ThornsOnHit
   (:6793 block guard), otherStatSetDps (:6944) all `not showAverage`-guarded;
@@ -1616,3 +1617,34 @@ findings, three fixed, one blocked on a data anomaly.
   no slot needed (YAGNI).
 - Spec TestShadowGemData_spec 12/12 (Weaver filter asserts replaced the empty-filter
   ceiling asserts); full suite + reload-check pending at commit time.
+
+## D-029 (2026-12-13, agent): F4 resolved — the nova's poison was never anomalous; scored with a trigger-rate rescale
+- **Finding:** the D-020 F4 block rested on "the companion's cached PoisonDPS is
+  inflated ~16x — source damage ~5.8x the nova's own hit". Probe-verified
+  2026-12-13 (short combo fixture), the cached value is **internally consistent**:
+  `PoisonDPS 12,986` = baseVal 9,375 × 0.63 (PoisonPercentBase 0.2 × MagnitudeEffect
+  3.15) × 2 stacks × 1.1 effMult, where baseVal is crit-weighted — overstacking
+  (StackPotential 4.36) shifts the ailment crit chance to ~56%, and the fixture's
+  ~9.7x crit multiplier (StoredCrit/StoredHit = 9.68 on BOTH main and nova, so no
+  companion contamination) makes crit instances (critAvg 15.4k) dominate the source.
+  Hand-computed 12,994 vs cached 12,986. The old "5.8x" comparison contrasted the
+  crit-weighted, roll-shifted poison source against the plain AverageDamage —
+  apples to oranges.
+- **The one real correction:** the engine's equilibrium assumes the nova hits at its
+  OWN rate (Speed 1.76/s); the actual rate is `triggers` (ambush-driven). The term
+  rescales the active stack count: `engineStacks = min(StackPotential × StacksMax,
+  StacksMax)`, `actualStacks = min(chance × duration × triggers, StacksMax)`, term =
+  `PoisonDPS × actualStacks / engineStacks`, then the F1 per-use conversion for
+  `showAverage`. ponytail: the roll-average/crit-share shifts are not recomputed at
+  the trigger rate, only the stack count scales; upgrade path = rerun the ailment
+  equilibrium at the trigger rate.
+- **Measured (short combo):** CombinedDPS 83,982 -> 91,749 (+9.2%; delta 7,766.8 =
+  12,986/1.672 HitSpeed exactly, scale 1.0 since triggers ≥ cap rate). The viper100
+  winner is unaffected (no stealth source → D-016 gate keeps the nova out entirely).
+- **Known ceiling (pre-existing, not F4):** companions carry 0 supports — Pure
+  Brutality's `DealNoChaos` blocks the main skill's poison but not the nova's (main
+  `PoisonDPS=nil`, nova poison scored). That is the D-016 companion model (orphaned
+  trigger skills), unchanged here; whether GGG applies supports to triggered effects
+  is a separate question for the companion model, not this term.
+- Spec TestShadowCompanions: new F4 guard + the F1 guard now subtracts the poison
+  term from its delta; 9/9. Full suite + reload-check at commit time.

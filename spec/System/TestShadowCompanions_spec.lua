@@ -132,10 +132,25 @@ describe("TestShadowCompanions", function()
 		assert.is_true(speed > 1)
 		-- the delta vs the no-VB baseline is the Virulent Burst contribution to CombinedDPS. F1 converts it to
 		-- per-use (vb/speed < vb); the pre-D-020 bug added the full per-second vb, making delta ~= vb.
-		local delta = out.CombinedDPS - base
+		-- D-020 (F4) adds the companion's poison term to the same delta; subtract it (same per-use conversion) to
+		-- isolate the hit term this guard is about.
+		local delta = out.CombinedDPS - base - (out.VirulentBurstPoisonDPS or 0) / speed
 		assert.is_true(delta > 0)
 		assert.is_true(delta < vb * 0.9,
 			string.format("expected per-use VB (~%.1f = %.1f/%.2f), got delta %.1f vs per-second %.1f", vb / speed, vb, speed, delta, vb))
+	end)
+
+	-- D-020 (F4): the nova's own poison (global_poison_on_hit + the gem's +200% poison effect) is scored alongside
+	-- the hit term, rescaled from the companion's own-rate equilibrium to the trigger rate. The earlier "anomaly"
+	-- that blocked this was a misdiagnosis (probe-verified 2026-12-13): the cached PoisonDPS is crit-weighted but
+	-- internally consistent with the nova's own hit math.
+	it("F4 (D-020): the Virulent Burst companion's poison is scored in CombinedDPS", function()
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike", config = approxConfig }))
+		optimizer.Optimize(build, quickOptions)
+		socketEclipse(build)
+		local out = build.calcsTab.mainOutput
+		assert.is_true((out.VirulentBurstDPS or 0) > 0)
+		assert.is_true((out.VirulentBurstPoisonDPS or 0) > 0)
 	end)
 
 	-- D-020 (F2): per-use DoT (poison/bleed/ignite) was excluded from CombinedDPS for showAverage skills, so it was
