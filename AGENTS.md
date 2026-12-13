@@ -47,6 +47,14 @@ plan documents at any time.
 
 ## Standing engineering rules
 
+- **Check upstream first (user directive, 2026-12-13):** before implementing any
+  feature or mechanic, fetch `upstream`
+  (PathOfBuildingCommunity/PathOfBuilding-PoE2) and check whether it is already
+  implemented there. An existing upstream implementation beats writing new code —
+  port or merge it (this is the reuse rung of the lazy-senior ladder applied to the
+  parent project). Record the upstream commit/PR the port came from in the decisions
+  log entry. Upstream is read-only for this repo: never push to it, and local-only
+  systems (optimizer, Shadow 1.0 data, converter) stay out of upstream-bound diffs.
 - The verify triple ships with every increment: spec suite green;
   `reload_check_driver.py` bit-identical (FAILURES 0); census delta exactly
   equals the stats touched.
