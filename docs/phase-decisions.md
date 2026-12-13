@@ -1421,3 +1421,101 @@ findings, three fixed, one blocked on a data anomaly.
 - **Verification:** TestShadowCompanions 8/8 (3 new: F1 socket-diff per-use guard, F2
   poison-scoring guard, F3a mapping + DW check), full suite + reload-check + before/after
   probes on the short and L95 builds (see daily log).
+
+- **D-021 (2026-12-13, agent):** Reaper's Touch — stack line nil-intercepted, 15%
+  gate verified both directions, review claim corrected. The Assassin notable
+  "Reaper's Touch" (tree.lua notable 12799) carries two stat lines. The
+  `15% more Damage against Rare and Unique enemies` line already parses cleanly
+  (`Damage MORE 15` + `ActorCondition enemy RareOrUnique` via the existing
+  `against rare ... unique enemies` tag at ModParser.lua:2159) and is consumed
+  correctly. The `Gain 1 Reaper's Touch per Power of slain Rare or Unique Enemies`
+  line has **no engine stat that consumes a Reaper's Touch stack count** — it is a
+  nil-intercept (window-9 precedent: recognised-but-unsupported, keeps the node
+  unflagged and preserves the gap signal); the two stale ModCache literals that
+  caused the combined-line misparse (`Damage BASE 1`) are deleted so both lines
+  cold-parse. End-to-end on the viper100 rares winner: `More(Damage)` = 1.00 with
+  `enemyIsBoss=None` + rare checkbox off, 1.15 with the checkbox on, and 1.15 under
+  the engine default (`enemyIsBoss=Pinnacle`, `defaultIndex=3`, ConfigOptions:2232).
+  **The gate works both ways and the 15% was applied in every batch run** — the
+  engine's default enemy is a Pinnacle boss. The viper100 review's
+  "engine-unmodelled mechanics: Reaper's Touch" claim is **withdrawn**. Latent quirk
+  recorded: `ModDB:FlagInternal` falls through returning zero values when no FLAG mod
+  matches and there is no parent (tostring/concat hazard; boolean contexts are fine —
+  wrap as `(db:Flag(...))`). Spec TestReapersTouch_spec 2/2. Commit b030d772c.
+
+- **D-022 (2026-12-13, agent):** Runic Ward regen rune — NOT built; documented gap
+  with an upgrade path. The Bonded ward rune (`1% more Runic Ward Regeneration rate
+  per 2% of maximum Runic Ward lost from Hits Recently, up to 100% more`;
+  ModRunes.lua:6168, belt implicit ModItemExclusive.lua:5477) modulates the ward
+  regen *rate*. Three prerequisites are absent: (1) `output.WardRegenRecovery` is
+  assigned **nowhere** — the ward-regen recovery pipeline is unimplemented (always 0;
+  BuildOptimizer.lua:305 reads it with `or 0`); (2) there is no "maximum Runic Ward
+  lost from Hits Recently" tracker for the conditional stacks; (3) the viper100 batch
+  ran with recovery horizon 0 ("Recovery in the survivability score: off"), so the
+  recovery term contributes zero to the score regardless. A config-gated approximation
+  share over a pipeline that is 0, under a horizon of 0, is dead code — the YAGNI
+  ladder and the window-9 precedent (recognised-but-unsupported = nil intercept, not a
+  dead mod). The originally-registered design ("config-gated approximation share") is
+  **overturned**. Upgrade path if ward regen is ever wanted: (1) compute
+  `WardRegenRecovery` from the `WardRegen`/`WardRegenPercent` stats (the recovery sum
+  already expects it at BuildOptimizer.lua:305); (2) add a recently-hit ward-loss
+  approximation (D-014 entity-lifecycle family, like Remnant recovery); (3) expose a
+  recovery horizon > 0 (T5). The rune is the last step, not the first.
+
+- **D-023 (2026-12-13, agent):** T6 triage — two minor unmodelled items, both
+  document-only.
+  - **"X% reduced Damage taken from Projectile Hits"** (boot rune ModRunes.lua:7937,
+    amulet ModItemExclusive.lua:2996): parses to `{DamageTaken INC -X}` (flags=0, no
+    projectile gate) + extra remainder `"  from Projectile Hits "` (ModCache.lua:3173).
+    The item application path respects `extra` — Item.lua:2761/2785/2839 all gate on
+    `not modLine.extra` — so the line is **skipped**: an honest gap (not modelled), not
+    a correctness bug (it is not misapplied as an ungated reduction). The viper100
+    winner has no rune socketed (all five `runeName="None"`) — no batch-score impact;
+    the review's "projectile-damage-reduction boot rune" claim is **withdrawn**. Correct
+    modelling needs a projectile-flag-gated `DamageTaken` that the EHP calc consumes per
+    projectile; the engine's existing projectile-damage-taken model is a separate flat
+    stat (`DamageTakenFromProjectileAttacks`, /4 averaging at CalcDefence.lua:2698),
+    semantically different from a % INC. Non-trivial — document as a known gap. Latent
+    hazard: the ungated parse would over-model ALL damage taken if a future consumer ever
+    applied item mods while ignoring `extra`.
+  - **For Utopia stun trigger** (unique charm FourUniqueCharm6, FlavourText.lua:3247):
+    its "Used when you become Stunned" implicit (group `FlaskUseOnAffectedByStun`,
+    ModItemExclusive.lua:112) has **no engine consumer** — no charm-use-on-stun hook
+    exists (only adjacent stun consumers: `WardRemnantSpawnOnStunChance` at
+    CalcPerform.lua:935, `chanceToTriggerOnStun` at CalcTriggers.lua:1142). Modelling it
+    needs a new charm-consumption-on-stun trigger family (stun frequency + charm charges
+    + the charm's effect). Document-only.
+
+- **D-024 (2026-12-13, agent):** Optimizer report under-reported the winner — stale
+  `calcsTab.mainOutput`; fixed by refreshing before `Optimize` returns. The viper100
+  review found the rares winner's saved report under-stated its own score (Combined DPS
+  8,594,296 reported vs 882,420→889,975 in-search, EHP identical). Root cause: the
+  report path (`OptimizeBuild.save` / `OptimizerSubScript.finish` → `optimizer.Describe`
+  + `build:SaveDB`, both read `build.calcsTab.mainOutput` with **no recompute**) reads
+  whatever the search last left in `mainOutput`, which can lag the winner the search
+  scored. **Mechanism not fully pinned:** a direct-call staleness probe
+  (`probe_stale_diag.lua`, `probe_stale_trigger.lua`) on hit-based builds (Spark,
+  Deadeye) showed `mainOutput` already fresh after `Optimize` under **every** option set
+  (quick→FULL, restarts 1–3, auxSkills/flasks/weaponSets/runes/combos toggled — never
+  stale); the staleness reproduced only through the full `OptimizeBuild.lua` pipeline on
+  the Viper Strike **DoT** build (`repro_fix.lua`: stale `mainOutput` under-reported
+  Combined by ~6% across 24 fields — Bleed/Poison duration+magnitude ratios compounding —
+  while EHP matched). Rather than chase every mutation site for an unproven path, the
+  fix normalises at the single choke point both consumers already go through:
+  `refreshMainOutput(build)` (`buildFlag = true; runCallback("OnFrame")`) called at both
+  successful return points of `optimizer.Optimize`, and exposed as
+  `optimizer.RefreshMainOutput` for testing. **Verified end-to-end** (`repro_fix.lua` via
+  the full pipeline, restarts=2): with the fix `B0 == B1 == A` (report-read `mainOutput`
+  == forced recompute == `optimizer.CalcOutput` scored build = Combined 1.00334e+07,
+  score 869370); without it `B0` = 9.44e6 (~6% low). The 4 residual B1-vs-A field diffs
+  (CharmEffect, Spec:ArmourInc/EvasionInc/LifeInc) are display-only fields the lightweight
+  `CalcOutput` wrapper omits and OnFrame computes — they do not touch Combined/score/EHP.
+  **Spec:** TestBuildOptimizer "refreshes mainOutput so the report matches the build it
+  scored" = invariant (`result.score ≈ score()^0.5 · TotalEHP^0.5` from `mainOutput`)
+  + a deterministic mechanism guard (corrupt `mainOutput.CombinedDPS` with a sentinel,
+  call `optimizer.RefreshMainOutput`, assert the sentinel is gone and the true value
+  restored). A fast end-to-end regression test is **not feasible** — the staleness is
+  Viper-DoT-specific and that build is ~13 min — so the mechanism guard (which fails if
+  the refresh function/seam is removed or neutered, confirmed by negative control) plus
+  the invariant plus this probe record are the regression net. Commit on `build-optimizer`
+  (never push).

@@ -125,6 +125,37 @@ describe("BuildOptimizer", function()
 		end
 	end)
 
+	it("refreshes mainOutput so the report matches the build it scored", function()
+		-- Optimize's callers (OptimizerSubScript.finish / OptimizeBuild.save) read
+		-- calcsTab.mainOutput right after Optimize returns, for Describe + SaveDB. The
+		-- reprofix probe showed this can lag the winner the search scored on a DoT build
+		-- (Combined under-reported ~6% while EHP matched), so Optimize recomputes before
+		-- returning. Two guards, because a fast hit-based build never goes stale on its own:
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark" }))
+		local options = copyTable(quickOptions)
+		options.restarts = 2
+		options.survivability = 0.5
+		local result = optimizer.Optimize(build, options)
+		assert.is_truthy(result)
+
+		-- Invariant: the returned score is what mainOutput computes to right now --
+		-- score = CombinedDPS^0.5 * TotalEHP^0.5. A stale mainOutput breaks this identity.
+		local output = build.calcsTab.mainOutput
+		local expected = score() ^ 0.5 * output.TotalEHP ^ 0.5
+		assert.is_true(math.abs(result.score - expected) <= expected * 1e-6)
+
+		-- Mechanism (deterministic): RefreshMainOutput -- the exact function Optimize calls --
+		-- must rebuild a stale mainOutput. Corrupt the cached value with a sentinel; if the
+		-- refresh ever regresses to a no-op the sentinel survives and this fails.
+		local truth = output.CombinedDPS
+		assert.is_true(truth > 0)
+		output.CombinedDPS = truth * 100
+		optimizer.RefreshMainOutput(build)
+		local refreshed = build.calcsTab.mainOutput
+		assert.is_true(math.abs(refreshed.CombinedDPS - truth * 100) > truth * 100 * 1e-6)
+		assert.is_true(math.abs(refreshed.CombinedDPS - truth) <= truth * 1e-6)
+	end)
+
 	it("finds a weapon for an attack skill and never gets worse when uniques are allowed", function()
 		assert.is_true(optimizer.SetupCharacter(build, { class = "Ranger", ascendancy = "Deadeye", skill = "Lightning Arrow" }))
 		assert.are.equals(0, score())

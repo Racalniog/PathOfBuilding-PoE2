@@ -4101,10 +4101,31 @@ end
 -- With restarts > 1 the search is run that many times from the build as it was passed in, the best
 -- result is kept (and ends up in the build). Returns a result table { score, evals, errors,
 -- lastError }, or nil and an error message
+-- Callers read the scored build's calcsTab.mainOutput right after Optimize returns
+-- (OptimizerSubScript.finish / OptimizeBuild.save both do Describe + SaveDB). The
+-- reprofix probe (Viper Strike DoT build, restarts=2, full pipeline) showed this
+-- mainOutput can lag the winner the search scored -- Combined DPS under-reported
+-- ~6% across 24 fields while EHP matched -- and one buildFlag + OnFrame recompute
+-- reproduces the scored value exactly (B0 == B1 == A). Which search path leaves it
+-- stale is not pinned down: direct-call probes on hit-based builds (Spark, Deadeye)
+-- never reproduced it under any option set, so normalise here rather than chase
+-- every mutation site. See docs/phase-decisions.md D-024.
+local function refreshMainOutput(build)
+	if build and build.calcsTab and runCallback then
+		build.buildFlag = true
+		runCallback("OnFrame")
+	end
+end
+optimizer.RefreshMainOutput = refreshMainOutput
+
 function optimizer.Optimize(build, options)
 	local restarts = m_max(1, m_floor(tonumber(options and options.restarts) or optimizer.defaultOptions.restarts))
 	if restarts == 1 or not loadBuildFromXML then
-		return search(build, options, 0)
+		local result, errMsg = search(build, options, 0)
+		if result then
+			refreshMainOutput(build)
+		end
+		return result, errMsg
 	end
 	local startXml = build:SaveDB(build.buildName)
 	local best, bestXml, bestRun, lastErr, evals, errors = nil, nil, nil, nil, 0, 0
@@ -4137,6 +4158,7 @@ function optimizer.Optimize(build, options)
 		reloadBuild(build, bestXml)
 	end
 	best.evals, best.errors = evals, errors
+	refreshMainOutput(build)
 	return best
 end
 
