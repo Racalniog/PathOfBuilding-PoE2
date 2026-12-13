@@ -1323,6 +1323,14 @@ return function(mod, flag, skill)
 ["active_skill_base_all_damage_%_to_gain_as_physical"] = {
 	mod("DamageGainAsPhysical", "BASE", nil),
 },
+["non_skill_base_all_damage_%_to_gain_as_physical"] = {
+	-- Brutality I/II (1.0 rework): "Supported Skills Gain X% of Damage as Extra Physical Damage"
+	mod("DamageGainAsPhysical", "BASE", nil),
+},
+["support_steel_infusion_elemental_damage_+%_final"] = {
+	-- "Supported Skills deal 50% less Elemental Damage" (Brutality I/II 1.0, shared stat id, 6/6 occurrences in 1.0 data)
+	mod("ElementalDamage", "MORE", nil),
+},
 ["active_skill_base_all_damage_%_to_gain_as_lightning"] = {
 	mod("DamageGainAsLightning", "BASE", nil),
 },

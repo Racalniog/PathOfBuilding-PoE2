@@ -1219,7 +1219,7 @@ skills["SupportBrinkPlayerTwo"] = {
 }
 skills["SupportBrutalityPlayer"] = {
 	name = "Brutality I",
-	description = "Supports any skill that deals damage, boosting its Physical damage at the expense of all other Damage Types.",
+	description = "Supports any skill that deals damage, making it Gain Physical damage as Extra and reducing its Elemental damage.",
 	color = 1,
 	support = true,
 	requireSkillTypes = { SkillType.Damage, SkillType.Attack, SkillType.DamageOverTime, SkillType.CrossbowAmmoSkill, },
@@ -1241,12 +1241,13 @@ skills["SupportBrutalityPlayer"] = {
 			},
 			baseFlags = {
 			},
+			-- 1.0 rework (game data skills.min.json SupportBrutalityPlayer): gain-as-extra-physical + 50% less elemental;
+			-- the old "no Elemental / no Chaos" hard block only survives on Pure Brutality (tier III).
 			constantStats = {
-				{ "support_brutality_physical_damage_+%_final", 25 },
+				{ "non_skill_base_all_damage_%_to_gain_as_physical", 25 },
+				{ "support_steel_infusion_elemental_damage_+%_final", -50 },
 			},
 			stats = {
-				"deal_no_elemental_damage",
-				"base_deal_no_chaos_damage",
 			},
 			levels = {
 				[1] = { actorLevel = 1, },
@@ -1256,7 +1257,7 @@ skills["SupportBrutalityPlayer"] = {
 }
 skills["SupportBrutalityPlayerTwo"] = {
 	name = "Brutality II",
-	description = "Supports any skill that deals damage, boosting its Physical damage at the expense of all other Damage Types.",
+	description = "Supports any skill that deals damage, making it Gain Physical damage as Extra and reducing its Elemental damage.",
 	color = 1,
 	support = true,
 	requireSkillTypes = { SkillType.Damage, SkillType.Attack, SkillType.DamageOverTime, SkillType.CrossbowAmmoSkill, },
@@ -1279,11 +1280,10 @@ skills["SupportBrutalityPlayerTwo"] = {
 			baseFlags = {
 			},
 			constantStats = {
-				{ "support_brutality_physical_damage_+%_final", 30 },
+				{ "non_skill_base_all_damage_%_to_gain_as_physical", 30 },
+				{ "support_steel_infusion_elemental_damage_+%_final", -50 },
 			},
 			stats = {
-				"deal_no_elemental_damage",
-				"base_deal_no_chaos_damage",
 			},
 			levels = {
 				[1] = { actorLevel = 1, },
@@ -1292,8 +1292,8 @@ skills["SupportBrutalityPlayerTwo"] = {
 	}
 }
 skills["SupportBrutalityPlayerThree"] = {
-	name = "Brutality III",
-	description = "Supports any skill that deals damage, boosting its Physical damage at the expense of all other Damage Types, as well as giving Hits from that skill a chance to ignore Physical Damage reduction.",
+	name = "Pure Brutality",
+	description = "Supports any skill that deals damage, boosting its Physical damage at the expense of all other Damage Types.",
 	color = 1,
 	support = true,
 	requireSkillTypes = { SkillType.Damage, SkillType.Attack, SkillType.DamageOverTime, SkillType.CrossbowAmmoSkill, },
@@ -1305,7 +1305,7 @@ skills["SupportBrutalityPlayerThree"] = {
 	},
 	statSets = {
 		[1] = {
-			label = "Brutality III",
+			label = "Pure Brutality",
 			incrementalEffectiveness = 0.054999999701977,
 			statDescriptionScope = "gem_stat_descriptions",
 			statMap = {
@@ -1317,7 +1317,6 @@ skills["SupportBrutalityPlayerThree"] = {
 			},
 			constantStats = {
 				{ "support_brutality_physical_damage_+%_final", 30 },
-				{ "hits_ignore_enemy_monster_physical_damage_reduction_%_chance", 20 },
 			},
 			stats = {
 				"deal_no_elemental_damage",

@@ -1545,3 +1545,29 @@ findings, three fixed, one blocked on a data anomaly.
   Nightguard uptime. This is a genuine *value* approximation (the window interaction is
   not in the game data as a single number), so it is the acceptable kind — not a skipped
   rule.
+
+- **D-026 (2026-12-13, agent):** F7 "main Viper Strike poison not scored" — root cause
+  was **stale pre-1.0 Brutality gem data**, not the engine. The damaging-ailment gate
+  (`CalcOffence.lua` `canDeal[ailmentDamageType]`) skips Poison for a skill that cannot
+  deal Chaos because Poison's DamageType is Chaos (poison = chaos DoT scaling from the
+  hit's physical+chaos; poe2wiki Poison). The old fixture build ran Brutality III, which
+  legitimately sets `DealNoChaos` → poison correctly gated off. The real bug: `sup_str.lua`
+  carried the **pre-1.0** Brutality I/II ("more Physical, no Elemental, no Chaos"), but
+  the 1.0 game data (`skills.min.json`, 1.0.0.1) reworked them to "Gain 25/30% of Damage
+  as Extra Physical Damage" + "deal 50% less Elemental Damage" with **no hard block**
+  (only tier III kept the block, renamed **Pure Brutality** in the 1.0 base items). Fixed
+  by syncing all three tiers to the 1.0 data: I/II → `non_skill_base_all_damage_%_to_gain_as_physical`
+  25/30 + `support_steel_infusion_elemental_damage_+%_final` −50 (two new SkillStatMap
+  entries on established channels: `DamageGainAsPhysical` BASE mirroring the
+  `active_skill_` variant; `ElementalDamage` MORE per the more/less convention — the stat
+  id is shared and 6/6 occurrences in the 1.0 data mean "50% less Elemental"), III →
+  renamed "Pure Brutality", stale `hits_ignore…physical_damage_reduction_%_chance`
+  constant removed (never in the 1.0 data). The engine gate is **unchanged** — with Pure
+  Brutality poison is correctly not applied (PoE1-classic Brutality↔poison interaction,
+  no counter-evidence found for PoE2 1.0). Verified end-to-end on the viper_max short
+  combo: Brutality-I variant scores `PoisonDPS = 81,504` (was nil), Combined 84k → 519k,
+  stacks 2 / duration 4.96 / magnitude 2.31 consistent with Lethal Venom; hit DPS
+  39,325 (no support) → 51,393 (Brutality I) proves the gain-as mapping is live (tier I
+  has no other offensive stat); Pure-Brutality variant still nil (gate intact). Spec
+  TestBrutalityGemData_spec 3/3. Note: the old short-combo fixture is a stale build
+  (Pure Brutality on a poison build) — kept as-is; the optimizer now prefers I/II.
