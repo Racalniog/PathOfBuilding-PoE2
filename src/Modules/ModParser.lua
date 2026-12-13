@@ -3599,6 +3599,13 @@ local specialModList = {
 	-- unrecognized remainder, which silently dropped the base 100 before this pattern existed.
 	-- The stale ModCache literals for this line were deleted so it cold-parses through here.
 	["base maximum nightguard is (%d+)"] = function(num) return { mod("Nightguard", "BASE", num) } end,
+	-- Assassin "Reaper's Touch" stack line: recognised, unsupported. No engine stat consumes a
+	-- Reaper's Touch stack count (no mod in the data reads one); the notable's modelled part is
+	-- the "15% more Damage against Rare and Unique enemies" line (ActorCondition-gated via the
+	-- "against rare ... unique enemies" tag). Nil intercept keeps the node unflagged and the gap
+	-- signal here. ponytail: if a stack consumer ever exists (e.g. per-stack damage), upgrade path
+	-- = a stacks BASE stat + Phase-6 frequency approximation for "per Power of slain" gains.
+	["gain 1 reaper's touch per power of slain rare or unique enemies"] = { },
 	["removes all spirit"] = { mod("Spirit", "OVERRIDE", 0) },
 	["(%d+)%% chance to gain (%d+)%% of damage with hits as extra (%a+) damage"] = function(num, _, num2, strType) return {
 		mod("DamageGainAs"..firstToUpper(strType), "BASE", tonumber(num2) * (num / 100), nil, ModFlag.Hit, 0),
