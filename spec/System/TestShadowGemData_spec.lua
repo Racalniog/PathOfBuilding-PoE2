@@ -41,6 +41,27 @@ describe("TestShadowGemData", function()
 		assert.is_true(s.skillTypes[SkillType.Attack])
 	end)
 
+	it("carries cooldown + stored uses on the trap throws (D-031)", function()
+		-- raw static.cooldown (ms) / 1000 -> levels[L].cooldown (seconds, act_dex.lua
+		-- convention) + static.stored_uses -> levels[L].storedUses. The engine caps Speed
+		-- at 1/cooldown (CalcOffence:3080, = upstream :3161) and routes trap skills through
+		-- the TrapCooldown branch -- without these fields every trap scored at weapon speed
+		-- (Cluster Trap: 1.76/s instead of 0.125/s, a 14x rate overcount).
+		local cluster = data.skills["ClusterTrapThrowPlayer"]
+		assert.equal(8, cluster.levels[1].cooldown)
+		assert.equal(1, cluster.levels[1].storedUses)
+		assert.equal(8, cluster.levels[40].cooldown)
+		local concussive = data.skills["ConcussiveTrapThrowPlayer"]
+		assert.equal(6, concussive.levels[1].cooldown)
+		assert.equal(3, concussive.levels[1].storedUses)
+		local poison = data.skills["PoisonTrapThrowPlayer"]
+		assert.equal(3, poison.levels[1].cooldown)
+		assert.equal(3, poison.levels[1].storedUses)
+		-- non-cooldown skills stay cooldown-free (Weaver throw has none in raw data)
+		assert.is_nil(data.skills["WeaverTrapThrowPlayer"].levels[1].cooldown)
+		assert.is_nil(data.skills["EclipsePlayer"].levels[1].cooldown)
+	end)
+
 	it("gives the merged trap sets the standard-scaling damage stat", function()
 		-- Design A: the TriggeredByTrap damage effect is merged into the throw as
 		-- a damaging sibling set (statSets[2]) — no standalone ClusterTrapPlayer

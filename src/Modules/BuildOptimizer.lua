@@ -394,6 +394,34 @@ local function scoreOutput(ctx, output, env)
 	if type(value) ~= "number" or value ~= value or value == m_huge or value == -m_huge then
 		return 0
 	end
+	-- Attribute requirements (D-031): gear/gems whose attributes you cannot meet cannot be
+	-- equipped or socketed, so a feasible build must outrank an unmet-req one. Enforced as a
+	-- MULTIPLICATIVE penalty (score x 1e-12), not a -1 veto and not a subtractive offset:
+	-- * A -1 veto or a subtractive offset STARVES the search. better() compares with a RELATIVE
+	--   epsilon (new > old + |old|*eps), so a huge negative offset makes |old|*eps (~1e9) swamp
+	--   every real score difference: all candidates tie, Optimize commits nothing (or the
+	--   undamaged pre-optimization build), and CombinedDPS collapses to 0 whenever the pool is
+	--   all-unmet -- which minimal spec builds (8 points) and tight-req levels always are.
+	--   Multiplicative keeps scores positive and of comparable magnitude, so unmet candidates
+	--   still rank by damage (the relative epsilon cancels in same-sign compares) and the best
+	--   one is committed -- an all-unmet pool degrades to the best unmet build instead of none.
+	-- * Feasible scores (>= ~10 even for a weak build) always beat unmet (<= ~1e9 * 1e-12 = 1e-3),
+	--   so a real run with a feasible pool picks feasible gear/attributes (the glass-cannon fix);
+	--   the report still flags the unmet build UNMET separately.
+	-- output.Req* is the engine's final requirement (CalcPerform requirementsTable: items x reqMult
+	-- + gems x reqMult + supports, requirement-reduction applied) and is zeroed by the
+	-- IgnoreAttributeRequirements flag, so the gate honours the opt-out.
+	-- ctx.reportRaw skips the penalty: the score REPORTED for the committed build is
+	-- that build's own metric (search re-evals with this flag); the penalty only RANKS
+	-- candidates during the search.
+	if not ctx.reportRaw then
+		for _, attr in ipairs({ "Str", "Dex", "Int" }) do
+			if (output["Req" .. attr] or 0) > (output[attr] or 0) then
+				value = value * 1e-12
+				break
+			end
+		end
+	end
 	return value
 end
 
@@ -4091,7 +4119,15 @@ local function search(build, options, perturb)
 	if score <= 0 then
 		return nil, "The skill deals no damage in this setup" .. (ctx.lastError and (": " .. tostring(ctx.lastError)) or "")
 	end
-	return { score = score, evals = ctx.evals, errors = ctx.errors, lastError = ctx.lastError }
+	-- The score REPORTED for the committed build is that build's own metric, not the
+	-- feasibility-penalised ranking score: scoreOutput's penalty exists only to rank
+	-- candidates (Describe flags UNMET requirements separately), so recompute without it
+	-- here. rankScore keeps the penalised value for Optimize's restart comparison, which
+	-- must still prefer a feasible build over a higher-DPS unmet-req one.
+	ctx.reportRaw = true
+	local reportScore = eval(ctx)
+	ctx.reportRaw = nil
+	return { score = reportScore, rankScore = score, evals = ctx.evals, errors = ctx.errors, lastError = ctx.lastError }
 end
 
 -- Optimise the build in place.
@@ -4140,7 +4176,9 @@ function optimizer.Optimize(build, options)
 		local result, errMsg = search(build, options, run)
 		if result then
 			evals, errors = evals + result.evals, errors + result.errors
-			if not best or result.score > best.score then
+			-- Feasibility-aware: compare by the penalised rankScore, not the raw reported score, so
+			-- a feasible restart outranks a higher-DPS unmet-req one
+			if not best or (result.rankScore or result.score) > (best.rankScore or best.score) then
 				best, bestRun = result, run
 				bestXml = run < restarts - 1 and build:SaveDB(build.buildName)
 				if logFn then

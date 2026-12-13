@@ -1710,3 +1710,60 @@ findings, three fixed, one blocked on a data anomaly.
   but not the nova's physical-source poison). Upgrade path = an in-game check of
   whether socketed supports apply to a gem's triggered secondary, then a
   supportedBy merge in the companion model.
+
+## D-031 (2026-12-13, agent): Cluster Trap completion — converter emits cooldown/stored uses; optimizer enforces item requirements as a ranking constraint
+
+**Context.** The user asked for a full Cluster Trap sweep (L95, max DPS, 0.5
+survivability). Two blockers surfaced on the way: (1) the optimizer treated item/gem
+attribute requirements as non-binding — the earlier L95 rares winner shipped
+Str 12/20 + Int 91/115 UNMET (a glass-cannon artifact: unmet reqs = unequippable
+gear); (2) the Cluster Trap data carried no cooldown/stored uses, so the engine's
+existing Speed cap (CalcOffence:3080, `1/cooldown`, identical to upstream :3161)
+never fired and every trap scored at raw weapon speed — Cluster Trap's 8 s cooldown
+was invisible (throw rate 1.76/s instead of the 0.125/s cap; the reload fixtures
+show CombinedDPS 167,467 → 41,596 once the cap engages).
+
+- **Converter fix (root cause, not the engine):** the engine already had the
+  cooldown machinery; the generated Shadow 1.0 data was missing the fields.
+  `exiledata_to_pob2.py` now emits `cooldown` (raw static ms → seconds, the
+  act_dex.lua convention) and `storedUses` for every granted effect;
+  `src/Data/Skills/shadow_1_0.lua` regenerated — idempotent (md5 stable across two
+  runs), diff purely the 720 cooldown/storedUses lines (360 skills × old+new, no
+  other data drift), backup kept at `/tmp/shadow_1_0.pre-d031.lua`.
+- **Optimizer requirement gate:** `scoreOutput` multiplies the metric by 1e-12 when
+  any of Str/Dex/Int is unmet (`output.Req*` vs `output[attr]`, so the
+  IgnoreAttributeRequirements flag's zeroing is honoured). Penalty form, after two
+  failed designs: a -1 veto and a subtractive offset both STARVE the search —
+  `better()` compares with a relative epsilon (`|old|*eps`), so a huge offset makes
+  every candidate a tie and Optimize commits nothing whenever the pool is
+  all-unmet (minimal spec builds, tight-req levels). Multiplicative keeps scores
+  positive and ranked (unmet candidates still order by damage; an all-unmet pool
+  degrades to the best unmet build instead of none), and feasible scores (≥ ~10)
+  always beat penalised ones (≤ ~1e-3).
+- **Rank/report split:** the 1e-12 penalty alone made the *reported* score of a
+  penalised winner meaningless (18/28 optimizer-spec failures). Final design:
+  `ctx.reportRaw` skips the penalty on the search's final re-eval, so the score
+  REPORTED for the committed build is that build's own metric; the penalised value
+  is kept as `rankScore`, and `Optimize` compares restarts by `rankScore` so a
+  feasible restart still outranks a higher-DPS unmet-req one. Describe flags UNMET
+  requirements separately, unchanged.
+- **Intended output shift (reload check):** the cooldown flip turns `showAverage`
+  off for cooldown skills (CalcOffence:3085), which moves the leech dump fields
+  `*LeechGainPerHit` → `*LeechGainRate`. All 68 reload-check diff lines were
+  verified to be exactly these cooldown effects on the two Cluster Trap fixtures
+  (Speed capped, new Cooldown/EffectiveCooldown/StoredUses/Time fields, DPS and
+  per-second costs down, leech rename); the two Lightning Arrow control fixtures
+  were byte-identical. Baseline updated deliberately (backup
+  `baseline.pre-d031.txt`); confirm run FAILURES 0.
+- **Remaining Cluster Trap gaps stay documented, not built** (CONVERT_GAPS.md):
+  `inflict_impale_X_times_on_hit` has no honest target in the averaged impale
+  model (upstream parity: data-only there too) and is negligible on the current
+  bleed-dominated build; `cluster_trap_bomblet_minimum_detonation_time_ms` is
+  YAGNI while the 8 s throw cooldown exceeds the 3 s fuse; `is_area_damage` stays
+  nocalc-only (pre-existing trap-family gap).
+- **Verification:** TestShadowGemData 13/0/0 (new cooldown/storedUses guard),
+  TestBuildOptimizer_spec 28/0/0 (631.5 s), TestShadowCompanions 12/0/0
+  (234.9 s); full suite 1311/0/0 exit=0 (1334.8 s); reload check FAILURES 0 after
+  the deliberate baseline update; census delta 0 by construction (D-031 touches no
+  SkillStatMap mappings — the census counts gem stat coverage, and cooldown/
+  storedUses are skill-level fields, not stats).
