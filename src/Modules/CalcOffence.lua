@@ -5787,7 +5787,10 @@ function calcs.offence(env, actor, activeSkill)
 				local baseName = skillModList:Flag(cfg, flatAilment.."ChanceFrom"..other.."Chance") and other or flatAilment
 				for _, val in ipairs({"OnHit", "OnCrit"}) do
 					local critCfg = copyTable(cfg,true)
-					critCfg.skillCond.CriticalStrike = val == "OnCrit" -- force crit config to be true for "OnCrit" chance calculation
+					-- B5: copyTable is shallow, so critCfg.skillCond used to be the pass config's own table and
+					-- the OnCrit iteration left CriticalStrike = true behind for every later consumer in the pass
+					-- (poise buildup, impale OnHit, ...). Give the copy its own chained condition instead.
+					critCfg.skillCond = setmetatable({ CriticalStrike = (val == "OnCrit") }, { __index = cfg.skillCond })
 					local base = skillModList:Sum("BASE", critCfg, baseName.."Chance", "AilmentChance") + enemyDB:Sum("BASE", nil, "Self"..flatAilment.."Chance")
 					local inc = skillModList:Sum("INC", critCfg, flatAilment.."Chance", "AilmentChance")
 					local more = skillModList:More(critCfg, flatAilment.."Chance", "AilmentChance")
@@ -6144,9 +6147,9 @@ function calcs.offence(env, actor, activeSkill)
 		if skillFlags.hit and not skillModList:Flag(cfg, "CannotImpale") then
 			for _, val in ipairs({ "OnHit", "OnCrit" }) do
 				local critCfg = copyTable(cfg, true)
-				if val == "OnCrit" then
-					critCfg.skillCond.CriticalStrike = true
-				end
+				-- B5: own chained skillCond, with an explicit false for OnHit so neither this loop nor an
+				-- earlier ailment pass can leak CriticalStrike = true into the OnHit read.
+				critCfg.skillCond = setmetatable({ CriticalStrike = (val == "OnCrit") }, { __index = cfg.skillCond })
 				local base = skillModList:Sum("BASE", critCfg, "ImpaleChance")
 				local inc = skillModList:Sum("INC", critCfg, "ImpaleChance")
 				local more = skillModList:More(critCfg, "ImpaleChance")

@@ -129,4 +129,47 @@ describe("TestOffence", function()
 		-- upgrade path = a skill granting <ailment>DurationIsSkillDuration that inflicts the ailment.
 		assert.are.equals(3.2, build.calcsTab.mainOutput.PoisonDuration)
 	end)
+
+	-- B5: copyTable(cfg, true) is shallow, so the crit-variant cfgs in the ailment-chance and impale
+	-- loops used to mutate the pass config's shared skillCond and leave CriticalStrike = true behind.
+	it("keeps crit-only stun buildup modifiers off the poise buildup loop", function()
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nWar Spear\nQuality: 0")
+		build.itemsTab:AddDisplayItem()
+		build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
+		build.skillsTab:PasteSocketGroup("skillId:RakePlayer Rake 20/0  1")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		build.calcsTab:BuildOutput()
+		runCallback("OnFrame")
+		local base = build.calcsTab.mainOutput.HeavyStunBuildupAvg
+
+		newBuild()
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nWar Spear\nQuality: 0")
+		build.itemsTab:AddDisplayItem()
+		build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
+		build.skillsTab:PasteSocketGroup("skillId:RakePlayer Rake 20/0  1")
+		build.configTab:BuildModList()
+		build.configTab.modList:NewMod("EnemyHeavyStunBuildup", "MORE", 30, "Test", 0, 0, { type = "Condition", var = "CriticalStrike" })
+		runCallback("OnFrame")
+		build.calcsTab:BuildOutput()
+		runCallback("OnFrame")
+		-- The bleed chance loop runs before the poise buildup loop; pre-B5 its OnCrit iteration left
+		-- CriticalStrike = true on the shared table, so the crit-only mod leaked (ratio 1.3).
+		assert.are.equals(base, build.calcsTab.mainOutput.HeavyStunBuildupAvg)
+	end)
+
+	it("keeps crit-only spell impale modifiers off the OnHit impale chance", function()
+		-- Bone Blast is a spell that inflicts Bleeding, so its bleed chance loop runs before the impale loop.
+		build.skillsTab:PasteSocketGroup("skillId:BoneBlastPlayer Bone Blast 20/0  1")
+		build.configTab.input.customMods = "critical hits with spells inflict impale"
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		build.calcsTab:BuildOutput()
+		runCallback("OnFrame")
+		local output = build.calcsTab.mainOutput
+		-- Pre-B5 the leaked CriticalStrike = true made ImpaleChanceOnHit 100 instead of 0.
+		assert.are.equals(0, output.ImpaleChanceOnHit)
+		assert.are.equals(100, output.ImpaleChanceOnCrit)
+		assert.are.equals(0, output.ImpaleChance)
+	end)
 end)
