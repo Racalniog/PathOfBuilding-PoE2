@@ -1940,3 +1940,55 @@ Probe lesson (dbg_b4.lua iterations): a fresh build has no weapon, so weapon-typ
 is only assigned when the pasted group is the main socket group AND its skill list is
 non-empty (CalcSetup.lua:2452–2480). Equip the required weapon type first, and for
 DualWieldOnly skills both hands. #pob2 #b4 #deviation #plan-correction
+
+## D-035 (2026-12-14, agent): calcOffenceFixPlan Phase 2 (B5, B5b, B6, B7) — decisions and upstream checks
+
+Upstream-first check for all four items against `upstream/dev` (3d6df1a66, Release 0.26.0):
+none has a fix to port — the same code is present upstream in every case, so all four are our
+own fixes.
+
+### B5 (3dec12f01): crit-only skillCond leak — our fix; upstream has the same bug
+
+`copyTable(cfg, true)` is one level deep, so the crit-variant cfgs in the ailment-chance loop
+(CalcOffence.lua ~5789) and the impale loop (~6146) mutated the pass config's own `skillCond`
+and left `CriticalStrike = true` behind: the bleed loop's OnCrit iteration leaked into the
+poise buildup loop (crit-only `EnemyHeavyStunBuildup` MORE applied at ratio 1.3 on a bleed
+skill) and into the impale loop's OnHit read ("critical hits with spells inflict impale" on
+Bone Blast gave `ImpaleChanceOnHit` 100 instead of 0). Fix: both loops give the copy its own
+chained condition, `setmetatable({ CriticalStrike = (val == "OnCrit") }, { __index =
+cfg.skillCond })`, with an explicit false for OnHit in the impale loop. Upstream dev has the
+identical mutation (5907–5908); the impale loop is fork-only. `git log -S` on the dotCfg
+force-set found only an incidental DLL-update commit (601768bd1) — no historical intent found.
+
+### B5b (bf77d0a0e): crit-only ailment magnitude — our own improvement, not a port
+
+The ailment dot cfg force-sets `CriticalStrike = true` (dotCfg skillCond, CalcOffence ~5405),
+so crit-only `AilmentMagnitude` mods applied at 100%. Upstream dev has the same force-set
+(5580). `MagnitudeEffect` now blends non-crit and crit readings by the share of ailment
+instances applied by critical hits (per landed hit, `CritChance / AccuracyHitChance`, same
+basis as the aggravation share below it). Other dotCfg consumers (duration, resists,
+`AilmentEffect`) keep the force-set — deliberately out of scope, no crit-conditioned
+stat among them was found; revisit in Phase 6 if one appears.
+
+### B6 (f6737b41d): Only-Final-Repeat — our fix; upstream has the same −100/R bug
+
+`DPS MORE -100/R` kept (1 − 1/R) of the damage instead of 1/R, and zeroed R = 1 skills —
+silently, because `repeatMode` persists in `configInput` while the option is hidden
+(ConfigOptions `ifCond = "alwaysFinalRepeat"`). Now the mod is added only when
+`Repeats > 1` and is `-100 + 100/R`. Upstream dev has the identical `-100/R` (3331).
+
+### B7 (03d76e20d): conversion merge hash-order — our fix; upstream has the same single loop
+
+The single apply loop let the unconverted-part conv add and the skill-converted base write
+race on `pairs()` order for the same `conversionTable` key (probe: skill 50% Phys→Ltg,
+global 20% Phys→Ltg, global 40% Ltg→Cold gave Lightning 0.3 / mult 0.5 instead of 0.4 / 0.4).
+Split into two passes: bases/mult first, then conv adds. Upstream dev has the identical
+single loop (2654). **Deferred to Phase 6 per plan:** whether globally converted Lightning
+should itself be further converted to Cold (chain-rule question) — not changed here. The
+TestOffence spec is an order-independent regression guard: in the spec file's reused
+conversion tables the pre-fix pairs order happened to be the good one, so the before/after
+evidence is the standalone probe (dbg_b7.lua).
+
+Spec totals after Phase 2: TestOffence 14/0 (11 added across B4–B7); targeted batches green
+at every step (largest: 9 files, 0 failures). Full-suite confirmation runs at the Phase 2
+wrap. #pob2 #b5 #b5b #b6 #b7 #upstream-check
