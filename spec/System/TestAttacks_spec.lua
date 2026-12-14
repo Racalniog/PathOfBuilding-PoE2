@@ -456,6 +456,18 @@ describe("TestAttacks", function()
 		build.configTab:BuildModList()
 	end
 
+	local setupIdenticalDualWield = function()
+		for i = 1, 2 do
+			build.itemsTab:CreateDisplayItemFromRaw([[
+				New Item
+				Marauding Mace
+				Quality: 0
+			]])
+			build.itemsTab:AddDisplayItem()
+			build.itemsTab.slots["Weapon " .. i]:SetSelItemId(build.itemsTab.items[i].id)
+		end
+	end
+
 	local function harmonicMean(a, b)
 		return 2 / (1/a + 1/b)
 	end
@@ -534,6 +546,68 @@ describe("TestAttacks", function()
 		local offHandCritChance = build.calcsTab.mainOutput.OffHand.CritChance
 		local combinedCritChance = (mainHandCritChance + offHandCritChance) / 2
 		assert.are.equals(combinedCritChance, build.calcsTab.mainOutput.CritChance)
+	end)
+
+	-- B2: per-hand modifiers must not compound across the main- and off-hand passes
+	it("applies the Inevitable Crits penalty per hand, not compounded across both", function()
+		setupIdenticalDualWield()
+		build.configTab.input.customMods = "Inevitable Critical Hits"
+		build.configTab:BuildModList()
+		build.skillsTab:PasteSocketGroup("skillId:MeleeMaceMacePlayer Mace Strike 20/0  1")
+		runCallback("OnFrame")
+		build.calcsTab:BuildOutput()
+		runCallback("OnFrame")
+		-- Identical weapons: the per-hand less-Crit-Damage-Bonus penalty must not leak into the other
+		-- hand's CritMultiplier read, so both hands report the same multiplier.
+		assert.are.equals(round(build.calcsTab.mainOutput.MainHand.CritMultiplier, 4), round(build.calcsTab.mainOutput.OffHand.CritMultiplier, 4))
+	end)
+
+	it("applies the Bifurcated Crit Damage Bonus per hand, not compounded across both", function()
+		setupIdenticalDualWield()
+		build.configTab.input.customMods = "Bifurcates Critical Hits"
+		build.configTab:BuildModList()
+		build.skillsTab:PasteSocketGroup("skillId:MeleeMaceMacePlayer Mace Strike 20/0  1")
+		runCallback("OnFrame")
+		build.calcsTab:BuildOutput()
+		runCallback("OnFrame")
+		assert.are.equals(round(build.calcsTab.mainOutput.MainHand.CritMultiplier, 4), round(build.calcsTab.mainOutput.OffHand.CritMultiplier, 4))
+	end)
+
+	it("applies the Ruthless MAX-mode DPS penalty once, not once per hand", function()
+		setupIdenticalDualWield()
+		build.configTab.input.ruthlessSupportMode = "MAX"
+		build.configTab:BuildModList()
+		build.skillsTab:PasteSocketGroup("skillId:MeleeMaceMacePlayer Mace Strike 20/0  1\nRuthless 1/0  1\n")
+		runCallback("OnFrame")
+		build.calcsTab:BuildOutput()
+		runCallback("OnFrame")
+		-- The DpsMultiplier reader uses skillCfg (no hand condition), so the penalty must be added once
+		-- per skill; both hands see the same single copy.
+		assert.are.equals(round(build.calcsTab.mainOutput.MainHand.DpsMultiplier, 4), round(build.calcsTab.mainOutput.OffHand.DpsMultiplier, 4))
+	end)
+
+	it("doubles Heavy Stun Buildup for Ruthless Blows once, not twice, under dual wield", function()
+		setupIdenticalDualWield()
+		build.configTab.input.ruthlessSupportMode = "AVERAGE"
+		build.configTab:BuildModList()
+		build.skillsTab:PasteSocketGroup("skillId:MeleeMaceMacePlayer Mace Strike 20/0  1\nRuthless 1/0  1\n")
+		runCallback("OnFrame")
+		build.calcsTab:BuildOutput()
+		runCallback("OnFrame")
+		local withRuthless = build.calcsTab.mainOutput.HeavyStunBuildupAvg
+		-- Baseline: the same dual-wield setup without the Ruthless gem.
+		newBuild()
+		setupIdenticalDualWield()
+		build.configTab.input.ruthlessSupportMode = "AVERAGE"
+		build.configTab:BuildModList()
+		build.skillsTab:PasteSocketGroup("skillId:MeleeMaceMacePlayer Mace Strike 20/0  1\n")
+		runCallback("OnFrame")
+		build.calcsTab:BuildOutput()
+		runCallback("OnFrame")
+		local baseline = build.calcsTab.mainOutput.HeavyStunBuildupAvg
+		-- The Ruthless blow counter is shared across the weapon sequence, so dual wield must give the
+		-- same x2 stun buildup as a single hand, not the x4 that two compounding copies would.
+		assert.are.equals(round(withRuthless / baseline, 3), 2)
 	end)
 
 	it("scales Drillneck per-pierce damage and crit chance with times pierced", function()

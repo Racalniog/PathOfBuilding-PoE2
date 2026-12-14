@@ -3789,14 +3789,28 @@ function calcs.offence(env, actor, activeSkill)
 					ruthlessBlowChance = round(100 / ruthlessBlowMaxCount)
 				elseif ruthlessEffect == "MAX" then
 					ruthlessBlowChance = 100
-					skillModList:NewMod("DPS", "MORE", -100 + 100 / (ruthlessBlowMaxCount or 1), "Only Ruthless Blows")
+					-- Add the MAX-mode DPS penalty once per skill, not once per hand pass: the
+					-- DpsMultiplier reader below uses skillCfg, which carries no hand condition, so a
+					-- per-pass add would be read twice and a hand tag would silence it entirely.
+					if not globalOutput.RuthlessDpsModAdded then
+						globalOutput.RuthlessDpsModAdded = true
+						skillModList:NewMod("DPS", "MORE", -100 + 100 / (ruthlessBlowMaxCount or 1), "Only Ruthless Blows")
+					end
 				end
 			else
 				ruthlessBlowChance = 0
 			end
 			local ruthlessBlowStunMultiplier = skillModList:Sum("BASE", cfg, "RuthlessBlowStunMultiplier") / 100
 			local ruthlessBlowStunEffect = (ruthlessBlowChance / 100) * ruthlessBlowStunMultiplier
-			skillModList:NewMod("EnemyHeavyStunBuildup", "MORE", ruthlessBlowStunEffect * 100, "Ruthless Blows")
+			-- Add once per skill, not once per hand pass. The Ruthless blow counter is shared across the
+			-- weapon sequence and every input here (gem-sourced MaxCount/StunMultiplier, mode, mirage) is
+			-- hand-invariant, so both hands' per-pass stun readers must see the same single copy. (The plan
+			-- suggested a hand tag, but that would also hide the mod from the Stun Buildup breakdown row,
+			-- which reads with skillCfg and carries no hand condition.)
+			if not globalOutput.RuthlessStunModAdded then
+				globalOutput.RuthlessStunModAdded = true
+				skillModList:NewMod("EnemyHeavyStunBuildup", "MORE", ruthlessBlowStunEffect * 100, "Ruthless Blows")
+			end
 
 			-- Condition:AncestrallyBoosted * AncestralBoostEffect (e.g. Fist of War III)
 			local ancestrallyBoostedMoreDamageMulti = skillModList:Sum("BASE", cfg, "AncestralBoostMoreDamage") / 100
@@ -4043,7 +4057,10 @@ function calcs.offence(env, actor, activeSkill)
 
 					-- This gets rounded when used in damage logic, so round it ahead of time to make the breakdown accurate (and less ugly)
 					local lessCritBonus = round((1 - critBonusMultiplier) * -100.0, 0)
-					skillModList:NewMod("CritMultiplier", "MORE", lessCritBonus, "Tree:55135")
+					-- Per hand: tag this copy to the current hand so the other hand's CritMultiplier read
+					-- (its pass cfg carries MainHandAttack/OffHandAttack) is not polluted by this hand's
+					-- penalty. A non-attack has a single pass and needs no tag.
+					skillModList:NewMod("CritMultiplier", "MORE", lessCritBonus, "Tree:55135", isAttack and { type = "Condition", var = (pass.label == "Off Hand") and "OffHandAttack" or "MainHandAttack" } or nil)
 
 					-- For the sake of any logic that depends on it, every hit is considered a crit
 					output.CritChance = 100
@@ -4141,7 +4158,9 @@ function calcs.offence(env, actor, activeSkill)
 						}
 					end
 					extraDamage = damageBonus + bifurcatedBonus
-					skillModList:NewMod("CritMultiplier", "MORE", floor(conditionalBifurcateChance * 100, 2), "Bifurcated Crit Damage Bonus")
+					-- Per hand: same hand tag as the Inevitable penalty above (a non-attack has a single
+					-- pass and needs no tag).
+					skillModList:NewMod("CritMultiplier", "MORE", floor(conditionalBifurcateChance * 100, 2), "Bifurcated Crit Damage Bonus", isAttack and { type = "Condition", var = (pass.label == "Off Hand") and "OffHandAttack" or "MainHandAttack" } or nil)
 				end
 
 				if env.mode_effective then
