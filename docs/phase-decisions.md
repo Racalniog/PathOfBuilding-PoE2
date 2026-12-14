@@ -2098,3 +2098,28 @@ and Expand-guard specs plus the mana-per-second knock-on. Batch of 12 spec files
 (f4_batch.log: TestOffence TestSeals TestItemMods TestPassiveSpec TestAilments TestAttacks
 TestSkills TestDebuffs TestGroundEffectDuration TestShadowCompanions TestCalcs TestTriggers).
 #pob2 #f4 #g3 #seals
+
+---
+
+## D-038 — F5: thorns retaliation speed gated to the hidden Thorns skill (2026-12-14)
+
+**Commit `8df4e13d4`** (code + TestAttacks spec + plan §6 F5 note), branch `build-optimizer`,
+local only. Small fix (S), no upstream counterpart — the `ApproxEnemyHitsOnYouPerSecond`
+retaliation-rate branch is fork-only (upstream/dev has no thorns-speed branch at all).
+
+**Problem.** Five skills carry `thorns = true`: the hidden item-granted `ThornsPlayer`
+(`other.lua:21276`), `TriggeredBarbsPlayer` x3 and `TriggeredQuillburstPlayer`. With
+approximations on, the retaliation-rate branch (`output.Speed = ApproxEnemyHitsOnYouPerSecond x
+(ThornsRetaliateAllHits and 1 or 0.5)`) caught all five. Only ThornsPlayer actually retaliates on
+enemy hits; the barbs/quill-burst skills are triggered-hit skills whose own rate is unmodelled
+(`calculationGapsPlan.md`), so they got a wrong, non-zero speed instead of their normal one.
+
+**Fix.** Gate the branch on `activeSkill.activeEffect.grantedEffect.id == "ThornsPlayer"`.
+ThornsPlayer is unaffected by construction (its id matches the gate); the other four fall through
+to the normal speed model, i.e. they keep exactly the speed they have with approximations off.
+
+**Evidence.** Probe `calc_offence_fix/probes/dbg_f5.lua`, logs `f5_prefix.log` / `f5_postfix.log`:
+`skillId:TriggeredBarbsPlayer` and `skillId:TriggeredQuillburstPlayer` pasted as main skills with
+4 approximated enemy hits/s — speed 2 (= 4 x 0.5, the bug) before the fix, 1 (= the
+approximations-off speed) after. TestAttacks +1 spec asserting the parity for both skills (26/0);
+batch of 12 spec files green (f5_batch.log). #pob2 #f5 #thorns
