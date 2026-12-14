@@ -1847,3 +1847,51 @@ Diagnostic artifacts: calc_offence_fix/probes/dbg_*.lua (throwaway; ModParser sc
 instrumentation reverted with git checkout). Full-suite re-run after both fixes:
 full_suite_u1.log — **1316 successes / 0 failures / 0 errors, 1108.5 s, exit 0**
 (baseline 1311 + 5 net-new tests from the U1 picks).
+
+## D-033 (2026-12-14, agent): calcOffenceFixPlan U2 — duplicate-implementation picks landed; swallowed-error diagnosis; fork SkillStatMap flags bug fixed
+
+### U2 pick 1 — Critical Weakness (06c04a96f ← 5bd7b0bfe, #2659)
+
+Plan §5/U2: take upstream's version of the duplicate crit implementation. Fork's
+`AddedCritChance` flat add deleted; crit base now `skillModList:Sum("BASE", cfg,
+"CritChance")` + `enemyCritChance` inside `if not critOverride`; fork's
+`enemyCriticalWeaknessStacks` ConfigOptions entry replaced by upstream's (`SelfCritChance`
+BASE, clamp 0–10). TestDebuffs keeps the fork Withering test + adds upstream's crit test.
+3 files +41/−8. TestDebuffs 4/0, TestOffence 4/0, TestSkills 100/0.
+
+### U2 pick 2 — totem limit (138987a44 ← 99244eb31, #2643)
+
+Conflicts resolved keeping both sides: ModCache "Your Totem Limit is doubled" gains the
+Multiplier+OVERRIDE pair; `skillModList:More(...)` → `calcLib.mod(...)` at the three
+ActiveTotemLimit sites (CalcOffence ×2, CalcPerform); auto-merged: TestItemMods totem
+tests, act_str.lua (SupportMetaTotemSpellTotemPlayer baseMods OVERRIDE 2 block removed —
+upstream replaces it with the level-driven limit), act_str.txt export, CalcActiveSkill
+(SupportMetaTotemSpellTotemPlayer → buildSkillInstanceStats → ActiveTotemLimit BASE mod),
+ModParser. 8 files +59/−9. TestItemMods 34/2 → **36/0** after the fix below.
+
+### The two failing totem tests were a swallowed runtime error, not stat wiring
+
+`expected 1, got nil` / `expected 2, got nil` traced to an aborted OnFrame rebuild:
+`launch:OnFrame` (Launch.lua:111) PCALLs and routes errors to `promptMsg`, so the spec
+saw a stale default-Punch env (ActiveTotemLimit nil) instead of an error. Printing
+`__mainObject__.promptMsg` surfaced: `Data/Global.lua:141: attempt to perform
+arithmetic on local 'b' (a table value)` — `and2` inside `band` from
+`ModList:MoreInternal`. Instrumented `and2` (TEMP-DBG, reverted with git checkout):
+`mod.flags` was a **table** for `TotemDuration`/`TotemLife` MORE mods sourced
+`Skill:SummonMetaTotemSpellTotemPlayer`.
+
+Root cause is a fork data bug, not the pick: 3a696928f wired the MetaSpellTotem
+per-charge-consumed stats but passed the `{ type = "Multiplier", ... }` options table as
+the 4th arg to `mod()` for the TotemLife/TotemDuration entries — landing it in the
+`flags` parameter (`makeSkillMod(modName, modType, modVal, flags, keywordFlags, ...)`)
+instead of the 6th slot; the sibling Damage entry got it right. Any MORE query over a
+list containing these mods then crashed. The suite stayed green because no existing spec
+socketed Spell Totem as a support (TestChargeRequirementGates reads the meta gem's own
+requirement, never querying totem MORE over a merged list) — the #2643 tests are the
+first to hit it.
+
+Fix (0b98f4c11): pass `0, KeywordFlag.Totem` like the sibling. TestItemMods 36/0;
+ChargeRequirementGates 11/0, Skills 100/0, Debuffs 4/0, Offence 4/0, GemStats 4/0.
+
+Lesson recorded: headless spec failures can be swallowed errors — print
+`__mainObject__.promptMsg` before chasing stat logic. #pob2 #lesson
