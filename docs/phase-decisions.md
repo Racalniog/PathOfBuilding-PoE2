@@ -2302,3 +2302,133 @@ TestGreatwoodTotem 2 — **0 files failing**.
 **Commit.** `60c5c0cbe` (local only, never push): CalcOffence.lua + SkillStatMap.lua + three spec
 files, +99/−10. Evidence: `calc_offence_fix/l6_{prefix,postfix}.log`, `l10_{prefix,postfix}.log`,
 `l11_{prefix,postfix}.log`, `l10_l12_{prefix,postfix}.log`, combined `l_b_prefix_postfix.log`.
+
+## D-042 — Phase 4 batch C: L13, L15, L16 implemented; L14 held for a game-rule ruling (2026-12-15)
+
+**Branch.** `build-optimizer`, local only. **Plan rows.** L13/L15/L16 done; L14 not implemented.
+**Verification.** TestOffence +3 specs → 28 passed; focused batch (TestAilments, TestAilmentGaps,
+TestApproxSecondPass, TestCharges, TestOffence, TestSeals, TestSkillsTab, TestSkills) → 0 of 8
+files failing; full suite running (`calc_offence_fix/full_suite_c.log`).
+
+### L16 — cooldown AVERAGE adjustment never left the breakdown block (upstream port)
+
+**Defect.** `output.EffectiveCooldown = effectiveCooldown` was assigned only inside
+`if breakdown then`, so breakdown-less envs (`calcs.buildActiveSkill`, CalcPerform 2519 sets
+`fullEnv.buildBreakdown = false`) kept the raw cooldown while the Calcs tab/sidebar showed the
+adjusted one. Two expression bugs rode along: `skillData.cooldown or 0 + addedCooldown` is
+`cooldown or (0 + added)` (precedence — the added term was silently dropped whenever an innate
+cooldown existed), and `skillData.cooldown and nil or addedCooldown` always evaluates to
+`addedCooldown` (the Lua `a and nil or b` idiom), so the "things go boom" comment described
+behaviour the code never had.
+
+**Fix.** Port of upstream `dev` 1958–1986, verbatim: hoist
+`averageCooldown = cooldownMode == "AVERAGE" and noCooldownChance > 0`, assign
+`output.EffectiveCooldown = averageCooldown and effectiveCooldown or cooldown` outside the
+breakdown block, base line `(skillData.cooldown or 0) + Sum("BASE", skillCfg, "CooldownRecovery")`,
+and `calcSkillCooldown` returns `addedCooldown` explicitly. Upstream-first check: this is a port,
+not our own fix (upstream has the corrected caller; its own `calcSkillCooldown` still carries the
+confusing idiom — ours documents it instead).
+
+**Evidence.** `l16_evidence.log` — Infernal Cry + "Skills have 50% chance to not consume a cooldown
+when used": BASE `Cooldown=8.019 EffCD=8.019`, AVERAGE `Cooldown=8.019 EffCD=4.0095`, identical
+pre/post in headless. **Honest note:** headless MAIN mode always builds the breakdown (CalcSetup 923)
+and `mainEnv` is recreated every OnFrame, so the breakdown-less path where the defect was visible
+is not observable from the harness (same pattern as L4/D-040). The spec is a regression guard on the
+mode split: BASE leaves `EffectiveCooldown == Cooldown`, AVERAGE adjusts it (8.019 → 4.0095).
+
+### L13 — bleed aggravation: Jagged Ground counted per hit; crit share divided by accuracy twice
+
+**Defect.** (a) The Jagged Ground phrase "chance for bleeding to be aggravated when inflicted"
+mapped to `AggravateBleedOnHitChance` and fed the per-hit aggravation probability
+`1 - e^(-hitRate × 20% × 8s)` — a per-*application* chance treated as per-*hit*, inflating the
+aggravated share (32.3% for a flat 20%). (b) `critShare = CritChance / AccuracyHitChance` divided
+by accuracy unconditionally; outside effective mode `CritChance` is already the per-landed-hit
+share (the `× AccuracyHitChance/100` roll-down at ~4098 is `env.mode_effective`-gated), so the
+division double-counted the miss chance.
+
+**Fix.** New stat `AggravateBleedOnInflictChance` (ModParser phrase now returns it; the stale
+ModCache literal carrying the old stat was deleted — headless cold-parses, UI regenerates on next
+save, same pattern as the Nightguard line). The aggravation share becomes
+`1 - (1 - fromAge) × (1 - fromHits) × (1 - inflictChance)` — the infliction term is rate-independent
+by design (exact fraction-of-applications semantics; stays correct even at 0 bleed chance, where
+there is no bleed DPS anyway). Breakdown gains an inflicted-aggravation line when the term is live.
+`critShare` is gated: `m_min(output.CritChance / (env.mode_effective and accuracy or 100), 1)`.
+
+**Evidence.** `l13_evidence.log` — probe `dbg_l13.lua` (Rake 20/0 + War Spear, approximations on,
+`conditionEnemyOnJaggedGround`, customMods the Jagged Ground phrase): pre-fix
+`BleedAggApprox=32.31 BleedMag=2.646` (20% rode the per-hit channel); post-fix
+`BleedAggApprox=20 BleedMag=2.4` (exactly 20% of inflicted bleedings aggravated; magnitude ×1.2).
+Spec "L13: counts Jagged Ground bleed aggravation per infliction, not per hit" asserts 20 ± 0.01.
+
+**Not spec-observable.** The critShare gate only differs outside effective mode; MAIN mode forces
+`buffMode = EFFECTIVE` (CalcSetup 993–996), so the gate is docs-only (regression-guard pattern).
+
+### L15 — stronger mirage Ignite/Bleed never reached CombinedDPS
+
+**Defect.** When the mirage's Ignite/Bleed DPS exceeded the skill's own, the block added it to
+`MirageDPS` and zeroed the skill's value — but never added it to `CombinedDPS`, so the combined
+figure lost the ailment entirely (the adjacent Poison/Impale/Decay blocks all do add it).
+
+**Fix.** Two lines: `output.CombinedDPS = output.CombinedDPS + activeSkill.mirage.output.IgniteDPS`
+(and the BleedDPS equivalent). The plan's "zero the `Total*` field consistently" half is vacuous
+here: `TotalIgniteDPS`/`TotalBleedDPS` are never assigned anywhere in `src` (grep-verified) — the
+TotalDotDPS terms `(output.TotalIgniteDPS or output.IgniteDPS or 0)` always fall back to the
+zeroed keys, so zeroing `IgniteDPS`/`BleedDPS` is sufficient.
+
+**Evidence.** `l15_evidence.log` — probe `dbg_l15.lua` (Rake + War Spear; `calcs.offence` wrapped
+with the TestApproxSecondPass extraPasses pattern to stub `mainSkill.mirage = { output = {
+TotalDPS = 0, IgniteDPS = 999, CullMultiplier = 1 }, count = 1 }`; `buildFlag` + OnFrame to force
+the recompute — offence runs 5 passes): pre-fix `CombinedDPS delta=0`, post-fix `delta=999`,
+`MirageDPS=999`, `IgniteDPS=0` both runs. The spec mirrors the probe.
+
+**Honest notes.** (1) The mirage input is synthetic: a real Mirage Archer needs 60 Spirit
+reservation, a Bow/Crossbow/Spear and a socketed attack, and the block's fire condition (mirage
+ailment > the skill's own) is structurally hard to reach because the mirage runs the same skill
+with `MirageArcherLessDamage`/`LessAttackSpeed` penalties. The consumption block under test is the
+real one; only its input is stubbed. (2) Open observation, left as-is: mirage Ignite/Bleed are not
+multiplied by `mirageCount` (Poison/Impale are) — whether mirage ailments scale with count is a
+game-rule question the plan does not settle.
+
+### L14 — HELD: Nebuloch forced crits vs the accuracy roll (needs a game-rule ruling)
+
+**The plan's fix.** "Multiply the forced 100% by `AccuracyHitChance/100`; update the breakdown."
+
+**Why it is held.** Three findings contradict the plan text:
+
+1. The forced-crit approx block (CalcOffence ~4194–4205, fork-only) consumes
+   `ForcedCritShareApprox`, which CalcPerform 1764 sets from `EnduranceCritShareApprox` — but the
+   crit calc already short-circuits before both when `critOverride == 100`
+   (`if critOverride == 100 then output.CritChance = 100 …`, ~4075): **the codebase (and upstream,
+   identical rule at upstream 4034) treats a guaranteed crit as skipping the confirmation roll
+   entirely.** The forced-crit approx models the same Nebuloch threshold mod
+   (`ModParser 6026`: `CritChance OVERRIDE 100` at `RemovableEnduranceCharge`), so applying the
+   plan's fix to the approx would make it (share × acc) inconsistent with the exact path (100).
+2. Existing specs assert the pre-fix behaviour: TestApproxSecondPass "feeds Nebuloch's crit share
+   to the crit chance" and TestCharges both assert `EnduranceCritShareApprox`, and the configured-
+   charge case asserts `CritChance = 100` despite `AccuracyHitChance = 25` ("the exact rule: all
+   attacks crit").
+3. Nebuloch was reworked in PoE2 1.0 (poe2source/poecaddy, 2-minute web cap): it no longer forces
+   crits — "consumes an Endurance Charge to gain 150% of damage as extra Chaos Damage" + 40–75%
+   increased crit chance; existing items unaffected. The repo data still carries the pre-1.0
+   wording (`Data/Uniques/mace.lua:69`, `Export/Uniques/mace.lua:66`, `ModCache.lua:5946`,
+   `ModParser.lua:6026`), so the approx feature itself may be obsolete data.
+
+**Probe numbers** (`dbg_l14.lua`, unarmed + Nebuloch phrase + "30% chance to gain an Endurance
+Charge on kill" + approximations, `AccuracyHitChance = 25`): share = 18.18%, pre-fix
+`CritChance = 19.20` (= 18.18 + 0.82 × 1.25). The plan's fix would give `5.57` (= 18.18 × 0.25 +
+0.82 × 1.25) while the configured-charge exact path stays 100 either way — the inconsistency in
+point 1, quantified.
+
+**Awaiting the user's ruling** on: (a) implement the plan as written (approx rolls; accept and
+document the approx-vs-exact inconsistency; update the two specs), (b) keep the current behaviour
+(guaranteed crits skip the roll, consistent with `critOverride == 100`) and fix only the stale
+`breakdown.PreEffectiveCritChance` copy, or (c) treat the approx as obsolete (update the unique to
+the 1.0 wording first, then re-scope). The stale-breakdown half of L14 is held with it: the
+correct breakdown text depends on the ruling.
+
+### Files and commits
+
+`src/Modules/CalcOffence.lua` (L13+L15+L16; CR 7252/7252), `src/Modules/ModParser.lua` (L13 stat
+rename), `src/Data/ModCache.lua` (L13 stale literal removed), `spec/System/TestOffence_spec.lua`
+(+3 specs; CR 562/562). Evidence: `calc_offence_fix/l13_evidence.log`, `l15_evidence.log`,
+`l16_evidence.log`; probes `dbg_l13.lua`, `dbg_l14.lua`, `dbg_l15.lua`, `dbg_l16.lua`.
