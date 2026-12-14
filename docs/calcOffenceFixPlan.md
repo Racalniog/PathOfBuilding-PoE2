@@ -108,12 +108,16 @@ These are the `AGENTS.md` standing rules, applied to this plan.
 | 0 | Baseline numbers | none | S | none |
 | 1 | U1 cherry-picks, U2 duplicate implementations | Phase 0 | M | none |
 | 2 | B1, B2, B3, B4, B5, B5b, B6, B7 | U1 (B2 and B5 sit on code that U1 rewrites) | M overall, each S | none |
-| 3 | F1a → F1b, F2, F3, F4, F5 | Phase 2 (B5 changes the impale chance F1 builds on) | L | G1, G2, G3 |
+| 3 | F1a → F1b, F2, F3, F4, F5 | Phase 2 (B5 changes the impale chance F1 builds on); F1 and F2 also need U3 | L | G1, G2, G3 |
 | 4 | L1–L19 | Phases 2–3 where noted | M | G4 for L8 |
-| 5 | U3 full upstream sync | Phases 1–4 merged | L, own window | G5 |
+| 5 | U3 full upstream sync | Phases 1–2 merged; runs **before F1 and F2** | L, own window | G5 |
 
 S is under an hour, M is about half a day, L is one to two days. Items inside a phase are
 independent unless noted, so they can run in parallel worktrees. Commit each item separately.
+
+**Order change (G5):** run Phase 5 between Phase 2 and Phase 3. F1 needs the official 1.0 impale
+constants and stat names, and F2 needs the 1.0 ModCache lines; both arrive with upstream's 1.0
+export. F3, F4 and F5 don't depend on it and can start before the sync.
 
 ---
 
@@ -448,16 +452,27 @@ These items change models the optimizer scores, so the decision gates in §11 co
 
 **Gate G1** (decide and log as a D-entry before writing code):
 
-- Extraction rule (1.0): a hit that can inflict Impale never extracts.
+- Extraction rule (1.0): a hit that can inflict Impale never extracts. Other Attack Hits extract,
+  unless the skill has `cannot_extract_impale`.
 - Stored per impale: `ImpalePercentage` × impale magnitude.
-- One stack, plus additional extractions, per extracting Attack Hit.
+- One stack, plus `extract_up_to_X_additional_impale_stacks_on_hit`, per extracting Attack Hit.
 
-Recommendation: adopt it. The fork already adopted the 1.0 stack cap (D-018).
+Recommendation: adopt it. The official 1.0 data that upstream exported (`d6633d642`, on
+`upstream/dev`) supports the rule, not just the mirror note:
+
+- the 1.0 Impale support has no `cannot_extract_impale` stat, yet reads "causing them to Impale on
+  Hit, but be unable to extract Impales";
+- none of the natively impaling 1.0 skills (Ethereal Knives, Bonestorm, Whirling Blades, Shrapnel
+  Trap, Bonespear Field, Vile Disruption, Cluster Trap, Impaling Blade) carry the stat;
+- the stat appears only on skills that don't impale (Blade Vortex, Graven Stakes, Maligaro's
+  Perfection, the Crystalline Shards support), to stop their hits from extracting.
+
+The fork already took the 20-stack cap from the same 1.0 notes (D-018).
 
 **F1a: stop crediting the skill that inflicts the impale (exact, no approximation).**
 
-1. Map `cannot_consume_impale` to `flag("CannotExtractImpale")` in SkillStatMap. Census: −1 support
-   stat.
+1. Map `cannot_extract_impale` (the 1.0 name) and `cannot_consume_impale` (the current data's name)
+   to `flag("CannotExtractImpale")` in SkillStatMap. Census: −1 support stat on the current data.
 2. In the impale block, export per pass and combine after the loop:
    - `ImpaleStoredPerImpale` = `PhysicalStoredCombinedAvg × data.misc.ImpalePercentage × magnitude`,
      where magnitude is the existing `storedExpectedDamageModifier`;
@@ -482,8 +497,15 @@ Follow the Thorns and Virulent Burst precedent (`calcs.getCachedOutputValue`).
 3. ImpaleDPS (extracting skill) = extraction rate × the impaling skill's `ImpaleStoredPerImpale` ×
    (1 − impaleResist/100) × impaleTaken. For show-average skills, convert to per use (the D-020 F1
    precedent).
-4. Explosion (1.0): `ImpaleExplosionDPS` = extraction rate × `ImpaleStoredPerImpale` × the Poisoned
-   share / 100. This replaces the unit-broken line 6150.
+4. Explosion (1.0): `ImpaleExplosionDPS` = extraction rate × `ImpaleStoredPerImpale` ×
+   `data.misc.PoisonImpaleAoEDamagePercentage` × the Poisoned share / 100. This replaces the
+   unit-broken line 6150.
+   - The official 1.0 `Misc.lua` (upstream) sets the explosion at 20%, not the 100% the mirror note
+     implied. It also has Spectral (0.6) and Electrified (0.4) variants, the latter with
+     `ElectrifiedImpaleAOEMoreElectrocutionBuildup` 800, and a 1.5 m radius (`BaseImpaleAOERadius`
+     15).
+   - Model the Poison variant now; give the other two a ponytail until their trigger conditions are
+     mapped.
 5. Full DPS: the impaling skill contributes 0 and the extracting skill contributes the extraction
    DPS, so nothing is counted twice.
 6. Ponytail: assumes both skills are used on the same target at their full rates. Upgrade path: a
@@ -515,8 +537,9 @@ until F1b lands (the probe's +200% of hit DPS goes to 0 for the skill that infli
 
 **Problem:**
 
-- Rolling Slam, Sunder and Leap Slam are all `base_skill_show_average_damage_instead_of_dps`, so
-  Aftershock never reaches their scored number.
+- Rolling Slam, Sunder, Leap Slam and Supercharged Slam are all
+  `base_skill_show_average_damage_instead_of_dps`, so Aftershock never reaches their scored number.
+  Supercharged Slam's own per-stage hits miss it for the same reason.
 - Every 1.0 tree line "N% Surpassing chance for (Mace|Shapeshift) Slam Skills you use yourself to
   cause an Aftershock" is unparsed. So the 1.0 tree feeds no `AftershockChance` at all.
 - `output.AftershockChance` is written on the per-hand pass output.
@@ -524,11 +547,16 @@ until F1b lands (the probe's +200% of hit DPS goes to 0 for the skill that infli
 **Fix:**
 
 1. Write `globalOutput.AftershockChance`. The value doesn't depend on the hand; it reads `skillCfg`.
-2. **Gate G2, Option A (recommended):** in the Combined DPS assembly, for show-average skills add
-   `AverageDamage × AftershockChance / 100` to CombinedDPS and CombinedAvg, as a new output
-   `AftershockAverageDamage` with a breakdown line.
-   **Option B:** base show-average CombinedDPS on `AverageDamage × DpsMultiplier`, which covers every
-   per-use multi-hit source. It is broader, so decide after step 4.
+2. **Gate G2 (recommended):** add a per-use hit channel, `HitsPerUse` (a MORE modifier, default 1).
+   - It feeds both `DpsMultiplier` (per second, as today) and the show-average score:
+     `CombinedDPS = AverageDamage × HitsPerUse`, and the same for CombinedAvg, with a breakdown line.
+   - Aftershock multiplies `HitsPerUse` instead of `DpsMultiplier`.
+   - Supercharged Slam's "DPS MORE 100 per stage" (`act_str.lua:18913/18996`) moves to `HitsPerUse`
+     too. It is a show-average slam with the same gap.
+   - **Rejected Option B** (CombinedDPS = AverageDamage × DpsMultiplier): `DpsMultiplier` mixes
+     per-use hit counts with per-second rate factors. Examples are `CalcMirages.lua:380`
+     (× 1/cooldown), `CalcTriggers.lua:1993` (× rate × hitTime) and Ruthless's "Only Ruthless Blows"
+     (× 1/N). Applying those to a per-use figure would be wrong.
 3. ModParser: add the 1.0 wordings, following the `SurpassingProjectileChance` precedent
    (`ModParser.lua:5207–5208`).
    - Plain wording: `AftershockChance` BASE with the `SkillType.Slam` tag.
@@ -536,9 +564,13 @@ until F1b lands (the probe's +200% of hit DPS goes to 0 for the skill that infli
    - Shapeshift: add a second tag, `SkillType.Shapeshift`.
    - "Surpassing" means each full 100% is a guaranteed aftershock, which matches the existing
      (1 + chance/100) multiplier.
-   - Update the ModCache literals in place, as §2 describes.
-4. F2c audit: list the show-average skills in the optimizer's skill set whose `DpsMultiplier ≠ 1`.
-   The result decides Option B.
+   - Update the ModCache literals in place, as §2 describes. Do this after U3: the 1.0 export
+     changes these literals (upstream's ModCache has 13% variants as well).
+4. F2c audit (done during the review). The other `DPS` sources are the Barrage repeats,
+   trap/mine repeat count, grenade "activate twice", dual-wield double hits, Unleash seals, hazard
+   rearm, Vile Disruption-style per-debuff MORE (`act_int.lua:4920`), Bone multipliers, trigger hit
+   counts, Mad Flight, "Only Final Repeat" and Ruthless MAX. Move one into `HitsPerUse` only when a
+   show-average skill uses it and it is a hit count, not a rate.
 
 **Specs:**
 
@@ -677,7 +709,7 @@ display-only or latent, and a targeted spec run is enough.
 | L5 | [4205](../src/Modules/CalcOffence.lua#L4205) | Enemy rarity has no "Magic" case, so the fork's "Is the enemy Magic?" option (`ConfigOptions.lua:2232`) uses the Normal culling threshold (35) instead of `CullingStrikeMagicThreshold` 20 (`Misc.lua:107`). | Add the Magic case | spec |
 | L6 | [4452](../src/Modules/CalcOffence.lua#L4452) | `resist × (1 − (partial + chance))` adds two independent chances; 60% + 60% turns armour damage reduction into a bonus. | `resist × (1 − partial/100) × (1 − chance/100)` | spec |
 | L7 | [2646–2648](../src/Modules/CalcOffence.lua#L2646) | The gem's `attackTime` overrides only the off-hand `AttackRate`. Affects Resonating Shield (`act_str.lua:15845`), Parry and Shield Block (`other.lua:12651/13547`). Low confidence. | First check whether these skills run a main-hand pass; then apply to both hands or document | if changed |
-| L8 | [2783–2789](../src/Modules/CalcOffence.lua#L2783), `Data.lua:261` | Offence accuracy falloff ends at 9 m (`AccuracyFalloffEnd = 90`; upstream is the same). `CalcDefence.lua:1521–1522` and the `ConfigOptions.lua:1870` tooltip say 12 m. | Gate G4: measure in game (Phase 6), then align all three | after G4 |
+| L8 | [2783–2789](../src/Modules/CalcOffence.lua#L2783), `Data.lua:261` | Offence accuracy falloff ends at 9 m (`AccuracyFalloffEnd = 90`; upstream is the same). `CalcDefence.lua:1521–1522` and the `ConfigOptions.lua:1870` tooltip say 12 m. Both values came in one bulk upstream commit, and the 1.0 data has no constant for it. It only matters when an enemy distance is configured: an unset distance gives 0, because `Sum(…)/10 or 25` never falls back (0 is truthy in Lua). | Gate G4: set `AccuracyFalloffEnd = 120` provisionally (the tooltip states the rule, CalcDefence implements it), tagged for an in-game check (Phase 6) | spec |
 | L9 | (folded into F4) | The `TimeMaxSeals` unit mix and the AreaSeal guard. | See F4 step 5 | in F4 |
 | L10 | [2770–2771](../src/Modules/CalcOffence.lua#L2770) | For attacks, `AverageBurstHits` reads `output.Repeats` from the pass table before line 2963 sets it, so burst damage ignores repeats. | Read `globalOutput.Repeats` | spec |
 | L11 | `SkillStatMap.lua:3985–3987`, [591](../src/Modules/CalcOffence.lua#L591) | Fork mapping: `firestorm_secondary_radius_+_if_consumed_fire_infusion` maps to `AreaOfEffect BASE`, which grows the primary radius. | Map it to a new `AreaOfEffectSecondary` BASE and add that term to the secondary `baseRadius` | spec |
@@ -698,8 +730,8 @@ dormant.
 
 ## 9. Phase 5: full upstream sync
 
-Run this in a separate window, after Phases 1–4 are merged. These commits are too large or too
-entangled with fork work to cherry-pick.
+Run this in its own window after Phase 2, and before F1 and F2 (G5, §3). These commits are too
+large or too entangled with fork work to cherry-pick.
 
 | Commit | Why it needs its own window |
 |---|---|
@@ -718,7 +750,12 @@ entangled with fork work to cherry-pick.
 3. Run the full verify triple and the optimizer reference sweep.
 4. Record every conflict decision in the decisions log.
 
-**Gate G5:** when to do this, relative to the optimizer runs that are in flight.
+**Gate G5:** run it after Phase 2 and before F1/F2, outside an optimizer sweep.
+
+- Start with a dry-run merge in a scratch worktree, to size the conflicts before committing to a
+  window.
+- Decide how upstream's official 1.0 export coexists with the fork's Shadow 1.0 mirror data
+  (`shadow_1_0.lua`, the converter). Where they overlap, the official export should win.
 
 ---
 
@@ -739,7 +776,8 @@ Run the reference sweep after Phase 2 and again after Phase 3, and log the shift
 | F1b | Builds with separate impaling and extracting skills | partly back up (with approximations on) |
 | F2 | Show-average slams with Aftershock sources, and 1.0 tree Aftershock nodes | up |
 | F3 | Viper Strike, and other show-average skills with stacking ailments | down |
-| F4 | Freezing Salvo, Salvo, Tul's Avalanche | burst and projectile-scaled DPS down; mana per second up |
+| F4 | Freezing Salvo | Total DPS up (seal repeats add no DPS today), burst down, mana per second up |
+| F4 | Salvo, Tul's Avalanche | projectile count and trigger DPS scaled by it down; burst down |
 
 ---
 
@@ -752,11 +790,11 @@ user's sign-off.
 
 | Gate | Question | Recommendation |
 |---|---|---|
-| G1 | Impale model: extraction-based, with the 1.0 rule that a hit which can inflict Impale never extracts, `ImpalePercentage` 0.3, and one stack per extracting hit? | Yes (§7 F1) |
-| G2 | Aftershock per use: a narrow Aftershock term (A), or show-average CombinedDPS × DpsMultiplier (B)? | A now; B after the F2c audit |
-| G3 | Seal repeats as extra hits per use (the DamageSeal precedent) instead of `output.Repeats`? | Yes |
-| G4 | Accuracy falloff end: 9 m or 12 m? | Measure in game, then align all three |
-| G5 | When to run the full upstream sync? | After Phases 1–4, outside an optimizer sweep |
+| G1 | Impale model: extraction-based, with the 1.0 rule that a hit which can inflict Impale never extracts, `ImpalePercentage` 0.3, and one stack per extracting hit? | Yes, backed by the official 1.0 data (§7 F1). Explosion at 20% per the 1.0 constants. |
+| G2 | How does a show-average skill's score count extra hits per use? | A `HitsPerUse` channel shared by Aftershock and Supercharged Slam stages. Reject "× DpsMultiplier": it contains rate factors. |
+| G3 | Seal repeats as extra hits per use (the DamageSeal precedent) instead of `output.Repeats`? | Yes. Paced by the seal gain rate; "wait for max seals" stays a config option. |
+| G4 | Accuracy falloff end: 9 m or 12 m? | 12 m provisionally (two of three in-repo sources), checked in game in Phase 6 |
+| G5 | When to run the full upstream sync? | After Phase 2, before F1/F2, outside an optimizer sweep; dry-run merge first |
 
 ---
 
