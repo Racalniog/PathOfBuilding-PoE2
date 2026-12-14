@@ -2176,3 +2176,55 @@ their direction checks remain open for a later sweep.
 req caveat, different attributes than Phase 0's 12/15, 96/115 because the search diverged). The
 Phase-0 worktree (`calc_offence_fix/phase0-worktree`, detached) is kept for further bisects until
 Phase 4 lands. #pob2 #reb #baseline #f3 #b5b
+
+## D-040 — Phase 4 batch A: L1–L5 (2026-12-14)
+
+**Scope.** The five low-risk CalcOffence defects from `calcOffenceFixPlan.md` §L, each with its own
+before/after probe evidence and specs. All five are **our own fixes** — upstream/dev
+(`3d6df1a66`) carries the same L1 (no `RagePerMinute` in `costs.order`), L3 (`storedUses or 0 + X`
+at its 3596/3619/3647 …), and L5 (no Magic case) defects; no upstream fix exists to port. U3 (the
+real sync) remains blocked on task #7.
+
+- **L1 — rage per-second cost modelled.** `RagePerMinute` added to `costs.order` + a
+  `upfront = false` resource table (text `rage/s`, matching the `mana/s` convention). Flame Breath
+  (Talisman) level 1 = 360 rage/min → `RagePerSecondCost = 6`, `RagePerSecondHasCost = true`;
+  before: both nil (the cost was silently unmodelled — the skill looked free).
+- **L2 — per-minute costs stay fractional.** Two rounding sites floored per-second rates:
+  `finalBaseCost = m_floor(raw)` (first loop) and the inc/moreType/moreCost ceil/floor block
+  (second loop). Non-upfront resources now keep the exact value (the second loop's else branch
+  applies `(1+inc/100) × moreType × moreCost` unrounded); upfront costs keep the original
+  ceil/floor semantics untouched. Evidence: Resonating Shield (Shield) 417 mana/min →
+  `ManaPerSecondCost` 6 → **6.95**. The plan only named the first site; the `moreCost` floor was
+  found during evidence-taking (it re-floored 6.95 → 6 with multiplier 1).
+- **L3 — warcry stored uses.** All **six** `storedUses or 0 + Sum` sites (Ancestral/Infernal/
+  Intimidating/Rallying/Seismic/Battlemage — the plan's six line numbers) parenthesised to
+  `(storedUses or 1) + Sum`. Same precedence family as L4: `or`'s right operand swallowed the
+  `+ Sum`, and a missing `storedUses` gave 0 uses. Evidence: Infernal Cry with "Skills have +1 to
+  Limit" → uptime ratio 61.13 (mod dropped) → **100** (2 uses, capped).
+- **L4 — TripleDamageChance parenthesised.** `a or 0 + b + c` parsed as `a or (0 + b + c)`; `Sum`'s
+  0 is truthy so the enemy (`SelfTripleDamageChance`) and crit-derived terms were always dropped.
+  **Latent**: nothing in the data grants either dropped term (verified: no item/gem carries
+  `base_chance_to_deal_triple_damage_%`). Plan said spec: none; we added a **regression guard**
+  instead ("Elemental skills deal triple damage" → TDC 100) so the base term can't silently vanish
+  in a future rework — it passes before and after, and would fail only if the line broke.
+- **L5 — Magic culling threshold.** `enemyRarity` gained the `Condition:Magic` case (Unique > Rare >
+  **Magic** > Normal; Rare beats Magic, matching the config option's own note). Evidence: Culling
+  Strike vs a non-boss enemy → `CullPercent` 35 (Normal) / **20** (Magic, `conditionEnemyMagic`);
+  before: 35/35.
+
+**Specs.** 5 new specs in `TestOffence_spec.lua` (21/0). Affected batch re-run green: TestApprox-
+SecondPass, TestGloryGeneration, TestMinionGaps, TestSeals, TestSkillsTab, TestSkills, TestAttacks,
+TestBuffSkills — 0 failing of 8.
+
+**Probe lessons (batch A).** (1) A probe that asserts offence output must **equip a compatible
+weapon/shield** — an unusable main skill sets `skillFlags.disable` and `calcs.offence` early-returns
+at the top (nil outputs that look like calc bugs). (2) Spec mod injection goes through
+`configTab.input.customMods` (ModParser phrases); bare `configTab.modList:NewMod` mods do **not**
+reach `skillModList:Sum`/`Flag` reads. (3) A second recompute inside one spec needs
+`build.buildFlag = true` before `runCallback("OnFrame")`, else the cached output is re-read.
+(4) Attack-skill crit/damage outputs live under `mainOutput.MainHand`, not top level; cost keys are
+top level. (5) The default enemy counts as Unique (boss) — culling-threshold specs must set
+`enemyIsBoss = "None"`.
+
+**Evidence.** `calc_offence_fix/l_a_prefix.log` (stashed fixes) vs `l_a_postfix.log`; probe
+`probes/dbg_l_a.lua`. #pob2 #phase4 #L1-L5 #batchA
