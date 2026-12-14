@@ -228,6 +228,7 @@ data.characterConstants = {
 	["base_block_angle_degrees"] = 210,
 	["base_heavy_stun_duration_ms"] = 3000,
 	["global_resummon_time_ms"] = 7500,
+	["global_companion_resummon_time_ms"] = 15000,
 	["disable_minion_formation"] = 1,
 	["can_evade_spells"] = 1,
 	["crossbow_ammo_switch_time_ms"] = 300,
