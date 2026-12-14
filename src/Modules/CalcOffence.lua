@@ -927,7 +927,12 @@ function calcs.offence(env, actor, activeSkill)
 	if skillModList:Flag(nil, "ThornsDamageApplyToAttackDamage") then
 		for _, value in ipairs(skillModList:Tabulate("INC", { flags = ModFlag.Thorns }, "Damage")) do
 			local mod = value.mod
-			skillModList:NewMod("Damage", "INC", mod.value, mod.source, bor(band(mod.flags, bnot(ModFlag.Thorns)), ModFlag.Attack), mod.keywordFlags, unpack(mod))
+			-- Only re-flag mods that actually carry the Thorns flag: Tabulate's subset match also
+			-- returns generic (flags 0) Damage INC mods that already apply, so re-adding them would
+			-- double-count (B3). Guards like the SpellDamageAppliesToAttacks block above.
+			if band(mod.flags, ModFlag.Thorns) ~= 0 then
+				skillModList:NewMod("Damage", "INC", mod.value, mod.source, bor(band(mod.flags, bnot(ModFlag.Thorns)), ModFlag.Attack), mod.keywordFlags, unpack(mod))
+			end
 		end
 	end
 
@@ -936,7 +941,11 @@ function calcs.offence(env, actor, activeSkill)
 	if skillModList:Flag(nil, "ThornsDamageApplyToSpellDamage") then
 		for _, value in ipairs(skillModList:Tabulate("INC", { flags = ModFlag.Thorns }, "Damage")) do
 			local mod = value.mod
-			skillModList:NewMod("Damage", "INC", mod.value, mod.source, bor(band(mod.flags, bnot(ModFlag.Thorns)), ModFlag.Spell), mod.keywordFlags, unpack(mod))
+			-- Only re-flag mods that actually carry the Thorns flag; generic (flags 0) Damage INC mods
+			-- already apply and would be double-counted (B3).
+			if band(mod.flags, ModFlag.Thorns) ~= 0 then
+				skillModList:NewMod("Damage", "INC", mod.value, mod.source, bor(band(mod.flags, bnot(ModFlag.Thorns)), ModFlag.Spell), mod.keywordFlags, unpack(mod))
+			end
 		end
 	end
 

@@ -705,4 +705,18 @@ describe("TestAttacks", function()
 		assert.truthy(accuracyBreakdown)
 		assert.truthy(accuracyBreakdown[#accuracyBreakdown]:find("100.5m: ", 1, true))
 	end)
+
+	it("does not double-count generic increased Damage when re-flagging thorns damage onto attacks", function()
+		-- B3: the Thorns re-flag loops read Tabulate(INC, { flags = ModFlag.Thorns }), whose subset
+		-- match also returns generic (flags 0) Damage INC mods; re-adding those double-counts them.
+		-- Brambles (TriggeredBrambleslamPlayer) carries ThornsDamageApplyToAttackDamage.
+		build.skillsTab:PasteSocketGroup("skillId:TriggeredBrambleslamPlayer Brambles 20/0  1")
+		build.configTab.input.customMods = "10% increased Damage\n10% increased Thorns damage"
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		local skill = build.calcsTab.mainEnv.player.mainSkill
+		-- Generic 10% already applies to the attack (flags 0); the thorns 10% is re-flagged onto it
+		-- once. The summed Damage INC must be 20, not 30 (generic counted twice).
+		assert.are.equals(20, skill.skillModList:Sum("INC", skill.weapon1Cfg, "Damage"))
+	end)
 end)
