@@ -1126,15 +1126,28 @@ function calcs.offence(env, actor, activeSkill)
 	if activeSkill.skillTypes[SkillType.Barrageable] and skillModList:Flag(nil, "SequentialProjectiles") and not skillModList:Flag(nil, "OneShotProj") and not skillModList:Flag(nil, "NoAdditionalProjectiles") and not skillModList:Flag(nil, "TriggeredBySnipe") then
 		-- Applies DPS multiplier based on projectile count
 		if skillModList:Sum("BASE", skillCfg, "BarrageRepeats") > 0 then
-			local dpsMulti = (1 + skillModList:Sum("BASE", skillCfg, "BarrageRepeats")) * (calcLib.mod(skillModList, skillCfg, "BarrageRepeatDamage"))
-			skillModList:NewMod("DPS", "MORE", dpsMulti, "Barrage Repeats")
+			-- DPS MORE takes percent points. Per use the original projectile hits at full damage and
+			-- R repeats hit at the repeat-damage modifier m, so the per-use multiplier is 1 + R*m
+			-- => MORE(R*m*100).
+			-- ponytail: Barrage empowers the next attack and has a cooldown
+			-- (empower_barrage_cooldown_%of_attack_time is unmapped), so this assumes every attack is
+			-- empowered; upgrade path = an uptime factor from cast time and cooldown, like the warcry
+			-- ExertedAttackUptimeRatio block.
+			local barrageRepeats = skillModList:Sum("BASE", skillCfg, "BarrageRepeats")
+			skillModList:NewMod("DPS", "MORE", barrageRepeats * calcLib.mod(skillModList, skillCfg, "BarrageRepeatDamage") * 100, "Barrage Repeats")
 		else
 			local additionalProjectiles = (skillModList:Sum("BASE", skillCfg, "ProjectileCount") + 2 * skillModList:Sum("BASE", skillCfg, "TwoAdditionalProjectilesChance") / 100 + skillModList:Sum("BASE", skillCfg, "SurpassingProjectileChance") / 100 - 1) * skillModList:More(skillCfg, "ProjectileCount")
 			if additionalProjectiles > 0 then
 				local barrageAttackTimePenalty = skillModList:Sum("BASE", skillCfg, "BarrageAttackTimePenalty")
 				if barrageAttackTimePenalty == 0 then barrageAttackTimePenalty = 100 end -- If not otherwise specified on the skill, each additional projectile adds 100% of attack time
 				skillModList:ReplaceMod("SkillAttackTime", "MORE", barrageAttackTimePenalty * additionalProjectiles, activeSkill.activeEffect.grantedEffect.name .. s_format(": %d%% attack time per add. projectile", barrageAttackTimePenalty) )
-				skillModList:NewMod("DPS", "MORE", skillModList:Sum("BASE", skillCfg, "ProjectileCount") + 2 * skillModList:Sum("BASE", skillCfg, "TwoAdditionalProjectilesChance") / 100 + skillModList:Sum("BASE", skillCfg, "SurpassingProjectileChance") / 100, "Barrage Repeats")
+				-- DPS MORE takes percent points: N additional projectiles = N extra full-damage hits
+				-- => MORE(N*100). NOTE: unreachable with current data — the gate above requires
+				-- SkillType.Barrageable and no crossbow skill carries it (verified 2026-12-14 with a
+				-- crossbow + Armour Piercing Rounds probe), so the bolt skills' own
+				-- projectiles_crossbow_barrage stat never reaches here. Follow-up: decide whether the
+				-- gate should also allow CrossbowSkill.
+				skillModList:NewMod("DPS", "MORE", additionalProjectiles * 100, "Barrage Repeats")
 			end
 		end
 	end

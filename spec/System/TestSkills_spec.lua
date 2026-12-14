@@ -1214,7 +1214,9 @@ describe("TestSkills", function()
 
 		build.skillsTab:PasteSocketGroup("Barrage 20/0  1")
 		runCallback("OnFrame")
-		assert.True(build.calcsTab.mainOutput.TotalDPS > iceShotDPS)
+		-- Barrage 20/0 on a Barrageable skill: R = 2 repeats, repeats deal 50% damage (m = 0.5),
+		-- per-use multiplier = 1 + R*m = 2.0. The DPS MORE takes percent points.
+		assert.are.near(2.0, build.calcsTab.mainOutput.TotalDPS / iceShotDPS, 0.05)
 	end)
 
 	it("Test Unwilling Offering", function()
