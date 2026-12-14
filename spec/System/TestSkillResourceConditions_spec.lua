@@ -44,7 +44,7 @@ describe("TestSkillResourceConditions", function()
 		assert.is_true(skill.skillModList:GetCondition("ConsumedFireInfusion", skill.skillCfg))
 		-- both gated lines land: +100% Damage and +15 secondary radius
 		assert.are.near(100, skill.skillModList:Sum("INC", skill.skillCfg, "Damage"), 0.001)
-		assert.are.near(15, skill.skillModList:Sum("BASE", skill.skillCfg, "AreaOfEffect"), 0.001)
+		assert.are.near(15, skill.skillModList:Sum("BASE", skill.skillCfg, "AreaOfEffectSecondary"), 0.001)
 	end)
 
 	it("does not light the consumed-Infusion lines for a skill that consumes nothing", function()

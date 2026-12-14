@@ -405,4 +405,81 @@ describe("TestOffence", function()
 		assert.are.near(20, build.calcsTab.mainOutput.CullPercent, 1e-9)
 	end)
 
+	it("L6: partial and chance armour-ignore stack multiplicatively", function()
+		build.itemsTab:CreateDisplayItemFromRaw([[
+		New Item
+		Marauding Mace
+		]])
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab:PasteSocketGroup("Rolling Slam 1/0  1")
+		local function dpsWith(mods)
+			build.configTab.input.customMods = mods
+			build.configTab:BuildModList()
+			build.buildFlag = true
+			runCallback("OnFrame")
+			return build.calcsTab.mainOutput.TotalDPS
+		end
+		local d100 = dpsWith("Hits have 100% chance to ignore enemy physical damage reduction")
+		local dPartial = dpsWith("Hits have 60% chance to ignore enemy monster physical damage reduction")
+		local dBoth = dpsWith("Hits have 60% chance to ignore enemy physical damage reduction\nHits have 60% chance to ignore enemy monster physical damage reduction")
+		-- the two chances multiply the remaining reduction: (1 - E_both) = 0.4 x (1 - E_partial).
+		-- Added together, 60+60 = 120% ignore over-ignored the armour and turned its reduction into a
+		-- damage bonus (E_both > 1, more damage than ignoring 100%).
+		assert.is_true(dBoth < d100)
+		assert.is_true(math.abs((1 - dBoth / d100) - 0.4 * (1 - dPartial / d100)) < 1e-6 * d100)
+	end)
+
+	it("L10: attack burst damage counts repeats", function()
+		build.itemsTab:CreateDisplayItemFromRaw([[
+		New Item
+		Marauding Mace
+		]])
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab:PasteSocketGroup("Rolling Slam 1/0  1")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		assert.are.equals(1, build.calcsTab.mainOutput.AverageBurstHits)
+
+		-- the pass table's Repeats is only copied in at the Speed block, so the burst line read nil
+		-- and burst damage ignored the repeat entirely for attacks (non-attack passes share the
+		-- skill-level table and were unaffected)
+		build.configTab.input.customMods = "Non-travel attack skills repeat an additional time"
+		build.configTab:BuildModList()
+		build.buildFlag = true
+		runCallback("OnFrame")
+		local output = build.calcsTab.mainOutput
+		assert.are.equals(2, output.Repeats)
+		assert.are.equals(2, output.AverageBurstHits)
+		assert.is_true(output.ShowBurst)
+		assert.are.near(2 * output.AverageDamage, output.AverageBurstDamage, 1e-9 * output.AverageDamage)
+	end)
+
+	it("L11: Firestorm's consumed-infusion bonus grows the secondary radius", function()
+		build.skillsTab:PasteSocketGroup("Firestorm 1/0  1")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		local output = build.calcsTab.mainOutput
+		-- the +15 was mapped to AreaOfEffect BASE and grew the primary storm radius (10 -> 25)
+		-- instead of the secondary meteor radius (30 -> 45)
+		assert.are.equals(10, output.AreaOfEffectRadius)
+		assert.are.equals(45, output.AreaOfEffectRadiusSecondary)
+	end)
+
+	it("L12: Echoing Cry's per-repeat area is more, not increased", function()
+		build.skillsTab:PasteSocketGroup("Infernal Cry 1/0  1")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		assert.are.equals(40, build.calcsTab.mainOutput.AreaOfEffectRadius)
+
+		build.skillsTab.socketGroupList = { }
+		build.skillsTab:PasteSocketGroup("Infernal Cry 1/0  1\nEchoing Cry 1/0  1")
+		build.configTab.input.customMods = "100% increased area of effect"
+		build.configTab:BuildModList()
+		build.buildFlag = true
+		runCallback("OnFrame")
+		-- per-repeat +100% (averaged) as MORE x2, the custom +100% INC x2, the support's -50% final x0.5:
+		-- area x2 -> radius floor(40 * floor(100 * sqrt(2)) / 100) = 56. Stacked as INC the area came
+		-- out x1.5 and the radius 48.
+		assert.are.equals(56, build.calcsTab.mainOutput.AreaOfEffectRadius)
+	end)
 end)

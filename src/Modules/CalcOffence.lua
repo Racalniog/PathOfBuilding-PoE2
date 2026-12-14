@@ -589,7 +589,9 @@ function calcs.offence(env, actor, activeSkill)
 			if skillData.radiusSecondary then
 				local incAreaSecondary, moreAreaSecondary = calcLib.mods(skillModList, skillCfg, "AreaOfEffect", "AreaOfEffectSecondary")
 				output.AreaOfEffectModSecondary = calcAreaMod(incAreaSecondary, moreAreaSecondary)
-				baseRadius = skillData.radiusSecondary + (skillData.radiusExtra or 0)
+				-- L11: AreaOfEffectSecondary BASE mods (e.g. Firestorm's consumed-infusion bonus) grow the
+				-- secondary radius here; mapped to AreaOfEffect BASE they grew the primary storm radius instead
+				baseRadius = skillData.radiusSecondary + (skillData.radiusExtra or 0) + skillModList:Sum("BASE", skillCfg, "AreaOfEffectSecondary")
 				output.AreaOfEffectRadiusSecondary = calcRadius(baseRadius, output.AreaOfEffectModSecondary, radiusMod)
 				output.AreaOfEffectRadiusSecondaryMetres = output.AreaOfEffectRadiusSecondary / 10
 				if breakdown then
@@ -1203,13 +1205,15 @@ function calcs.offence(env, actor, activeSkill)
 				end
 				skillModList:NewMod("AreaOfEffect", "INC", modValue, mod.source, mod.flags, mod.keywordFlags, unpack(mod))
 			end
-			for i, value in ipairs(skillModList:Tabulate("INC", skillCfg, "RepeatPerRepeatAreaOfEffect")) do
+			-- L12: Echoing Cry's "{0}% more area of effect per time they have Echoed" is MORE, not INC;
+			-- as INC it stacked additively with every other area-of-effect mod
+			for i, value in ipairs(skillModList:Tabulate("MORE", skillCfg, "RepeatPerRepeatAreaOfEffect")) do
 				local mod = value.mod
 				local modValue = mod.value * (output.Repeats - 1)
 				if env.configInput.repeatMode == "AVERAGE" then
 					modValue = modValue / 2
 				end
-				skillModList:NewMod("AreaOfEffect", "INC", modValue, mod.source, mod.flags, mod.keywordFlags, unpack(mod))
+				skillModList:NewMod("AreaOfEffect", "MORE", modValue, mod.source, mod.flags, mod.keywordFlags, unpack(mod))
 			end
 			for i, value in ipairs(skillModList:Tabulate("BASE", skillCfg, "RepeatFinalDoubleDamageChance")) do
 				local mod = value.mod
@@ -2844,8 +2848,10 @@ function calcs.offence(env, actor, activeSkill)
 
 		if skillData.averageBurstHits then
 			output.AverageBurstHits = skillData.averageBurstHits
-		elseif output.Repeats and output.Repeats > 1 then
-			output.AverageBurstHits = output.Repeats
+		elseif globalOutput.Repeats and globalOutput.Repeats > 1 then
+			-- L10: the pass table's Repeats is only copied in at the Speed block below, so read the
+			-- skill-level value (set before the pass loop) instead — burst damage ignored repeats
+			output.AverageBurstHits = globalOutput.Repeats
 		elseif globalOutput.AverageBurstHits then
 			-- F4: the seal block sets AverageBurstHits at skill level (all-seals burst view); without
 			-- this fallback the per-pass value squashes it back to 1 at the burst-damage line below.
@@ -4571,7 +4577,10 @@ function calcs.offence(env, actor, activeSkill)
 								resist = 0
 							else
 								resist = m_min(m_max(-data.misc.NegArmourDmgBonusCap, enemyDB:Sum("BASE", nil, "PhysicalDamageReduction") + skillModList:Sum("BASE", cfg, "EnemyPhysicalDamageReduction") + armourReduction * (1 - chanceIgnoreEnemyArmour)), data.misc.EnemyPhysicalDamageReductionCap)
-								resist = resist > 0 and resist * (1 - (skillModList:Sum("BASE", nil, "PartialIgnoreEnemyPhysicalDamageReduction") / 100 + ChanceToIgnoreEnemyPhysicalDamageReduction / 100)) or resist
+								-- L6: partial ignore and chance-to-ignore are independent events; multiply the
+								-- factors instead of adding the chances (60% + 60% used to give a 1.2 factor and
+								-- turn the armour damage reduction into a bonus)
+								resist = resist > 0 and resist * (1 - skillModList:Sum("BASE", nil, "PartialIgnoreEnemyPhysicalDamageReduction") / 100) * (1 - ChanceToIgnoreEnemyPhysicalDamageReduction / 100) or resist
 							end
 						else
 							resist = calcResistForType(damageType, cfg)

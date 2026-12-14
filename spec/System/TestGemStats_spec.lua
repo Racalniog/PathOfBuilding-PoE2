@@ -39,7 +39,9 @@ describe("TestGemStats", function()
 			if activeSkill.activeEffect.grantedEffect.id == "InfernalCryPlayer" then
 				found = true
 				assert.are.near(0.6, activeSkill.skillModList:More(activeSkill.skillCfg, "Damage"), 0.001)
-				assert.are.near(0.5, activeSkill.skillModList:More(activeSkill.skillCfg, "AreaOfEffect"), 0.001)
+				-- support -50% final area (x0.5) x the per-repeat +100% MORE (averaged, R=3: 100x2/2 = +100, x2.0)
+				-- = x1.0; the per-repeat term is MORE since L12, so it multiplies into this pool
+				assert.are.near(1.0, activeSkill.skillModList:More(activeSkill.skillCfg, "AreaOfEffect"), 0.001)
 			end
 		end
 		assert.is_true(found)

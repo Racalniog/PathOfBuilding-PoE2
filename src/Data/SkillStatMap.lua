@@ -473,7 +473,7 @@ return function(mod, flag, skill)
 	mod("RepeatCount", "BASE", nil, 0, 0, { type = "SkillType", skillType = SkillType.Warcry }),
 },
 ["warcry_echo_area_of_effect_+%_final_per_repeat"] = {
-	mod("RepeatPerRepeatAreaOfEffect", "INC", nil),
+	mod("RepeatPerRepeatAreaOfEffect", "MORE", nil),
 },
 ["disable_skill_repeats"] = {
 	flag("CannotRepeat"),
@@ -3983,7 +3983,8 @@ return function(mod, flag, skill)
 	mod("Damage", "INC", nil, 0, 0, { type = "Condition", var = "ConsumedFireInfusion" }),
 },
 ["firestorm_secondary_radius_+_if_consumed_fire_infusion"] = {
-	mod("AreaOfEffect", "BASE", nil, 0, 0, { type = "Condition", var = "ConsumedFireInfusion" }),
+	-- L11: secondary-radius bonus; AreaOfEffect BASE grew the primary storm radius instead
+	mod("AreaOfEffectSecondary", "BASE", nil, 0, 0, { type = "Condition", var = "ConsumedFireInfusion" }),
 },
 -- Cluster Grenade: consumes Crossbow Heat on use, converting the skill's damage to Fire while it does
 ["consume_X_heat_on_skill_use"] = {
