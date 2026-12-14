@@ -317,4 +317,92 @@ describe("TestOffence", function()
 		-- Faster attacks must LOWER the per-use term (the flawed draft raised it)
 		assert.is_true(fast.PoisonPerUseDamage < base.PoisonPerUseDamage)
 	end)
+	it("L1: models the per-second rage cost of a talisman skill", function()
+		build.itemsTab:CreateDisplayItemFromRaw([[
+		New Item
+		Changeling Talisman
+		]])
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab:PasteSocketGroup("Flame Breath 1/0  1")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+
+		local output = build.calcsTab.mainOutput
+		-- Flame Breath level 1 costs 360 rage per minute = 6 per second (was unmodelled before L1)
+		assert.are.near(6, output.RagePerSecondCost, 1e-9)
+		assert.is_true(output.RagePerSecondHasCost)
+	end)
+
+	it("L2: keeps per-minute mana costs fractional per second", function()
+		build.itemsTab:CreateDisplayItemFromRaw([[
+		New Item
+		Splintered Tower Shield
+		]])
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab:PasteSocketGroup("Resonating Shield 1/0  1")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+
+		-- Resonating Shield level 1 costs 417 mana per minute = 6.95 per second; the whole-unit
+		-- rounding pass used to floor this to 6
+		assert.are.near(6.95, build.calcsTab.mainOutput.ManaPerSecondCost, 1e-9)
+	end)
+
+	it("L3: adds cooldown uses to the warcry stored-uses count", function()
+		build.itemsTab:CreateDisplayItemFromRaw([[
+		New Item
+		Marauding Mace
+		]])
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab:PasteSocketGroup("Rolling Slam 1/0  1")
+		build.skillsTab:PasteSocketGroup("Infernal Cry 1/0  1")
+		build.configTab.input.customMods = "NumInfernalEmpowers 1"
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		local base = build.calcsTab.mainOutput.InfernalCryUptimeRatio
+
+		build.configTab.input.customMods = "NumInfernalEmpowers 1\nSkills have +1 to Limit"
+		build.configTab:BuildModList()
+		build.buildFlag = true
+		runCallback("OnFrame")
+
+		-- storedUses or 0 + Sum parsed as storedUses or (0 + Sum), dropping the +1; with the fix the
+		-- second use pushes the uptime past the 100% cap
+		assert.is_true(base > 0 and base < 100)
+		assert.are.near(100, build.calcsTab.mainOutput.InfernalCryUptimeRatio, 1e-9)
+	end)
+
+	it("L4: counts the base term of TripleDamageChance", function()
+		build.skillsTab:PasteSocketGroup("Fireball 20/0  1")
+		build.configTab.input.customMods = "Elemental skills deal triple damage"
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+
+		-- latent fix: "a or 0 + b + c" dropped b and c (Sum's 0 is truthy); no data currently grants
+		-- the OnCrit/Self terms, so this guards the base term surviving the rework
+		assert.are.near(100, build.calcsTab.mainOutput.TripleDamageChance, 1e-9)
+	end)
+
+	it("L5: culls magic enemies at the magic threshold", function()
+		build.itemsTab:CreateDisplayItemFromRaw([[
+		New Item
+		Marauding Mace
+		]])
+		build.itemsTab:AddDisplayItem()
+		build.skillsTab:PasteSocketGroup("Rolling Slam 1/0  1")
+		build.configTab.input.customMods = "Culling Strike"
+		build.configTab.input.useApproximations = true
+		build.configTab.input.enemyIsBoss = "None"
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		assert.are.near(35, build.calcsTab.mainOutput.CullPercent, 1e-9)
+
+		-- the fork's "Is the enemy Magic?" option used to fall through to the Normal threshold
+		build.configTab.input.conditionEnemyMagic = true
+		build.configTab:BuildModList()
+		build.buildFlag = true
+		runCallback("OnFrame")
+		assert.are.near(20, build.calcsTab.mainOutput.CullPercent, 1e-9)
+	end)
+
 end)
