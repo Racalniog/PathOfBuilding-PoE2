@@ -2228,3 +2228,77 @@ top level. (5) The default enemy counts as Unique (boss) — culling-threshold s
 
 **Evidence.** `calc_offence_fix/l_a_prefix.log` (stashed fixes) vs `l_a_postfix.log`; probe
 `probes/dbg_l_a.lua`. #pob2 #phase4 #L1-L5 #batchA
+
+## D-041 — Phase 4 batch B: L6, L10, L11, L12 (2026-12-14)
+
+**Scope.** The next four CalcOffence defects from `calcOffenceFixPlan.md` §L, each with
+before/after probe evidence and specs. All four are **our own fixes** — upstream/dev
+(`3d6df1a66`) carries the identical L6 (`+` of the two ignore chances, its 4493) and L10
+(`elseif output.Repeats`, its 2869) code, and has **no** SkillStatMap entry at all for
+`warcry_echo_area_of_effect_+%_final_per_repeat` or `firestorm_secondary_radius_+_if_consumed_fire_infusion`
+(the gem constantStats exist upstream, the mappings are ours) — so there is nothing to port for
+any of the four. U3 (the real sync) remains blocked on task #7.
+
+- **L6 — armour-ignore chances multiply.** Partial ignore and chance-to-ignore are independent
+  events; the summed form `resist * (1 - partial/100 - chance/100)` over-ignored at 60+60 (factor
+  1.2 → negative resist → armour reduction became a damage **bonus**: `E_both = 1.15`, more damage
+  than ignoring 100%). Now `resist * (1 - partial/100) * (1 - chance/100)`. Evidence (Rolling Slam
+  + Marauding Mace vs the default level-82 enemy, armour reduction 75%): with the DPS-linearity
+  ratio `(1 - E_both) / (1 - E_partial)` = **−0.5 → 0.4** exactly (E_both 1.15 → 0.88); dboth
+  7.305 → 5.590 (below the 100%-ignore 6.352, as it must be).
+- **L10 — attack burst damage counts repeats.** `AverageBurstHits` read the **pass** table's
+  `Repeats`, which is only copied in at the Speed block later in the pass loop — for attacks the
+  pass outputs are `MainHand`/`OffHand` sub-tables, so the read was nil and burst damage ignored
+  repeats (non-attack passes share the skill-level table, which is why warcries were unaffected).
+  Now reads `globalOutput.Repeats` (set before the pass loop; previous passes copy it forward).
+  Evidence: Rolling Slam + "Non-travel attack skills repeat an additional time" → Repeats 2,
+  `AverageBurstHits` 1 → **2**, `ShowBurst` false → true, burst/avg 1 → **2**. Warcry control
+  (Infernal Cry + Echoing Cry) unchanged at 3 both sides — the fix is a no-op for non-attacks.
+- **L11 — Firestorm's infusion bonus grows the secondary radius.**
+  `firestorm_secondary_radius_+_if_consumed_fire_infusion` (+15) mapped to `AreaOfEffect` BASE,
+  which the **primary** radius sums — the primary storm radius grew 10 → 25 and the secondary
+  meteor radius stayed 30. Remapped to `AreaOfEffectSecondary` BASE and the secondary `baseRadius`
+  now sums it. Evidence: Firestorm level 1 primary **25 → 10**, secondary **30 → 45**.
+  `TestSkillResourceConditions`' "+15 secondary radius" assertion updated to read the new stat
+  (its comment always said secondary — the assertion had used the old stat name).
+- **L12 — Echoing Cry's per-repeat area is MORE.** The gem line is "{0}% **more** area of effect
+  per time they have Echoed", but the consumer applied `value × (R−1)` as `AreaOfEffect` **INC**,
+  stacking additively with every other AoE mod. Both the SkillStatMap mapping and the consumer now
+  use MORE (average-mode halving kept). Evidence (Infernal Cry + Echoing Cry + "100% increased area
+  of effect", radius = floor(base × floor(100×√area)/100), base 40): area ×1.5 → ×2.0, radius
+  **48 → 56**. Single-mod builds are unaffected (INC x ≡ MORE x with no competing mods) —
+  `TestSeals`' "average area equals the unsupported one" and the support-only radius (40) hold
+  both sides. `TestGemStats`' isolated `More(AreaOfEffect) = 0.5` assertion now sees the product
+  with the per-repeat MORE (0.5 × 2.0 = **1.0**) — updated with a comment; the spec's damage-side
+  0.6 assertion is untouched.
+
+**Specs.** TestOffence +4 (L6 multiplicative law with an independent `dBoth < d100` assertion;
+L10 attack burst; L11 radii; L12 radius 56) → **25 passed**. Batch green: TestSeals 7, TestGemStats
+4, TestSkillResourceConditions 7, TestAttacks 26, TestBuffSkills 2, TestApproxSecondPass 6,
+TestGloryGeneration 3, TestMinionGaps 10, TestSkillsTab 46, TestSkills 100, TestComboStacks 4,
+TestGreatwoodTotem 2 — **0 files failing**.
+
+**Probe lessons.**
+- The radius formula is **sqrt-based** (`calcRadius`: `radius = floor(base × floor(100×√areaMod)/100)`)
+  — area mods do not scale radius linearly (+100% area → ×1.414 radius, floored to 56 from base 40).
+  `calcAreaMod` takes **multipliers** (1.0 baseline) from `calcLib.mods`, not percentages.
+- Offence `effMult` is only exposed in CALCS mode (`output[damageType.."EffMult"]`); MAIN-mode
+  probes observe resist effects through **TotalDPS linearity** instead (DPS ∝ effMult).
+- `PhysicalEnemyDamageMult`/`PhysicalTakenHitMult` etc. are **CalcDefence** keys — do not use them
+  to observe offence resist.
+- Warcry passes share the skill-level output table (single "Skill" pass with `output = output`);
+  attacks get `MainHand`/`OffHand` sub-tables. Pass-order-dependent reads (L10 family) therefore
+  behave differently for the two classes — always evidence with the class the defect names.
+- No natural attack carries `RepeatCount > 1` in the current data (Multicastable is
+  spells/traps/mines only); the attack-side repeat repro uses the
+  "non-travel attack skills repeat an additional time" phrase (ModParser 6570, Attack-flagged,
+  averageRepeat/alwaysFinalRepeat-conditioned).
+- `ConsumedFireInfusion` is live whenever the gem declares `ConsumesFireInfusion` (CalcActiveSkill
+  940) — Firestorm declares all three infusions, so no extra setup is needed in specs.
+- Two pre-existing specs encoded the old behaviour and were updated deliberately (TestGemStats
+  More pool, TestSkillResourceConditions stat name); both changes are behaviour-intent-preserving
+  and noted above.
+
+**Commit.** `60c5c0cbe` (local only, never push): CalcOffence.lua + SkillStatMap.lua + three spec
+files, +99/−10. Evidence: `calc_offence_fix/l6_{prefix,postfix}.log`, `l10_{prefix,postfix}.log`,
+`l11_{prefix,postfix}.log`, `l10_l12_{prefix,postfix}.log`, combined `l_b_prefix_postfix.log`.
