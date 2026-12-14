@@ -599,15 +599,24 @@ DPS already includes `activeAilments` ([5589](../src/Modules/CalcOffence.lua#L55
 **Fix:**
 
 1. In the ailment loop, compute per pass:
-   `output[ailment.."PerUseDamage"] = (activeAilments > 0 and DPS / activeAilments or 0) × duration × applicationsPerUse`,
-   where `applicationsPerUse = HitChance/100 × ailmentChance × DpsMultiplier`.
+   `output[ailment.."PerUseDamage"] = DPS × duration × applicationsForUse / ailmentStacks`,
+   where `applicationsPerUse = HitChance/100 × ailmentChance × DpsMultiplier`. The `1/ailmentStacks`
+   share is the fraction of applications that survive the stack cap: above StackPotential, new
+   applications push old ones out, so each use only banks that share of its instances. (An earlier
+   draft used `DPS/activeAilments × duration × applicationsPerUse`, which ignores the stack cap and
+   overstates the term several-fold once StackPotential > 1 — and lets attack speed *raise* the
+   per-use value, which would reward attack speed on show-average skills for the wrong reason.
+   Correct invariant, verified by probe: `PerUseDamage = ailment DPS / Speed`, which falls with
+   attack speed.)
 2. For ailments that don't stack (strongest instance wins), cap the applications at 1.
 3. Combine across hands with `combineStat("…PerUseDamage", "DPS")`.
-4. Use `PerUseDamage` in the two D-020 lines (6510, 6517). Leave CombinedAvg, upstream's display
-   value, unchanged.
+4. Use `PerUseDamage` in the two D-020 lines (6510, 6517). CombinedAvg keeps the old all-stacks
+   term — accumulate it (`CombinedAvg + Damage`), don't rebuild it from the mutating CombinedDPS,
+   or later ailments in the loop would pick up the per-use term.
 
-**Spec:** dual-wield Viper Strike, 100% poison chance, PoisonStacks max 2. The per-use poison term
-equals applications per use × one instance's total damage.
+**Spec:** dual-wield Viper Strike, 100% poison chance, PoisonStacks max 2, plus a single-wield War
+Spear case (StackPotential > 1). Assert `PerUseDamage ≈ ailment DPS / Speed` (stack-cap aware) and
+that +150% attack speed lowers the per-use term.
 
 ### F4: Seal skills, pace seals per use (M–L · medium · gate G3)
 

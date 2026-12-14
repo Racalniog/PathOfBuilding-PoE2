@@ -254,4 +254,67 @@ describe("TestOffence", function()
 		assert.are.equals(0.2, conv["Cold"])
 		assert.are.equals(0.4, conv["mult"])
 	end)
+	it("F3: dual-wield per-use poison term is per-use, hand-consistent, and DPS/Speed-exact", function()
+		-- Dual-wield Viper Strike: showAverage, poison stacks. The old term was the DPS of every
+		-- active stack x duration (and for dual wield only the off hand's value survived).
+		local optimizer = LoadModule("Modules/BuildOptimizer")
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike" }))
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nWar Spear\nQuality: 0")
+		build.itemsTab:AddDisplayItem()
+		build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nWar Spear\nQuality: 0")
+		build.itemsTab:AddDisplayItem()
+		build.itemsTab.slots["Weapon 2"]:SetSelItemId(build.itemsTab.items[2].id)
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		build.calcsTab:BuildOutput()
+		runCallback("OnFrame")
+
+		local off = build.calcsTab.mainOutput
+		assert.is_true(off.PoisonPerUseDamage ~= nil and off.PoisonPerUseDamage > 0)
+		-- Per-use term is smaller than the all-stacks term in this scenario (stacks would be active)
+		assert.is_true(off.PoisonPerUseDamage < off.PoisonDamage)
+		-- Identical hands: the merged per-use value equals one hand's value (alternate-hand averaging)
+		local env = build.calcsTab.mainEnv
+		local as
+		for _, s in ipairs(env.player.activeSkillList) do
+			if s.activeEffect.grantedEffect.id == "ViperStrikePlayer" then as = s end
+		end
+		assert.is_true(math.abs(off.PoisonPerUseDamage - as.weapon1Cfg.skillStats.PoisonPerUseDamage) < 0.0001)
+		-- Independent check (plan §6): the per-use term is the sustained poison damage per use,
+		-- PoisonDPS / Speed — stack-cap aware, so faster attacks lower it, never raise it.
+		assert.is_true(math.abs(off.PoisonPerUseDamage - off.PoisonDPS / off.Speed) < off.PoisonDPS * 0.0001)
+		-- Single-ailment consistency: CombinedAvg keeps the all-stacks term, CombinedDPS the per-use
+		-- one, so the difference equals Damage - PerUseDamage.
+		assert.is_true(math.abs((off.CombinedAvg - off.CombinedDPS) - (off.PoisonDamage - off.PoisonPerUseDamage)) < 0.0001)
+	end)
+
+	it("F3: single-wield per-use poison term equals PoisonDPS / Speed and falls with attack speed", function()
+		-- The stack-cap regression guard: a War Spear gives PoisonStackPotential > 1, so a single
+		-- instance's duration is never fully banked. The flawed first F3 draft (one instance x
+		-- applications, no stack-cap share) gave 93.7 base / 115.5 at +150% speed — attack speed
+		-- RAISED the term. Correct values are 18.1 / 8.9 (PoisonDPS / Speed).
+		local optimizer = LoadModule("Modules/BuildOptimizer")
+		local function viperPerUse(extraMods)
+			newBuild()
+			assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike" }))
+			build.itemsTab:CreateDisplayItemFromRaw("New Item\nWar Spear\nQuality: 0\n" .. (extraMods or ""))
+			build.itemsTab:AddDisplayItem()
+			build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
+			build.configTab:BuildModList()
+			runCallback("OnFrame")
+			build.calcsTab:BuildOutput()
+			runCallback("OnFrame")
+			return build.calcsTab.mainOutput
+		end
+
+		local base = viperPerUse()
+		assert.is_true(math.abs(base.PoisonPerUseDamage - base.PoisonDPS / base.Speed) < base.PoisonDPS * 0.0001)
+		assert.is_true(base.PoisonPerUseDamage < base.PoisonDamage)
+
+		local fast = viperPerUse("150% increased Attack Speed")
+		assert.is_true(math.abs(fast.PoisonPerUseDamage - fast.PoisonDPS / fast.Speed) < fast.PoisonDPS * 0.0001)
+		-- Faster attacks must LOWER the per-use term (the flawed draft raised it)
+		assert.is_true(fast.PoisonPerUseDamage < base.PoisonPerUseDamage)
+	end)
 end)

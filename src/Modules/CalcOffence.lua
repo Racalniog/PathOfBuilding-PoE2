@@ -5455,8 +5455,11 @@ function calcs.offence(env, actor, activeSkill)
 			-- The chance any given hit applies ailment
 			local ailmentChance = output[ailment .. "ChanceOnHit"] / 100 * (1 - output.CritChance / 100) + output[ailment .. "ChanceOnCrit"] / 100 * output.CritChance / 100
 
+			-- Ailment applications per use: one landed hit's worth of chance; basis of both the
+			-- average-stacks figure below and the per-use ailment term (F3)
+			local applicationsPerUse = output.HitChance / 100 * ailmentChance * output.DpsMultiplier
 			-- The average number of ailment that will be active on the enemy at once
-			local ailmentStacks = output.HitChance / 100 * ailmentChance * output.DpsMultiplier
+			local ailmentStacks = applicationsPerUse
 			local configStacks = enemyDB:Sum("BASE", nil, "Multiplier:" .. ailment .. "Stacks")
 			-- landed hits per second on the target, the basis of ailmentStacks (used by the Bleeding aggravation estimate)
 			local hitRate
@@ -5712,6 +5715,14 @@ function calcs.offence(env, actor, activeSkill)
 					output[ailment .. "StacksMax"] = maxStacks
 					output["Total" .. ailment .. "DPS"] = output[ailment .. "DPS"]
 				end
+				-- F3: per-use ailment damage for the showAverage CombinedDPS term — the applications
+				-- per use times one instance's total damage, scaled by the share of applications that
+				-- survive the stack cap (above StackPotential, new applications push old ones out, so
+				-- each use only banks applicationsPerUse/ailmentStacks of its instances). The old term
+				-- (DPS x duration) counted every active stack and, for dual wield, only the off hand.
+				-- Non-stacking ailments: cap the applications at 1.
+				local applicationsForUse = skillFlags[ailment:lower() .. "CanStack"] and applicationsPerUse or m_min(applicationsPerUse, 1)
+				output[ailment .. "PerUseDamage"] = ailmentStacks > 0 and output[ailment .. "DPS"] * globalOutput[ailment .. "Duration"] * applicationsForUse / ailmentStacks or 0
 
 				if breakdown then
 					t_insert(breakdown[ailment .. "DPS"], s_format("x %.2f ^8(ailment deals %d%% per second)", data.misc[ailment .. "PercentBase"], data.misc[ailment .. "PercentBase"] * 100))
@@ -6255,6 +6266,9 @@ function calcs.offence(env, actor, activeSkill)
 		for _, ailment in ipairs({"Bleed", "Poison", "Ignite"}) do
 			combineStat(ailment.."Chance", "AVERAGE")
 			combineStat(ailment.."DPS", "CHANCE_AILMENT", ailment.."Chance")
+			-- ponytail: with combinesHitsWhenDualWielding this can sum two applications of a
+			-- non-stacking ailment (one per hand); rare combination, revisit if one ever shows up
+			combineStat(ailment.."PerUseDamage", "DPS")
 			if skillFlags[ailment:lower() .. "CanStack"] then
 				combineStat(ailment.."Damage", "CHANCE", ailment.."Chance")
 				combineStat("Total"..ailment.."DPS", "DPS")
@@ -6586,18 +6600,19 @@ function calcs.offence(env, actor, activeSkill)
 		if skillFlags[ailment:lower()] then
 			if skillFlags[ailment:lower() .. "CanStack"] then
 				if skillData.showAverage then
-					output.CombinedAvg = output.CombinedDPS + output[ailment .. "Damage"]
+					output.CombinedAvg = output.CombinedAvg + output[ailment .. "Damage"]
 					-- D-020 (F2): the optimizer scores CombinedDPS, and for showAverage skills it is a per-USE figure.
-					-- The per-use DoT (one ailment instance's total damage, the CombinedAvg convention) belongs in it,
-					-- otherwise poison/bleed/ignite from this skill is invisible to build ranking.
-					output.CombinedDPS = output.CombinedDPS + output[ailment .. "Damage"]
+					-- The per-use DoT belongs in it, otherwise poison/bleed/ignite from this skill is invisible to
+					-- build ranking. F3: the term is the per-use damage (applications per use x one instance's
+					-- total), not the DPS of all active stacks x duration.
+					output.CombinedDPS = output.CombinedDPS + output[ailment .. "PerUseDamage"]
 				else
 					output["With" .. ailment .. "DPS"] = baseDPS + output["Total" .. ailment .. "DPS"]
 				end
 			elseif skillData.showAverage then
 				output["With" .. ailment .. "DPS"] = baseDPS + output[ailment .. "Damage"]
 				output.CombinedAvg = output.CombinedAvg + output[ailment .. "Damage"]
-				output.CombinedDPS = output.CombinedDPS + output[ailment .. "Damage"]
+				output.CombinedDPS = output.CombinedDPS + output[ailment .. "PerUseDamage"]
 			else
 				output["With" .. ailment .. "DPS"] = baseDPS + output[ailment .. "DPS"]
 			end

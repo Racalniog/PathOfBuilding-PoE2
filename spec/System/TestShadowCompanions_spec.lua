@@ -154,17 +154,20 @@ describe("TestShadowCompanions", function()
 	end)
 
 	-- D-020 (F2): per-use DoT (poison/bleed/ignite) was excluded from CombinedDPS for showAverage skills, so it was
-	-- invisible to build ranking. It is now added with the CombinedAvg instance convention. The optimizer's early
-	-- build may carry no active damaging ailment; the poison case is ground-truth probe-verified (L95 CombinedDPS
-	-- 474,588 -> 1,213,694 once poison is scored). This guard fires whenever the build does poison.
+	-- invisible to build ranking. It is now the stack-cap-aware per-use figure (F3: DPS x duration x
+	-- applicationsPerUse/ailmentStacks = ailment DPS / Speed), not the all-stacks PoisonDamage. The optimizer's
+	-- early build may carry no active damaging ailment; the poison case is ground-truth probe-verified (L95
+	-- CombinedDPS 474,588 -> 1,213,694 once poison is scored). This guard fires whenever the build does poison.
 	it("F2 (D-020): per-use ailment damage is scored in CombinedDPS for showAverage skills", function()
 		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike", config = approxConfig }))
 		optimizer.Optimize(build, quickOptions)
 		local out = build.calcsTab.mainOutput
 		assert.is_true(out.CombinedDPS > 0)
 		if (out.PoisonDamage or 0) > 0 then
-			-- the per-use poison instance total must be part of the per-use CombinedDPS
-			assert.is_true(out.CombinedDPS >= out.PoisonDamage)
+			-- the per-use poison term (stack-cap aware, <= the all-stacks instance total) must be part of CombinedDPS
+			assert.is_true((out.PoisonPerUseDamage or 0) > 0)
+			assert.is_true(out.PoisonPerUseDamage <= out.PoisonDamage)
+			assert.is_true(out.CombinedDPS >= out.PoisonPerUseDamage)
 		end
 	end)
 
