@@ -1895,3 +1895,48 @@ ChargeRequirementGates 11/0, Skills 100/0, Debuffs 4/0, Offence 4/0, GemStats 4/
 
 Lesson recorded: headless spec failures can be swallowed errors — print
 `__mainObject__.promptMsg` before chasing stat logic. #pob2 #lesson
+
+## D-034 (2026-12-14, agent): calcOffenceFixPlan Phase 2 (B1–B4) — decisions, deviations, and one plan correction
+
+### B2 deviation: Ruthless stun penalty uses a once-guard, not a hand tag
+
+The plan asked for a per-hand `{ type = "Condition", var = MainHand/OffHand }` tag on the
+Ruthless MAX DPS penalty and stun mod. The stun mod is hand-invariant (shared stun-buildup
+counter, same value for both hands) and a hand tag would hide it from the Stun Buildup
+breakdown row (CalcSections.lua:1514), which reads with the plain skill cfg. Implemented
+instead as once-per-skill guards (`globalOutput.RuthlessDpsModAdded` /
+`globalOutput.RuthlessStunModAdded`). The damage penalty keeps its hand tag via the
+`isAttack`-gated Condition mods. Evidence: dbg_b2.lua 4/4 (per-hand MH=OH=1.0300 crit /
+2.0100 bifurcate, Ruthless MH.DpsMult=0.4000 both hands, stun ratio 2.0000).
+
+### B4: Swift Affliction double-count — fix, and one correction to the plan
+
+`SkillStatMap.lua:955–958` maps `support_swift_affliction_skill_effect_and_damaging_ailment_
+duration_+%_final` to BOTH `Duration` and `DamagingAilmentDuration` MORE (upstream maps it
+the same way). CalcOffence passed both names into single `calcLib.mod` calls, so
+`MoreInternalMulti` multiplied the stat twice: Swift Affliction I (−20) yielded DurationMod
+0.64 instead of 0.80. Fix (B4, CalcOffence.lua): read ONE name per site — the nine
+skill-duration sites (calcSkillDuration, primary/secondary/tertiary, Aura, Reserve, Trauma)
+drop `"DamagingAilmentDuration"`; the ailment site becomes a true XOR (`"Duration"` when
+`<ailment>DurationIsSkillDuration`, `"DamagingAilmentDuration"` otherwise). Soul Gain
+prevention (already an XOR) untouched; dotCfg XOR semantics preserved.
+
+**Plan correction:** the plan's "bleed-inflicting attack with Swift Affliction I: BleedDuration
+×0.80" evidence did not reproduce — pre-fix bleed/poison durations were already correct (8 ×
+0.80 = 6.4s, 4 × 0.80 = 3.2s) because the pre-fix ailment name list contains
+`DamagingAilmentDuration` but only reads `"Duration"` when the skill-duration flag is set.
+The observable double-count is exclusively at the skill-duration sites. The ailment-site XOR
+is a latent-bug fix: the `DurationIsSkillDuration` side has no data-reachable skill today
+(Poisonburst Arrow's `poison_duration_is_skill_duration` stat lives on its burst sub-skill,
+not the arrow itself), so its specs are regression guards, not before/after.
+
+Specs (TestOffence_spec.lua, 4 added): DurationMod 0.80 on Rake and on the dual-wield default
+attack (both fail pre-fix at 0.64); bleed 6.4s and poison 3.2s regression guards. TestOffence
+8/0 post-fix, 6/2 pre-fix. Regression batch: TestAttacks 25/0, TestSkills 100/0, TestDebuffs
+4/0, TestGroundEffectDuration 2/0, TestCaltrops 3/0, TestSkillsTab 46/0.
+
+Probe lesson (dbg_b4.lua iterations): a fresh build has no weapon, so weapon-type skills
+(e.g. the DualWieldOnly default attack) never become mainSkill — `mainEnv.player.mainSkill`
+is only assigned when the pasted group is the main socket group AND its skill list is
+non-empty (CalcSetup.lua:2452–2480). Equip the required weapon type first, and for
+DualWieldOnly skills both hands. #pob2 #b4 #deviation #plan-correction
