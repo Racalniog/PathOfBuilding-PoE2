@@ -423,8 +423,9 @@ function calcSkillCooldown(skillModList, skillCfg, skillData)
 	-- If a skill can store extra uses and has a cooldown, it doesn't round the cooldown value to server ticks
 	local rounded = false
 	if (skillData.storedUses and skillData.storedUses > 1) or (skillData.VaalStoredUses and skillData.VaalStoredUses > 1) or skillModList:Sum("BASE", skillCfg, "AdditionalCooldownUses") > 0 then
-		-- if the skill does not have an innate cooldown, we need to pass the added otherwise things go boom
-		return cooldown, rounded, skillData.cooldown and nil or addedCooldown, noCooldownChance
+		-- L16: always return addedCooldown (the old `skillData.cooldown and nil or addedCooldown`
+		-- evaluated to addedCooldown in both cases); the breakdown base line parenthesises its sum
+		return cooldown, rounded, addedCooldown, noCooldownChance
 	else
 		cooldown = m_ceil(cooldown * data.misc.ServerTickRate) / data.misc.ServerTickRate
 		rounded = true
@@ -1938,21 +1939,23 @@ function calcs.offence(env, actor, activeSkill)
 		end
 	elseif skillData.cooldown or skillModList:Sum("BASE", skillCfg, "CooldownRecovery") > 0 then
 		local cooldownMode = env.configInput.cooldownMode or "BASE"
-		local cooldown, rounded, addedCooldown, noCooldownChance = calcSkillCooldown(skillModList, skillCfg, skillData)
+		local cooldown, rounded, _, noCooldownChance = calcSkillCooldown(skillModList, skillCfg, skillData)
 		local effectiveCooldownMultiplier = 1 - noCooldownChance
 		local effectiveCooldown = cooldown * effectiveCooldownMultiplier
 
+		-- L16 (upstream port): the AVERAGE-mode adjustment used to be assigned only inside the
+		-- breakdown block, so breakdown-less runs (calcs.buildActiveSkill envs) saw the raw cooldown
+		local averageCooldown = cooldownMode == "AVERAGE" and noCooldownChance > 0
 		output.Cooldown = cooldown
-		output.EffectiveCooldown = cooldown
+		output.EffectiveCooldown = averageCooldown and effectiveCooldown or cooldown
 
 		if breakdown then
 			breakdown.Cooldown = {
-				s_format("%.2fs ^8(base)", skillData.cooldown or 0 + addedCooldown),
+				s_format("%.2fs ^8(base)", (skillData.cooldown or 0) + skillModList:Sum("BASE", skillCfg, "CooldownRecovery")),
 				s_format("/ %.2f ^8(increased/reduced cooldown recovery)", 1 + skillModList:Sum("INC", skillCfg, "CooldownRecovery") / 100),
 			}
 
-			if cooldownMode == "AVERAGE" and noCooldownChance > 0 then
-				output.EffectiveCooldown = effectiveCooldown
+			if averageCooldown then
 				breakdown.EffectiveCooldown = {
 					s_format("Effective Cooldown:"),
 					unpack(breakdown.Cooldown),
@@ -5653,9 +5656,11 @@ function calcs.offence(env, actor, activeSkill)
 			-- that attack hits come right after age N; upgrade path = per-instance simulation of rolls, applications and the strongest-applies rule
 			if ailment == "Bleed" and hitRate and skillModList:Flag(nil, "Condition:UseApproximations") and not skillModList:Flag(nil, "Condition:CannotAggravate", "Condition:NoExtraBleedDamageToMovingEnemy")
 				and not enemyDB:GetCondition("Moving") and not enemyDB:GetCondition("BleedAggravated") then
-				-- CritChance already includes the chance to hit; per landed hit it is CritChance / AccuracyHitChance
+				-- L13: only in effective mode does CritChance include the crit confirmation accuracy roll
+				-- (the x AccuracyHitChance/100 in the crit calc); outside effective mode CritChance is
+				-- already the per-landed-hit share and must not be divided by accuracy again
 				local accuracy = output.AccuracyHitChance or 100
-				local critShare = accuracy > 0 and m_min(output.CritChance / accuracy, 1) or 0
+				local critShare = accuracy > 0 and m_min(output.CritChance / (env.mode_effective and accuracy or 100), 1) or 0
 				local perHit = 1 - (1 - m_min(skillModList:Sum("BASE", cfg, "AggravateBleedOnHitChance"), 100) / 100) * (1 - m_min(skillModList:Sum("BASE", cfg, "AggravateBleedOnCritChance"), 100) / 100 * critShare)
 				local age = m_huge
 				for _, value in ipairs(skillModList:Tabulate("BASE", cfg, "AggravateBleedAge")) do
@@ -5665,7 +5670,11 @@ function calcs.offence(env, actor, activeSkill)
 				local applications = hitRate * ailmentChance
 				local fromAge = age < duration and 1 - math.exp(-applications * (duration - age)) or 0
 				local fromHits = 1 - math.exp(-hitRate * perHit * duration)
-				local share = 1 - (1 - fromAge) * (1 - fromHits)
+				-- L13: Jagged Ground ("chance for bleeding to be aggravated when inflicted") applies per
+				-- bleed application, not per hit: the share of inflicted bleedings aggravated is exactly
+				-- the chance (it used to ride AggravateBleedOnHitChance and count per hit)
+				local inflictChance = m_min(skillModList:Sum("BASE", cfg, "AggravateBleedOnInflictChance"), 100) / 100
+				local share = 1 - (1 - fromAge) * (1 - fromHits) * (1 - inflictChance)
 				if share > 0 then
 					globalOutput.BleedAggravatedApprox = share * 100
 					if globalBreakdown then
@@ -5675,6 +5684,9 @@ function calcs.offence(env, actor, activeSkill)
 						end
 						if fromHits > 0 then
 							t_insert(globalBreakdown.BleedAggravatedApprox, s_format("1 - e^-(%.2f x %.3f x %.2fs) = %.1f%% ^8(hits per second x chance to aggravate per hit x duration)", hitRate, perHit, duration, fromHits * 100))
+						end
+						if inflictChance > 0 then
+							t_insert(globalBreakdown.BleedAggravatedApprox, s_format("%.1f%% ^8(chance inflicted bleedings are aggravated, e.g. Jagged Ground)", inflictChance * 100))
 						end
 						t_insert(globalBreakdown.BleedAggravatedApprox, s_format("= %.1f%% ^8(chance an aggravated Bleeding is on the target, 100%% more damage, approx.)", share * 100))
 						globalBreakdown.BleedMagnitudeEffect = {
@@ -7180,12 +7192,18 @@ function calcs.offence(env, actor, activeSkill)
 		output.MirageBurningGroundDPS = activeSkill.mirage.output.BurningGroundDPS
 		output.MirageCausticGroundDPS = activeSkill.mirage.output.CausticGroundDPS
 
+		-- L15: like the Poison/Impale/Decay blocks below, the stronger mirage ailment goes into
+		-- CombinedDPS too - it used to land in MirageDPS only while the skill's own value was zeroed,
+		-- so CombinedDPS lost the ailment entirely (TotalIgniteDPS/TotalBleedDPS are never assigned;
+		-- the TotalDotDPS terms fall back to the zeroed keys)
 		if activeSkill.mirage.output.IgniteDPS and activeSkill.mirage.output.IgniteDPS > (output.IgniteDPS or 0) then
 			output.MirageDPS = output.MirageDPS + activeSkill.mirage.output.IgniteDPS
+			output.CombinedDPS = output.CombinedDPS + activeSkill.mirage.output.IgniteDPS
 			output.IgniteDPS = 0
 		end
 		if activeSkill.mirage.output.BleedDPS and activeSkill.mirage.output.BleedDPS > (output.BleedDPS or 0) then
 			output.MirageDPS = output.MirageDPS + activeSkill.mirage.output.BleedDPS
+			output.CombinedDPS = output.CombinedDPS + activeSkill.mirage.output.BleedDPS
 			output.BleedDPS = 0
 		end
 

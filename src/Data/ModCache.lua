@@ -2814,7 +2814,6 @@ c["20% Surpassing Chance to create an additional Fissure"]={{},"% Surpassing Cha
 c["20% Surpassing Chance to create an additional Fissure +10 to Strength"]={{[1]={flags=0,keywordFlags=0,name="Str",type="BASE",value=20}},"% Surpassing Chance to create an additional Fissure +10 to  "}
 c["20% Surpassing chance for Mace Slam Skills you use yourself to cause an Aftershock"]={{},"% Surpassing chance for Mace Slam Skills you use yourself to cause an Aftershock "}
 c["20% chance for Attack Hits to apply Incision"]={{[1]={flags=0,keywordFlags=0,name="Condition:CanInflictIncision",type="FLAG",value=true}},nil}
-c["20% chance for Bleeding to be Aggravated when Inflicted against Enemies on Jagged Ground"]={{[1]={[1]={actor="enemy",type="ActorCondition",var="OnJaggedGround"},flags=0,keywordFlags=0,name="AggravateBleedOnHitChance",type="BASE",value=20}},nil}
 c["20% chance for Charms you use to not consume Charges"]={{[1]={flags=0,keywordFlags=0,name="FlaskCharges",type="BASE",value=20}}," for Charms you use to not consume  "}
 c["20% chance for Charms you use to not consume Charges Recover 5% of maximum Mana when a Charm is used"]={{[1]={flags=0,keywordFlags=0,name="FlaskCharges",type="BASE",value=20}}," for Charms you use to not consume  Recover 5% of maximum Mana when a Charm is used "}
 c["20% chance for Damage of Enemies Hitting you to be Unlucky"]={{[1]={flags=0,keywordFlags=0,name="Damage",type="BASE",value=20}}," for  of Enemies Hitting you to be Unlucky "}

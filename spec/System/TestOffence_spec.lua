@@ -482,4 +482,81 @@ describe("TestOffence", function()
 		-- out x1.5 and the radius 48.
 		assert.are.equals(56, build.calcsTab.mainOutput.AreaOfEffectRadius)
 	end)
+
+	it("L13: counts Jagged Ground bleed aggravation per infliction, not per hit", function()
+		-- The Jagged Ground chance ("chance for bleeding to be aggravated when inflicted") applies per
+		-- bleed application: the share of inflicted bleedings aggravated is exactly the chance. Pre-fix it
+		-- rode AggravateBleedOnHitChance and counted per hit (1 - e^(-hitRate x 20% x 8s) = 32.3% here).
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nWar Spear\nQuality: 0")
+		build.itemsTab:AddDisplayItem()
+		build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
+		build.skillsTab:PasteSocketGroup("skillId:RakePlayer Rake 20/0  1")
+		build.configTab.input.useApproximations = true
+		build.configTab.input.conditionEnemyOnJaggedGround = true
+		build.configTab.input.customMods = "20% chance for bleeding to be aggravated when inflicted against enemies on jagged ground"
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		build.calcsTab:BuildOutput()
+		runCallback("OnFrame")
+		assert.are.near(20, build.calcsTab.mainOutput.BleedAggravatedApprox, 0.01)
+	end)
+
+	it("L15: counts a stronger mirage Ignite in CombinedDPS", function()
+		-- The mirage Ignite/Bleed blocks used to add the stronger mirage ailment to MirageDPS only while
+		-- zeroing the skill's own value, so CombinedDPS lost the ailment entirely. The mirage output is
+		-- stubbed at offence entry (TestApproxSecondPass extraPasses pattern): a real Mirage Archer needs
+		-- Spirit reservation and a bow/spear socketed attack, and the consumption block under test is the
+		-- real one - only its input is synthetic.
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nWar Spear\nQuality: 0")
+		build.itemsTab:AddDisplayItem()
+		build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
+		build.skillsTab:PasteSocketGroup("skillId:RakePlayer Rake 20/0  1")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		build.calcsTab:BuildOutput()
+		runCallback("OnFrame")
+		local before = build.calcsTab.mainOutput.CombinedDPS
+		local calcs = build.calcsTab.calcs
+		local offence = calcs.offence
+		calcs.offence = function(env, actor, ...)
+			if actor == env.player and env.player.mainSkill then
+				env.player.mainSkill.mirage = { output = { TotalDPS = 0, IgniteDPS = 999, CullMultiplier = 1 }, count = 1 }
+			end
+			return offence(env, actor, ...)
+		end
+		build.buildFlag = true
+		runCallback("OnFrame")
+		calcs.offence = offence
+		local output = build.calcsTab.mainOutput
+		assert.are.near(before + 999, output.CombinedDPS, 0.001)
+		assert.are.equals(0, output.IgniteDPS)
+		assert.are.near(999, output.MirageDPS, 0.001)
+	end)
+
+	it("L16: AVERAGE cooldown mode adjusts EffectiveCooldown, BASE does not", function()
+		-- Regression guard: the no-consume approximation adjusts EffectiveCooldown only in AVERAGE mode.
+		-- The visible defect lived in breakdown-less envs only (headless MAIN mode always builds the
+		-- breakdown, CalcSetup 923), so this guards the mode split rather than a headless-observable
+		-- wrong value.
+		build.skillsTab:PasteSocketGroup("Infernal Cry 1/0  1")
+		build.configTab.input.customMods = "Skills have 50% chance to not consume a cooldown when used"
+		build.configTab.input.cooldownMode = "BASE"
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		build.calcsTab:BuildOutput()
+		runCallback("OnFrame")
+		local base = build.calcsTab.mainOutput
+		assert.are.near(8.019, base.Cooldown, 0.001)
+		assert.are.near(base.Cooldown, base.EffectiveCooldown, 0.001)
+
+		build.configTab.input.cooldownMode = "AVERAGE"
+		build.configTab:BuildModList()
+		build.buildFlag = true
+		runCallback("OnFrame")
+		build.calcsTab:BuildOutput()
+		runCallback("OnFrame")
+		local avg = build.calcsTab.mainOutput
+		assert.are.near(8.019, avg.Cooldown, 0.001)
+		assert.are.near(4.0095, avg.EffectiveCooldown, 0.001)
+	end)
 end)

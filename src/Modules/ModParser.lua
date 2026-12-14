@@ -2626,8 +2626,10 @@ local specialModList = {
 	["aggravate bleeding on targets you critically hit with attacks"] = { mod("AggravateBleedOnCritChance", "BASE", 100, nil, ModFlag.Attack) },
 	["(%d+)%% chance to aggravate bleeding on hit"] = function(num) return { mod("AggravateBleedOnHitChance", "BASE", num, { type = "Condition", var = "{Hand}Attack" }) } end,
 	["attack hits aggravate any bleeding on targets which is older than ([%d%.]+) seconds?"] = function(num) return { mod("AggravateBleedAge", "BASE", num, nil, ModFlag.Attack) } end,
-	-- Jagged Ground notable (Perforation): aggravate Bleeding inflicted against enemies on Jagged Ground
-	["(%d+)%% chance for bleeding to be aggravated when inflicted against enemies on jagged ground"] = function(num) return { mod("AggravateBleedOnHitChance", "BASE", num, { type = "ActorCondition", actor = "enemy", var = "OnJaggedGround" }) } end,
+	-- Jagged Ground notable (Perforation): aggravate Bleeding inflicted against enemies on Jagged Ground.
+	-- L13: its own stat - the chance applies per bleed INFLECTION (CalcOffence counts it as the share of
+	-- aggravated bleedings), not per hit like AggravateBleedOnHitChance
+	["(%d+)%% chance for bleeding to be aggravated when inflicted against enemies on jagged ground"] = function(num) return { mod("AggravateBleedOnInflictChance", "BASE", num, { type = "ActorCondition", actor = "enemy", var = "OnJaggedGround" }) } end,
 	-- Jagged Ground notable (Spike Pit): Enemies on Jagged Ground you create take increased Damage
 	["enemies in jagged ground you create take (%d+)%% increased damage"] = function(num) return { mod("EnemyModifier", "LIST", { mod = mod("DamageTaken", "INC", num) }, { type = "ActorCondition", actor = "enemy", var = "OnJaggedGround" }) } end,
 	-- Jagged Ground notable (Perforation): increased duration of the Jagged Ground your skills create
