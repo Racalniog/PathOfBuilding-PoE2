@@ -232,4 +232,26 @@ describe("TestOffence", function()
 		local final = zarokhDps("FINAL")
 		assert.is_true(math.abs(final.TotalDPS / none.TotalDPS - 1 / 4) < 0.0001)
 	end)
+
+	it("merges skill and global damage conversions independent of pairs order", function()
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nWar Spear\nQuality: 0")
+		build.itemsTab:AddDisplayItem()
+		build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
+		build.skillsTab:PasteSocketGroup("skillId:RakePlayer Rake 20/0  1")
+		build.configTab:BuildModList()
+		build.configTab.modList:NewMod("SkillPhysicalDamageConvertToLightning", "BASE", 50, "Test")
+		build.configTab.modList:NewMod("PhysicalDamageConvertToLightning", "BASE", 20, "Test")
+		build.configTab.modList:NewMod("LightningDamageConvertToCold", "BASE", 40, "Test")
+		runCallback("OnFrame")
+		build.calcsTab:BuildOutput()
+		runCallback("OnFrame")
+		local conv = build.calcsTab.mainEnv.player.activeSkillList[1].conversionTable["Physical"]
+		-- Skill 50% Phys->Ltg + global 20% Phys->Ltg + global 40% Ltg->Cold:
+		-- Lightning 40 (30 skill part + 10 unconverted part), Cold 20, Physical unconverted 40 (mult).
+		-- Pre-B7 the pairs() overwrite could drop the 10% add (Lightning 30, mult 0.5).
+		assert.are.equals(0, conv["Physical"])
+		assert.are.equals(0.4, conv["Lightning"])
+		assert.are.equals(0.2, conv["Cold"])
+		assert.are.equals(0.4, conv["mult"])
+	end)
 end)

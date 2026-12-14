@@ -2579,12 +2579,18 @@ function calcs.offence(env, actor, activeSkill)
 		end
 
 		-- Apply all conversions simultaneously
+		-- B7: split into two passes. The old single loop let pairs() order decide the outcome: the
+		-- unconverted-part conv additions (tempConversions[damageType]) and the skill-converted base
+		-- writes (tempConversions[toType]) target the same key, and an overwrite after an add lost the
+		-- add (50% Phys->Ltg + global 20% Phys->Ltg + global 40% Ltg->Cold gave Lightning 30, not 40).
 		for fromType, data in pairs(tempConversions) do
 			if fromType == damageType then
 				activeSkill.conversionTable[damageType].mult = data.mult
 			else
 				activeSkill.conversionTable[damageType][fromType] = data.base
 			end
+		end
+		for _, data in pairs(tempConversions) do
 			for toType, amount in pairs(data.conv) do
 				activeSkill.conversionTable[damageType][toType] =
 					(activeSkill.conversionTable[damageType][toType] or 0) + amount
