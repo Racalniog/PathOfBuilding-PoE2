@@ -3275,7 +3275,12 @@ function calcs.offence(env, actor, activeSkill)
 	end
 	-- Other Misc DPS multipliers (like custom source)
 	if env.configInput.repeatMode == "FINAL" or skillModList:Flag(nil, "OnlyFinalRepeat") then
-		skillModList:NewMod("DPS", "MORE", -100 / (output.Repeats or 1), "Only Final Repeat")
+		-- B6: "only the final repeat" keeps 1/R of the damage, i.e. MORE -100 + 100/R. The old
+		-- -100/R kept (1 - 1/R) instead and zeroed R = 1 skills (repeatMode persists in configInput
+		-- while the option is hidden, so any non-repeating skill could silently show 0 DPS).
+		if (output.Repeats or 1) > 1 then
+			skillModList:NewMod("DPS", "MORE", -100 + 100 / output.Repeats, "Only Final Repeat")
+		end
 	end
 	if skillModList:Flag(nil, "TriggeredBySnipe") then
 		skillFlags.channelRelease = true

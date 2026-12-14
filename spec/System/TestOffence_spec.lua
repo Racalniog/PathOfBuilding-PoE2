@@ -197,4 +197,39 @@ describe("TestOffence", function()
 		local critShare = math.min(base[2] / base[3], 1)
 		assert.is_true(math.abs(withMod - base[1] * (1 + 40 / 100 * critShare)) < 0.001)
 	end)
+
+	it("keeps full DPS in FINAL repeat mode for non-repeating skills", function()
+		local function boneBlastDps(mode)
+			build.skillsTab:PasteSocketGroup("skillId:BoneBlastPlayer Bone Blast 20/0  1")
+			build.configTab.input.repeatMode = mode
+			build.configTab:BuildModList()
+			runCallback("OnFrame")
+			build.calcsTab:BuildOutput()
+			runCallback("OnFrame")
+			return build.calcsTab.mainOutput
+		end
+
+		local none = boneBlastDps("NONE")
+		-- Pre-B6 the MORE was -100/R, so an R = 1 skill in FINAL mode showed 0 DPS.
+		local final = boneBlastDps("FINAL")
+		assert.are.equals(none.TotalDPS, final.TotalDPS)
+	end)
+
+	it("keeps only 1/R of DPS in FINAL repeat mode for 4-repeat skills", function()
+		local function zarokhDps(mode)
+			build.skillsTab:PasteSocketGroup("Bone Blast 20/0  1\nZarokh's Refrain 20/0  1")
+			build.configTab.input.repeatMode = mode
+			build.configTab:BuildModList()
+			runCallback("OnFrame")
+			build.calcsTab:BuildOutput()
+			runCallback("OnFrame")
+			return build.calcsTab.mainOutput
+		end
+
+		local none = zarokhDps("NONE")
+		assert.are.equals(4, none.Repeats)
+		-- Pre-B6 the share was (1 - 1/R) = 0.75 instead of 1/R = 0.25.
+		local final = zarokhDps("FINAL")
+		assert.is_true(math.abs(final.TotalDPS / none.TotalDPS - 1 / 4) < 0.0001)
+	end)
 end)
