@@ -3007,9 +3007,11 @@ function calcs.offence(env, actor, activeSkill)
 			output.TriggerTime = output.Time
 			output.Speed = skillData.triggerRate
 			skillData.showAverage = false
-		elseif skillFlags.thorns and skillModList:Flag(nil, "Condition:UseApproximations") then
+		elseif skillFlags.thorns and activeSkill.activeEffect.grantedEffect.id == "ThornsPlayer" and skillModList:Flag(nil, "Condition:UseApproximations") then
 			-- Thorns retaliate against the enemy Melee Hits you take, or every Hit with "Thorns can Retaliate against all Hits". How often
 			-- enemies hit you depends on play, so this needs approximations; without them PoB keeps its 1 hit per second placeholder.
+			-- F5: only the hidden ThornsPlayer skill actually retaliates on enemy hits — the barbs/quill-burst supports also carry
+			-- thorns = true but are triggered-hit skills with their own (unmodelled) rate, so they must keep their normal speed.
 			-- The rate replaces the skill's speed, so speed modifiers (action speed) don't scale it.
 			-- ponytail: half of the enemy Hits are Melee and each one retaliates (no cooldown); upgrade path = in-game measurement
 			output.Speed = skillModList:GetMultiplier("ApproxEnemyHitsOnYouPerSecond") * (skillModList:Flag(nil, "ThornsRetaliateAllHits") and 1 or 0.5)

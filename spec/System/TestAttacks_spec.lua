@@ -719,4 +719,26 @@ describe("TestAttacks", function()
 		-- once. The summed Damage INC must be 20, not 30 (generic counted twice).
 		assert.are.equals(20, skill.skillModList:Sum("INC", skill.weapon1Cfg, "Damage"))
 	end)
+
+	it("keeps Barbs and Quill Burst at their normal speed with approximations on", function()
+		-- F5: only the hidden ThornsPlayer skill retaliates on enemy hits. The barbs/quill-burst
+		-- triggered skills also carry thorns = true, but the retaliation-rate branch used to catch
+		-- them too: with 4 approximated enemy hits/s they got speed 2 (4 x 0.5) instead of their
+		-- normal speed. Their own trigger rate is unmodelled (calculationGapsPlan), so parity with
+		-- approximations-off is the contract.
+		local function speedWith(gems, approx)
+			newBuild()
+			build.skillsTab:PasteSocketGroup(gems)
+			build.configTab.input.useApproximations = approx
+			build.configTab.input.approxEnemyHitsOnYouPerSecond = 4
+			build.configTab:BuildModList()
+			runCallback("OnFrame")
+			return build.calcsTab.mainOutput.Speed
+		end
+
+		assert.are.equals(speedWith("skillId:TriggeredQuillburstPlayer Quill Burst 1/0  1", false),
+			speedWith("skillId:TriggeredQuillburstPlayer Quill Burst 1/0  1", true))
+		assert.are.equals(speedWith("skillId:TriggeredBarbsPlayer Barbs I 1/0  1", false),
+			speedWith("skillId:TriggeredBarbsPlayer Barbs I 1/0  1", true))
+	end)
 end)

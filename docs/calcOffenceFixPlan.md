@@ -724,6 +724,12 @@ speed with approximations on. Barbs and Quill Burst are both listed as "Not mode
 **Spec:** with approximations on, Barbs or Quill Burst as the main skill keep the speed they have
 with approximations off.
 
+**Done (2026-12-14):** gate applied as specified. Probe `calc_offence_fix/probes/dbg_f5.lua`
+(`f5_prefix.log` / `f5_postfix.log`): TriggeredBarbsPlayer and TriggeredQuillburstPlayer pasted as
+main skills with 4 approximated enemy hits/s — speed 2 (= 4 × 0.5, the bug) before, 1 = the
+approximations-off speed after. Spec added to `TestAttacks` (parity for both skills). ThornsPlayer
+itself is unaffected by construction: its grantedEffect.id matches the gate.
+
 ---
 
 ## 8. Phase 4: low-severity batch
