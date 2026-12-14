@@ -2123,3 +2123,56 @@ to the normal speed model, i.e. they keep exactly the speed they have with appro
 4 approximated enemy hits/s — speed 2 (= 4 x 0.5, the bug) before the fix, 1 (= the
 approximations-off speed) after. TestAttacks +1 spec asserting the parity for both skills (26/0);
 batch of 12 spec files green (f5_batch.log). #pob2 #f5 #thorns
+
+## D-039 — Post-Phase-3 optimizer re-baseline: no calc regression; the shifts are B5b + F3, plus search divergence (2026-12-14)
+
+**What was run.** The reference sweep (`calc_offence_fix/reference_sweep_u3.sh`) after Phase 2 (B1–B7,
+U1-style port) and Phase 3 (F3–F5): Hexblast/Blood Mage, Viper Strike/Shadow, Rolling Slam/Warrior
+(same class as the Phase-0 runs), level 92, roll 0.6, item level 75, sustained, restarts 1, both
+phases. Full suite green before the sweep: 1340/0/0/0 in 972 s (`full_suite_u3.log`). Sweep logs and
+builds in `calc_offence_fix/reference_sweep_u3/`.
+
+**Sweep results vs the Phase-0 baseline** (Combined DPS, rares / uniques):
+
+| Build | Phase 0 | u3 sweep | Δ sweep |
+|---|---|---|---|
+| Hexblast Blood Mage | 30,010,131 / 75,053,834 | 31,456,167 / 44,798,779 | +4.8% / −40.3% |
+| Viper Strike Shadow | 15,722,861 / 23,142,734 | 10,544,572 / 25,737,584 | −32.9% / +11.2% |
+| Rolling Slam | 11,762,017 / 41,345,285 | 997,468 / 6,550,072 | −91.5% / −84.2% |
+
+**Attribution — per-build rescore, not sweep winners.** Each Phase-0 winner build was re-scored under
+the current code by loading its saved XML (`loadBuildFromXML`, probe `calc_offence_fix/probes/dbg_rescore.lua`,
+log `rescore_newcode.log`), which reproduces the sweep harness exactly (the same probe under the
+Phase-0 commit `72a6881a9` returns the Phase-0 numbers bit-for-bit). Findings:
+
+- **No calc regression.** The Hexblast uniques reference build still scores 75,053,833.814751 —
+  bit-identical to Phase 0 (it is not a showAverage skill and has no crit-only ailment magnitudes,
+  so B5b/F3 never touch it). Its −40% sweep number is a **greedy-search trajectory divergence**:
+  mid-search scoring changed slightly (B5b/F3 re-rank ailment candidates), the restarts=1 search
+  took a different branch, and the new winner (44.8M) is worse than the still-reachable old build.
+  Sweep winners conflate calc changes with search sensitivity; per-build rescoring is the reliable
+  attribution tool.
+- **B5b explains the VS poison-magnitude drop.** Bisect on the VS rares reference build:
+  `72a6881a9` 15,722,861 → `3dec12f01` (B5) 15,722,861 → `bf77d0a0e` (B5b) 11,772,216 →
+  `f6737b41d` (B6) 11,772,216 → `2bab7a440` (F3) 409,776 (= HEAD). The −24% poison step is the
+  crit-only AilmentMagnitude weighting: crit-only magnitude mods no longer apply to non-crit
+  applications (VS rares: PoisonDPS 574,886 → 436,552).
+- **F3 explains the rest.** The old D-020 CombinedDPS term was DPS × duration — every active stack
+  counted in a per-use figure. F3 replaces it with the per-use term; on the VS rares build the term
+  shrinks ~30× and Combined falls 11.77M → 0.41M. Rolling Slam (bleed) drops the same way
+  (−91%). The F3 invariant holds on all three reference builds: PerUseDamage == ailmentDPS / Speed,
+  ratio 1.0000 (probe `dbg_f3inv.lua`).
+- **The VS uniques sweep +11% is the new convention working.** The old 23.1M winner was inflated by
+  the stack overcount (it rescores 543,825 now); the search found a hit/crit build that legitimately
+  scores 25,737,584 under the corrected ranking — 47× the old reference build's new score.
+
+**§10 directions: confirmed.** B5/B5b "builds with crit-only … ailment-magnitude mods: down" and F3
+"Viper Strike, and other show-average skills with stacking ailments: down" both held (the magnitudes
+were larger than the plan anticipated: −33% and −91% on the reference builds). B1/B2/B3/B4/B6/F4 are
+not covered by the reference builds (no bow, dual-wield-inevitable, Brambleslam or Salvo builds);
+their direction checks remain open for a later sweep.
+
+**Caveats carried forward.** VS rares again ends UNMET (Str 7/72, Int 21/115 — the known non-binding
+req caveat, different attributes than Phase 0's 12/15, 96/115 because the search diverged). The
+Phase-0 worktree (`calc_offence_fix/phase0-worktree`, detached) is kept for further bisects until
+Phase 4 lands. #pob2 #reb #baseline #f3 #b5b

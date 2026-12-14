@@ -902,6 +902,30 @@ hand-written stale literals that no live data line produces (the 8 stale nil-ext
   HEAD + the 21 fresh literals, verified by a full probe sweep (shocked/ignited/sprinting/evasion/
   negative-spirit/Grants-Skill standalone lines all parse to the intended shapes).
 
+## Post-Phase-3 re-baseline (2026-12-14)
+
+After the CalcOffence fix plan's Phase 2 (B1–B7, upstream port) and Phase 3 (F3–F5), the reference
+sweep was re-run (`calc_offence_fix/reference_sweep_u3/`, level 92, roll 0.6, sustained, restarts 1)
+and every Phase-0 winner build was re-scored under the new code by loading its saved XML. Full
+analysis and bisect evidence: `docs/phase-decisions.md` D-039.
+
+Sweep winners (Combined DPS, rares / uniques):
+
+| Build | Phase 0 | After fixes | Note |
+|---|---|---|---|
+| Hexblast Blood Mage | 30,010,131 / 75,053,834 | 31,456,167 / 44,798,779 | uniques Δ is search divergence; the old build still scores 75,053,834 |
+| Viper Strike Shadow | 15,722,861 / 23,142,734 | 10,544,572 / 25,737,584 | F3+B5b; rares UNMET (known caveat); uniques Δ is a new, legitimately strong build |
+| Rolling Slam | 11,762,017 / 41,345,285 | 997,468 / 6,550,072 | F3 bleed per-use term |
+
+Per-build rescoring shows no calculation regression: the shifts decompose exactly into B5b
+(crit-only ailment magnitude no longer applies to non-crit applications, VS poison −24%) and F3
+(the showAverage CombinedDPS ailment term is now the per-use damage, DPS/Speed, instead of every
+active stack's DPS × duration). The F3 invariant PerUseDamage == ailmentDPS / Speed holds on all
+three reference builds (ratio 1.0000). Sweep winners alone conflate calc changes with greedy-search
+sensitivity (restarts 1): with mid-search scores changed, the search can land on a different — and
+for Hexblast uniques, worse — branch even though the old build's score is unchanged. Re-baseline
+comparisons should therefore rescore the saved builds, not only compare sweep winners.
+
 ## Caveats
 
 - Scores are what Path of Building calculates. Some modifiers on the chosen runes and uniques are marked
