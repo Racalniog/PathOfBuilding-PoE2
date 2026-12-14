@@ -172,4 +172,29 @@ describe("TestOffence", function()
 		assert.are.equals(100, output.ImpaleChanceOnCrit)
 		assert.are.equals(0, output.ImpaleChance)
 	end)
+
+	it("weights crit-only bleed magnitude by the crit share, not 100%", function()
+		local function rakeMagnitude(phrase)
+			build.itemsTab:CreateDisplayItemFromRaw("New Item\nWar Spear\nQuality: 0")
+			build.itemsTab:AddDisplayItem()
+			build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
+			build.skillsTab:PasteSocketGroup("skillId:RakePlayer Rake 20/0  1")
+			build.configTab.input.customMods = phrase
+			build.configTab:BuildModList()
+			runCallback("OnFrame")
+			build.calcsTab:BuildOutput()
+			runCallback("OnFrame")
+			local output = build.calcsTab.mainOutput
+			return output.BleedMagnitudeEffect, output.CritChance, output.AccuracyHitChance or 100
+		end
+
+		newBuild()
+		local base = { rakeMagnitude(nil) }
+		-- Pre-B5b the bleed dot cfg force-set CriticalStrike = true, so the crit-only mod applied
+		-- at 100% (ratio 1.4) instead of weighted by the crit share of applied instances.
+		newBuild()
+		local withMod = rakeMagnitude("40% increased Magnitude of Bleeding you inflict with Critical Hits")
+		local critShare = math.min(base[2] / base[3], 1)
+		assert.is_true(math.abs(withMod - base[1] * (1 + 40 / 100 * critShare)) < 0.001)
+	end)
 end)

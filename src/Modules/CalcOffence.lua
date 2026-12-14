@@ -5551,7 +5551,16 @@ function calcs.offence(env, actor, activeSkill)
 
 			-- Over-stacking stacks increases the chance a critical is present
 			local ailmentCritChance = 100 * (1 - m_pow(1 - output.CritChance / 100, m_max(globalOutput[ailment .. "StackPotential"], 1)))
-			globalOutput[ailment .. "MagnitudeEffect"] = calcLib.mod(skillModList, dotCfg, "AilmentMagnitude")
+			-- B5b: dotCfg force-sets CriticalStrike = true, so crit-only AilmentMagnitude mods
+			-- ("increased Magnitude ... with Critical Hits") used to apply at 100%. Weight the crit and
+			-- non-crit readings by the share of ailment instances applied by critical hits (per landed
+			-- hit, same basis as the aggravation share below).
+			local nonCritMagCfg = copyTable(dotCfg, true)
+			nonCritMagCfg.skillCond = setmetatable({ CriticalStrike = false }, critMetatable)
+			local accuracyMag = output.AccuracyHitChance or 100
+			local critShareMag = accuracyMag > 0 and m_min(output.CritChance / accuracyMag, 1) or 0
+			globalOutput[ailment .. "MagnitudeEffect"] = calcLib.mod(skillModList, nonCritMagCfg, "AilmentMagnitude") * (1 - critShareMag)
+				+ calcLib.mod(skillModList, dotCfg, "AilmentMagnitude") * critShareMag
 			-- Aggravating Bleeding on Hit (needs Use approximations). Rules: stat descriptions aggravate_bleeding_on_attack_hit_chance_%,
 			-- aggravate_bleeding_on_attack_crit_chance_%, local_aggravate_bleeding_on_hit_chance_% ("chance to Aggravate Bleeding on targets you
 			-- (Critically) Hit") and aggravate_bleeding_older_than_ms_on_hit ("Attack Hits Aggravate any Bleeding on targets which is older than N
