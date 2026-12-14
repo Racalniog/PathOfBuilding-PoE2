@@ -816,6 +816,15 @@ Run the reference sweep after Phase 2 and again after Phase 3, and log the shift
 | F4 | Freezing Salvo | Total DPS up (seal repeats add no DPS today), burst view up (it was squashed to 1 by the per-pass overwrite), mana per second up |
 | F4 | Salvo, Tul's Avalanche | projectile count and trigger DPS scaled by it down; burst down |
 
+**Status (2026-12-14, after Phase 2 + Phase 3):** the reference sweep was re-run and every Phase-0
+winner build re-scored under the new code — see D-039 and `docs/buildOptimizerRuns.md` §
+"Post-Phase-3 re-baseline". Confirmed directions: B5/B5b down (VS poison −24%) and F3 down
+(VS rares −97%, Rolling Slam −91% on the reference builds; the F3 per-use invariant PerUseDamage ==
+ailmentDPS / Speed holds, ratio 1.0000). No calc regression: the Hexblast uniques reference build
+still scores bit-identically; its sweep Δ is greedy-search divergence. B1/B2/B3/B4/B6/F4 are not
+covered by the reference builds; their direction checks remain open. Per-build rescoring (not sweep
+winners) is the attribution tool for future re-baselines.
+
 ---
 
 ## 11. Decision gates
