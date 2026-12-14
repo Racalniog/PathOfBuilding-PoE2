@@ -1992,3 +1992,55 @@ evidence is the standalone probe (dbg_b7.lua).
 Spec totals after Phase 2: TestOffence 14/0 (11 added across B4–B7); targeted batches green
 at every step (largest: 9 files, 0 failures). Full-suite confirmation runs at the Phase 2
 wrap. #pob2 #b5 #b5b #b6 #b7 #upstream-check
+
+## D-036 — F3: per-use ailment term (stack-cap aware) + upstream attack-flag port (2026-12-14)
+
+**Upstream port 5b30dce00** (= upstream 3d33c9047, #2731): `skillFlags.attack` falls back to
+`skillTypes[SkillType.Attack]` when baseFlags omits it. Found while building the F3 probe —
+ViperStrikePlayer's 1.0 mirror data ships `baseFlags = { area = true }`, so the fork never set
+`weapon1Attack` and the whole skill computed weapon-less (TotalDPS 0). The later upstream
+`nonWeaponAttack` guard lives in 76a451c47 (U3 scope) and arrives with the full sync.
+
+**F3 (this commit).** D-020's `CombinedDPS` ailment term for showAverage skills was
+`DPS x duration` — every active stack's worth, and for dual wield only the off hand's value
+survived the pass loop. Now a per-pass `output[ailment.."PerUseDamage"]`, combined across hands
+with `combineStat(..., "DPS")`, used in both D-020 `CombinedDPS` lines. `CombinedAvg` keeps the
+historical all-stacks term.
+
+**Review round (user review of the first draft, same session).** The plan's original formula
+(`DPS/activeAilments x duration x applicationsPerUse`) ignored the stack cap: above
+StackPotential, new applications push old ones out, so each use banks only a share of its
+instances. The draft still overstated single-wield Viper Strike ~5x (93.7 vs the correct 18.1)
+and — worse — made +150% attack speed RAISE the per-use term (115.5), which would reward attack
+speed on show-average skills for the wrong reason. Final formula:
+
+    PerUseDamage = DPS x duration x applicationsForUse / ailmentStacks
+
+`applicationsForUse` caps at 1 for non-stacking ailments; the `1/ailmentStacks` share is the
+fraction of applications that survive the cap. Verified invariant (probe f3_cap_probe.lua,
+before/after logs f3_cap_prefix.log / f3_cap_postfix.log): `PerUseDamage = PoisonDPS / Speed`
+exactly in all three scenarios — base 18.082, +150% speed 8.915, +speed+duration 10.595 — and
+attack speed now lowers the term. The flawed draft's values (93.736 / 115.532) are preserved in
+f3_cap_prefix.log. Plan §6 F3 corrected to match (an earlier draft formula without the stack-cap
+share was the root cause).
+
+**CombinedAvg accumulation fix (review finding #2).** The canStack showAverage branch rebuilt
+`CombinedAvg = CombinedDPS + Damage` inside the Bleed/Poison/Ignite loop; with the loop order, a
+second ailment would pick up the first's per-use term via the mutating CombinedDPS. Changed to
+`CombinedAvg = CombinedAvg + Damage` (CombinedAvg is seeded to baseDPS above the loop).
+
+**Known ceiling, recorded not fixed:**
+- DpsMultiplier (rate-type mods: Ruthless, mirages) is inside `applicationsPerUse` but not in the
+  hit part of CombinedDPS (AverageDamage). Above the stack cap the 1/ailmentStacks share cancels
+  it; below the cap it inflates only the ailment half. Deferred to F2's HitsPerUse channel per
+  review.
+- `combineStat(PerUseDamage, "DPS")` with combinesHitsWhenDualWielding can sum two applications of
+  a non-stacking ailment (one per hand). Rare combination; ponytail comment at the combine site.
+
+**Specs.** TestOffence +2 (dual-wield: per-use < all-stacks, hand-consistent, DPS/Speed-exact,
+CombinedAvg/CombinedDPS difference invariant; single-wield War Spear: DPS/Speed-exact and
++150% speed LOWERS the term — the stack-cap regression guard). TestShadowCompanions' D-020 guard
+updated: it asserted `CombinedDPS >= PoisonDamage` (all-stacks convention), which F3
+intentionally invalidates; now asserts the per-use term is present, `<= PoisonDamage`, and part
+of CombinedDPS. Evidence: TestOffence 16/0, TestShadowCompanions 12/0, batch of 8 files green
+(f3_batch2.log plus the one updated guard). #pob2 #f3 #d020 #upstream-check
