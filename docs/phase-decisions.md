@@ -2044,3 +2044,57 @@ updated: it asserted `CombinedDPS >= PoisonDamage` (all-stacks convention), whic
 intentionally invalidates; now asserts the per-use term is present, `<= PoisonDamage`, and part
 of CombinedDPS. Evidence: TestOffence 16/0, TestShadowCompanions 12/0, batch of 8 files green
 (f3_batch2.log plus the one updated guard). #pob2 #f3 #d020 #upstream-check
+
+---
+
+## D-037 — F4: seals paced per use, Repeats no longer inflated (2026-12-14)
+
+**Commit `b7f8a8df2`** (code + TestSeals rewrite + plan §6 F4 notes), branch `build-optimizer`,
+local only. Gate G3 of `docs/calcOffenceFixPlan.md`.
+
+**Problem.** Every use counted the maximum number of seals. Freezing Salvo family repeats went
+into `output.Repeats` (11 for a 10-seal skill), which PoB treats as time-consuming executions:
+mana per second was divided by 11 (11.5 instead of 126), repeat bonuses, the server-tick cap and
+the cooldown cap scaled with the seal count, and the sustained DPS never saw the echoes at all.
+Salvo projectiles always used SealMax (7 instead of the paced 1.83), Tul's Avalanche always echoed.
+
+**Decision.** Model seal-broken effects as extra hits per use (the upstream DamageSeal precedent:
+`DPS MORE` = seals per use x repeat damage), never as `output.Repeats`.
+
+- New `output.SealsPerUse = min(SealMax, 1/(useRate x SealCooldown))`; with the existing
+  "wait for Max Seals" config (`UseMaxUnleash`) it is `SealMax` and the cast is time-costed with
+  `hitTimeOverride = max(TimeMaxSeals, 1.1/useRate)` — applied in the RapidFire branch too, not
+  just DamageSeal/AreaSeal, or wait-for-max would score 10 seals per use at full cast speed.
+- `useRate` extends the cast-speed pre-estimate to attacks: main-hand `AttackRate` divided by the
+  skill's `SkillAttackTime` mod (the same shape the pass-loop speed model uses). Ponytail: ignores
+  action speed and flat base-time adders; upgrade path `env.approxPrev.Speed`.
+- RapidFireRepeatsPerBrokenSeal (Freezing Salvo): `DPS MORE` = paced seals x repeats x
+  SealRepeatPenalty x 100; `AverageBurstHits = 1 + SealMax x repeats` keeps the burst view.
+- Block-gained seals (Tul's Avalanche): no interval to pace against → 0 sustained with a
+  breakdown note (ponytail: an on-block event-rate model would replace this). TotalDPS unchanged
+  (127.5) — the old Repeats inflation never fed showAverage DPS either; burst view kept at 5.
+- Salvo (`AdditionalProjectilesPerBrokenSeal`): paced rate, not SealMax.
+- DamageSeal/AreaSeal sustained formulas unified onto SealsPerUse (the old ad-hoc
+  `1/(SealCooldown x totalCastSpeed x 1.1)` dropped the SealMax cap and the attack-aware rate; for
+  spells useRate == totalCastSpeed so only the 1.1 margin goes away).
+- Unit mix fixed: `hitTimeOverride = m_max(TimeMaxSeals, 1.1/useRate)` (was
+  `totalCastSpeed * 1.1` — seconds vs casts/second). AreaSeal gains the
+  `not skillData.hitTimeOverride` guard DamageSeal always had: Firestorm's data maps
+  `fire_storm_fireball_delay_ms` to hitTimeOverride (0.2 s) and Expand used to clobber it with the
+  8.4 s seal-up time. Known ceiling, same as the DamageSeal precedent: when a skill carries its
+  own hit time the seal branch's area/damage mods are skipped entirely.
+- The pass loop squashed skill-level `AverageBurstHits` back to 1
+  (`globalOutput.AverageBurstHits = output.AverageBurstHits or 1`); added a fallback to the
+  skill-level value. Side effect: the DamageSeal burst view (Unleash = SealMax, set since before
+  this fork) was silently dead and is restored.
+
+**Evidence.** Probe `calc_offence_fix/probes/dbg_f4.lua`, logs `f4_prefix.log` / `f4_postfix.log`:
+FS Repeats 11→1, SealsPerUse 1.111 = 1/(1.2x0.75), TotalDPS 1.7→3.6 (+111% MORE), ManaPS
+11.5→126; FS+2 arrows Repeats 13→3 (projectile→repeat conversion deliberately kept — it is a real
+game mechanic); Salvo projectiles 7→1.833; Tul's Repeats 5→1, burst 5 kept; wait-for-max SealsPerUse
+10, hitTimeOverride 7.5, TotalDPS 2.1 (time-costed volley); Expand-on-Firestorm HitTime 0.2 kept.
+TestSeals rewritten: 7 specs, reverses the old Repeats 11/13/5 expectations, adds the wait-for-max
+and Expand-guard specs plus the mana-per-second knock-on. Batch of 12 spec files green
+(f4_batch.log: TestOffence TestSeals TestItemMods TestPassiveSpec TestAilments TestAttacks
+TestSkills TestDebuffs TestGroundEffectDuration TestShadowCompanions TestCalcs TestTriggers).
+#pob2 #f4 #g3 #seals
