@@ -1767,3 +1767,83 @@ show CombinedDPS 167,467 → 41,596 once the cap engages).
   the deliberate baseline update; census delta 0 by construction (D-031 touches no
   SkillStatMap mappings — the census counts gem stat coverage, and cooldown/
   storedUses are skill-level fields, not stats).
+
+## D-032 (2026-12-14, agent): calcOffenceFixPlan Phase 0/1 — baseline locked; U1 upstream cherry-picks (7) landed; two post-pick suite fixes
+
+### Phase 0 baseline (2026-12-14)
+
+- Verify triple at plan HEAD 72a6881a9: suite 1311/0/0 (1103.4 s), reload FAILURES 0,
+  census active 420 / support 245 unmapped. Artifacts: AIProgressFolder/PathOfBuilding-PoE2/
+  calc_offence_fix/ (full_suite_pre_review.log, reload_check_pre_review.log, census_*.log,
+  PHASE0_BASELINE.md).
+- Probes written outside the repo (calc_offence_fix/probes/): probe_barrage (B1 regression,
+  asserts 1 + R·m = 2.0; observed 1.01 at HEAD), probe_inevitable (B2 regression, asserts
+  MH.CritMultiplier == OH.CritMultiplier; observed MH 1.03 / OH 1.0), probe_impale (F1
+  before-snapshot; records TotalDPS 25.69 / ImpaleDPS 51.38 / stacks 20 / stored 70.875,
+  explosion 2 / 2.9). Values differ slightly from the plan's reviewer environment — same
+  bug directions.
+- Reference sweep (L92 roll 0.6 ilvl 75 sustained, --restarts 1): Hexblast/Blood Mage
+  30,010,131 rares / 75,053,834 uniques; Viper Strike/Shadow 15,722,861 / 23,142,734
+  (UNMET Str/Int — known non-binding caveat); Rolling Slam/Warrior 11,762,017 / 41,345,285.
+  First Rolling Slam launch used the invalid class 'Marauder' (PoE2 classes only); re-run
+  with Warrior.
+
+### U1 — upstream cherry-picks (7 items, kept as 7 per-item commits, not squashed)
+
+Plan said "1–2 commits"; kept 7 separate cherry-pick commits (oldest first) because each
+carries `-x` provenance and per-item spec/evidence is the plan's own rule. Order/commits:
+
+1. ce7dbb108 ← 88c7846c4  Fix accuracy breakdown crash (unexpected-length tables) (#2635)
+2. 175a15a19 ← 1800996dd  Fix some incorrect :More() calls (#2620) — L14 More() family
+3. a37943861 ← 6a928bf19  Inevitable Crits 1.0 reroll formula (#2692); auto-merged around
+   the fork's BifurcateCrit scaling (kept: `critBonusMultiplier * 2 * PreBifurcateCritChance
+   / CritChance`); adds data.inevitableCritDamageBonusPerReroll = -30
+4. ed10e7f7f ← 2c245cc86  Inspiring Ally CreatesCompanion tag fix (#2694)
+5. f90991f8c ← a8a41a2a5  Armour break stays local to each calculation (#2695) — conflict
+   in spec/System/TestOffence_spec.lua: both sides added tests at the same spot; kept BOTH
+   (fork's lucky-crit test + upstream's armour-break test).
+6. d4c2b7a6d ← f7b989f58  Companion Revival Time (#2729) — dependency fix ea3d4ce10:
+   the pick reads data.characterConstants.global_companion_resummon_time_ms, which upstream
+   only defines in the 1.0-export data commit d6633d642 the fork never took; added the
+   single constant (15000) to src/Data/Misc.lua. Without it every spec crashed at load.
+7. e38c1d36e ← 2b40290c4  Withering Disintegration (#2701) — conflict in
+   spec/System/TestDebuffs_spec.lua: upstream side of the hunk contained pre-existing
+   upstream context tests (Withered-1.0 / Critical Weakness) the fork never took. Kept only
+   the two tests this pick actually adds ("adds chaos hit damage taken to the player's
+   Withered with Withering Disintegration", "keeps minion-only Withered and minion DoT when
+   the player takes Withering Disintegration"). Working copy converted back to CRLF
+   (core.autocrlf=true).
+
+Probes after U1: impale PASS (before-snapshot), barrage FAIL (B1 = Phase 2), inevitable
+FAIL (B2 hand-asymmetry is the fork bug Phase 2 fixes; 6a928bf19 only replaced the formula).
+
+### Post-U1 suite failures → fixes (2 commits)
+
+full_suite_u1_prev.log: 1314/2/0 (1031 s). Both failures diagnosed to root cause:
+
+1. TestOffence "keeps below-zero armour break within its hypothetical Full DPS calculation"
+   — fork divergence, not the pick: `calcs.getMiscCalculator`'s fullDPSOnly path always
+   passed `fullDPSCache = { store = fullDPSStore }`, so the base-pass cache answered
+   `{ addNodes = ... }` override queries and node overrides were silently ignored
+   (verified: plain node override returned identical FullDPS). Ported upstream
+   b136aaca1 (#2673, tree report performance)'s one-line guard
+   `local fullDPSCache = not override and { store = fullDPSStore } or nil` → 181ac7b4a.
+   TestOffence 4/0 after.
+2. TestDebuffs "adds chaos hit damage taken ... Withering Disintegration" — two causes:
+   a. Two STALE NIL entries in src/Data/ModCache.lua ("You deal no Damage over Time",
+      "Withered you inflict also increases Chaos Hit Damage Taken") predate the parser
+      phrases (ModParser L6064 / L4704) and shadowed them at boot (Main.lua seeds
+      parseModCache from ModCache): customMods carrying that text parsed to nothing, so
+      the no-DoT flag never landed and TotalDotDPS stayed 31.999. Audit: cleared and
+      re-parsed all 1566 nil entries — exactly these two parse now (upstream's cache
+      carries a valid entry for the no-DoT line). Entries removed.
+   b. The `witheredStacksFromYou` asserts are dead code: no config option consumes that
+      input, so enemyDB:Override(nil, "WitheredStacksFromYou") is never set and the cap
+      math can't pass. Upstream removed the identical asserts in 4fbcaf912 (#2816);
+      mirrored the removal (6 lines).
+   → 0d3ab786b. TestDebuffs 3/0 after.
+
+Diagnostic artifacts: calc_offence_fix/probes/dbg_*.lua (throwaway; ModParser scan
+instrumentation reverted with git checkout). Full-suite re-run after both fixes:
+full_suite_u1.log — **1316 successes / 0 failures / 0 errors, 1108.5 s, exit 0**
+(baseline 1311 + 5 net-new tests from the U1 picks).
