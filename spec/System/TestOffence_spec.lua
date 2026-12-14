@@ -80,4 +80,53 @@ describe("TestOffence", function()
 		assert.is_true(negativeDPS > normalDPS)
 		assert.are.equal(normalDPS, calcFunc(normalOverride, true, options).FullDPS)
 	end)
+
+	-- B4: Swift Affliction maps its stat to BOTH Duration and DamagingAilmentDuration MORE;
+	-- reading both names in one calcLib.mod call applied it twice (0.8 x 0.8 = 0.64).
+	local function equipWeapon(slot, name)
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\n" .. name .. "\nQuality: 0")
+		build.itemsTab:AddDisplayItem()
+		build.itemsTab.slots[slot]:SetSelItemId(build.itemsTab.items[#build.itemsTab.items].id)
+	end
+
+	local function pasteSkillWithSwiftAffliction(skillLine)
+		build.skillsTab:PasteSocketGroup(skillLine .. "\nSwift Affliction I 1/0  1")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		build.calcsTab:BuildOutput()
+		runCallback("OnFrame")
+	end
+
+	it("applies Swift Affliction once to skill duration", function()
+		equipWeapon("Weapon 1", "War Spear")
+		pasteSkillWithSwiftAffliction("skillId:RakePlayer Rake 20/0  1")
+		-- Swift Affliction I is -20% Duration MORE; before B4 it counted twice: 0.64 instead of 0.80.
+		assert.are.equals(0.80, build.calcsTab.mainOutput.DurationMod)
+	end)
+
+	it("applies Swift Affliction once to skill duration on the dual-wield default attack", function()
+		equipWeapon("Weapon 1", "Marauding Mace")
+		equipWeapon("Weapon 2", "Marauding Mace")
+		pasteSkillWithSwiftAffliction("skillId:MeleeMaceMacePlayer Mace Strike 20/0  1")
+		assert.are.equals(0.80, build.calcsTab.mainOutput.DurationMod)
+	end)
+
+	it("applies Swift Affliction once to bleed duration", function()
+		equipWeapon("Weapon 1", "War Spear")
+		pasteSkillWithSwiftAffliction("skillId:RakePlayer Rake 20/0  1")
+		-- Base bleed duration is 8s (data.misc.BleedDurationBase); 8 x 0.80, not 8 x 0.64.
+		-- Regression guard: the ailment site must read DamagingAilmentDuration exactly once.
+		assert.are.equals(6.4, build.calcsTab.mainOutput.BleedDuration)
+	end)
+
+	it("applies Swift Affliction once to poison duration", function()
+		equipWeapon("Weapon 1", "Warmonger Bow")
+		build.configTab.input.customMods = "30% chance to poison"
+		pasteSkillWithSwiftAffliction("skillId:PoisonBurstArrowPlayer Poisonburst Arrow 20/0  1")
+		-- Base poison duration is 4s; Poisonburst Arrow's poisonDurationIsSkillDuration flag lives on
+		-- its burst sub-skill, so this exercises the DamagingAilmentDuration side of the XOR: 4 x 0.80.
+		-- ponytail: the skill-duration side (Duration read instead) has no data-reachable skill today;
+		-- upgrade path = a skill granting <ailment>DurationIsSkillDuration that inflicts the ailment.
+		assert.are.equals(3.2, build.calcsTab.mainOutput.PoisonDuration)
+	end)
 end)
