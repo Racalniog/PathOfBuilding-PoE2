@@ -671,8 +671,8 @@ damage). Don't model them as `output.Repeats`, which PoB treats as time-consumin
    count`.
 4. **Tul's Avalanche** (seals from blocks): take seals per use from the on-block event rate (the E1
    on-block increment) if present. Otherwise use 0 with an info message, marked as a ponytail.
-5. Fix the unit mix at 1350/1360 to `1.1 / totalCastSpeed`, and add the AreaSeal `hitTimeOverride`
-   guard.
+5. Fix the unit mix at 1350/1360 to `1.1 / useRate` (the attack-aware rate from step 1, not the
+   spell-only `totalCastSpeed`), and add the AreaSeal `hitTimeOverride` guard.
 
 **Specs:** rewrite `TestSeals`:
 
@@ -681,6 +681,28 @@ damage). Don't model them as `output.Repeats`, which PoB treats as time-consumin
 - Salvo projectiles are paced.
 - Mana per second is no longer divided by seal repeats.
 - Expand on Firestorm keeps Firestorm's hit time.
+
+**Implementation notes (2026-12-14):**
+
+- The sustained `DPS MORE` formulas in the DamageSeal and AreaSeal branches were unified onto the
+  same paced `SealsPerUse` (the old ad-hoc `1/(SealCooldown × totalCastSpeed × 1.1)` estimate
+  dropped the SealMax cap and used the spell-only rate; for spells `useRate == totalCastSpeed`, so
+  spell behaviour only loses the 1.1 margin).
+- `AverageBurstHits` set at skill level was squashed back to 1 by the per-pass overwrite
+  (`globalOutput.AverageBurstHits = output.AverageBurstHits or 1` in the pass loop). The pass now
+  falls back to the skill-level value, which also restores the DamageSeal burst view that was
+  silently dead (Unleash showed burst hits = 1 before).
+- The `UseMaxUnleash` `hitTimeOverride` is applied in the RapidFire branch too (step 1's rule is not
+  DamageSeal-specific): without it, wait-for-max would score 10 seals per use at full cast speed.
+- Firestorm's own hit time comes from its data (`fire_storm_fireball_delay_ms` → `hitTimeOverride`
+  = 0.2 s), so the AreaSeal guard keeps 0.2 instead of Expand's 8.4 s seal-up time. Side effect,
+  same as the DamageSeal precedent: when a skill has its own hit time, the seal branch's area/damage
+  mods are skipped entirely — recorded as a known ceiling.
+- Probe evidence (`calc_offence_fix/f4_prefix.log` / `f4_postfix.log`): Freezing Salvo Repeats
+  11 → 1, `SealsPerUse` = 1/(1.2 × 0.75) = 1.111, TotalDPS 1.7 → 3.6 (+111% MORE), ManaPS
+  11.5 → 126 (no more ÷ 11); FS+2 arrows Repeats 13 → 3 (projectile→repeat conversion kept);
+  Salvo projectiles 7 → 1.833; Tul's Repeats 5 → 1 with burst view kept at 5 and 0 paced echoes;
+  wait-for-max: `SealsPerUse` 10, `hitTimeOverride` 7.5, TotalDPS 2.1 (time-costed volley).
 
 ### F5: Thorns retaliation speed only for the hidden Thorns skill (S · low-medium)
 
@@ -785,7 +807,7 @@ Run the reference sweep after Phase 2 and again after Phase 3, and log the shift
 | F1b | Builds with separate impaling and extracting skills | partly back up (with approximations on) |
 | F2 | Show-average slams with Aftershock sources, and 1.0 tree Aftershock nodes | up |
 | F3 | Viper Strike, and other show-average skills with stacking ailments | down |
-| F4 | Freezing Salvo | Total DPS up (seal repeats add no DPS today), burst down, mana per second up |
+| F4 | Freezing Salvo | Total DPS up (seal repeats add no DPS today), burst view up (it was squashed to 1 by the per-pass overwrite), mana per second up |
 | F4 | Salvo, Tul's Avalanche | projectile count and trigger DPS scaled by it down; burst down |
 
 ---

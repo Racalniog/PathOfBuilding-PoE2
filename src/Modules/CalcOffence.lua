@@ -1172,14 +1172,10 @@ function calcs.offence(env, actor, activeSkill)
 	end
 	local canRepeat = repeatSkillTypesCheck(activeSkill.skillTypes)
 	output.Repeats = 1 + (canRepeat and skillModList:Sum("BASE", skillCfg, "RepeatCount") or 0)
-	if canRepeat and skillModList:Flag(nil, "HasSeals") and not skillModList:Flag(nil, "NoRepeatBonuses") and not skillModList:Flag(nil, "DamageSeal") then
-		-- Self-sealing skill (Freezing Salvo family): each broken Seal repeats the skill. The DamageSeal family
-		-- (Unleash/Zarokh's Revolt) already models repeats via the burst path, so it is excluded here.
-		local sealRepeats = skillModList:Sum("BASE", skillCfg, "SealCount") * skillModList:Sum("BASE", skillCfg, "RapidFireRepeatsPerBrokenSeal")
-		if sealRepeats > 0 then
-			output.Repeats = output.Repeats + sealRepeats
-		end
-	end
+	-- F4 (gate G3): seal-broken repeats (Freezing Salvo family) are no longer added to
+	-- output.Repeats — Repeats models time-consuming executions (cost ÷ R, cooldown cap × R,
+	-- repeat bonuses scale). They are paced as extra hits per use in the seal block below,
+	-- following the DamageSeal precedent.
 	if skillModList:Flag(skillCfg, "AdditionalProjectilesAddRepeatsInstead") then
 		-- Modifiers to number of projectiles instead apply to repeats (Freezing Salvo).
 		local additionalProjectiles = (skillModList:Sum("BASE", skillCfg, "ProjectileCount") + 2 * skillModList:Sum("BASE", skillCfg, "TwoAdditionalProjectilesChance") / 100 + skillModList:Sum("BASE", skillCfg, "SurpassingProjectileChance") / 100 - 1) * skillModList:More(skillCfg, "ProjectileCount")
@@ -1361,6 +1357,45 @@ function calcs.offence(env, actor, activeSkill)
 			output.TimeMaxSeals = output.SealCooldown * output.SealMax
 		end
 
+		-- F4: seals per use. useRate is the uses-per-second estimate: cast speed for spells, main-hand
+		-- attack rate for attacks (scaled by the skill's own SkillAttackTime multiplier, as the pass
+		-- speed model does). SealsPerUse caps the gain rate at SealMax per cast; "wait for Max Seals"
+		-- (UseMaxUnleash) holds the full volley, so every cast spends SealMax.
+		-- ponytail: the use-rate estimate ignores action speed and flat base-time adders; upgrade path
+		-- is env.approxPrev.Speed in the approximations second pass.
+		local useRate = totalCastSpeed
+		if activeSkill.skillTypes[SkillType.Attack] then
+			useRate = (actor.weaponData1.AttackRate or 1) / m_max(calcLib.mod(skillModList, skillCfg, "SkillAttackTime"), 0.01)
+		end
+		if output.SealCooldown then
+			output.SealsPerUse = skillModList:Flag(nil, "UseMaxUnleash") and output.SealMax or m_min(output.SealMax, 1 / (useRate * output.SealCooldown))
+		end
+
+		if canRepeat and not skillModList:Flag(nil, "DamageSeal") and skillModList:Sum("BASE", skillCfg, "RapidFireRepeatsPerBrokenSeal") > 0 then
+			-- Self-sealing skill (Freezing Salvo; Tul's Avalanche gains its seals from blocks): each
+			-- broken Seal repeats the skill. Modelled as extra hits per use (DamageSeal precedent):
+			-- DPS MORE scales sustained damage by the paced seals per use; AverageBurstHits keeps the
+			-- all-seals burst view. Block-gained seals have no interval to pace against, so they score
+			-- 0 sustained (ponytail: an on-block event-rate model would replace this).
+			-- getSkillNameFromFlag only handles FLAG mods; RapidFireRepeatsPerBrokenSeal is a BASE
+			-- stat, so look the source up directly and fall back to a static label.
+			local rapidFireSource = skillModList:Tabulate("BASE", nil, "RapidFireRepeatsPerBrokenSeal")
+			rapidFireSource = rapidFireSource and rapidFireSource[1] and rapidFireSource[1].mod and rapidFireSource[1].mod.source
+			local rapidFireSkillData = rapidFireSource and env.data.skills[rapidFireSource:gsub("Skill:", "")]
+			local skillName = rapidFireSkillData and rapidFireSkillData.name or "Support"
+			local rapidFireRepeats = skillModList:Sum("BASE", skillCfg, "RapidFireRepeatsPerBrokenSeal")
+			env.player.mainSkill.skillModList:NewMod("DPS", "MORE", (output.SealsPerUse or 0) * rapidFireRepeats * calcLib.mod(skillModList, skillCfg, "SealRepeatPenalty") * 100, skillName)
+			output.AverageBurstHits = 1 + output.SealMax * rapidFireRepeats
+			if skillModList:Flag(nil, "UseMaxUnleash") and not skillData.hitTimeOverride then
+				-- Waiting for the max volley: every cast spends SealMax seals, so the cast is
+				-- time-costed at the full seal-up time (same model as the DamageSeal branch).
+				env.player.mainSkill.skillData.hitTimeOverride = m_max(output.TimeMaxSeals, 1.1 / useRate)
+			end
+			if breakdown and not output.SealsPerUse then
+				breakdown.SealPacing = { "Block-gained seals: no interval to pace against — echoes are not scored per use" }
+			end
+		end
+
 		if skillModList:Flag(nil, "DamageSeal") then
 			output.AverageBurstHits = output.SealMax
 		end
@@ -1371,20 +1406,20 @@ function calcs.offence(env, actor, activeSkill)
 					local mod = value.mod
 					skillModList:NewMod("CritChance", "INC", mod.value, mod.source, mod.flags, mod.keywordFlags, unpack(mod))
 				end
-				env.player.mainSkill.skillModList:NewMod("DPS", "MORE", (output.SealMax * calcLib.mod(skillModList, skillCfg, "SealRepeatPenalty")) * 100, skillName)
-				env.player.mainSkill.skillData.hitTimeOverride = m_max(output.TimeMaxSeals, totalCastSpeed * 1.1)
+				env.player.mainSkill.skillModList:NewMod("DPS", "MORE", (output.SealsPerUse or 0) * calcLib.mod(skillModList, skillCfg, "SealRepeatPenalty") * 100, skillName)
+				env.player.mainSkill.skillData.hitTimeOverride = m_max(output.TimeMaxSeals, 1.1 / useRate)
 			else
-				env.player.mainSkill.skillModList:NewMod("DPS", "MORE", round(1 / output.SealCooldown / (totalCastSpeed * 1.1) * calcLib.mod(skillModList, skillCfg, "SealRepeatPenalty") * 100, 2), skillName)
+				env.player.mainSkill.skillModList:NewMod("DPS", "MORE", round((output.SealsPerUse or 0) * calcLib.mod(skillModList, skillCfg, "SealRepeatPenalty") * 100, 2), skillName)
 			end
 		end
-		if skillModList:Flag(nil, "AreaSeal") then
+		if skillModList:Flag(nil, "AreaSeal") and not skillData.hitTimeOverride then
 			local skillName = getSkillNameFromFlag(skillModList, "AreaSeal") or "Support"
 			local sealArea = (calcLib.mod(skillModList, skillCfg, "SealRepeatPenalty") - 1) * 100
 			if skillModList:Flag(nil, "UseMaxUnleash") then
 				env.player.mainSkill.skillModList:NewMod("AreaOfEffect", "INC", output.SealMax * sealArea, skillName)
-				env.player.mainSkill.skillData.hitTimeOverride = m_max(output.TimeMaxSeals, totalCastSpeed * 1.1)
+				env.player.mainSkill.skillData.hitTimeOverride = m_max(output.TimeMaxSeals, 1.1 / useRate)
 			else
-				env.player.mainSkill.skillModList:NewMod("AreaOfEffect", "INC", round(1 / output.SealCooldown / totalCastSpeed * sealArea, 2), skillName)
+				env.player.mainSkill.skillModList:NewMod("AreaOfEffect", "INC", round((output.SealsPerUse or 0) * sealArea, 2), skillName)
 			end
 		end
 
@@ -1526,9 +1561,10 @@ function calcs.offence(env, actor, activeSkill)
 			local projBase = skillModList:Sum("BASE", skillCfg, "ProjectileCount") + 2 * skillModList:Sum("BASE", skillCfg, "TwoAdditionalProjectilesChance") / 100 + skillModList:Sum("BASE", skillCfg, "SurpassingProjectileChance") / 100
 			local projMore = skillModList:More(skillCfg, "ProjectileCount")
 			-- Seal-based additional projectiles (Salvo family): seals broken on use fire extra projectiles.
+			-- F4: paced per use (UseMaxUnleash yields SealMax), not the max-seal count.
 			local sealAdditionalProjectiles = skillModList:Sum("BASE", skillCfg, "AdditionalProjectilesPerBrokenSeal")
-			if sealAdditionalProjectiles > 0 and (output.SealMax or 0) > 0 then
-				projBase = projBase + output.SealMax * sealAdditionalProjectiles
+			if sealAdditionalProjectiles > 0 and (output.SealsPerUse or 0) > 0 then
+				projBase = projBase + output.SealsPerUse * sealAdditionalProjectiles
 			end
 			output.ProjectileCount = projBase * projMore
 		end
@@ -2801,6 +2837,10 @@ function calcs.offence(env, actor, activeSkill)
 			output.AverageBurstHits = skillData.averageBurstHits
 		elseif output.Repeats and output.Repeats > 1 then
 			output.AverageBurstHits = output.Repeats
+		elseif globalOutput.AverageBurstHits then
+			-- F4: the seal block sets AverageBurstHits at skill level (all-seals burst view); without
+			-- this fallback the per-pass value squashes it back to 1 at the burst-damage line below.
+			output.AverageBurstHits = globalOutput.AverageBurstHits
 		end
 
 		-- Calculate hit chance
