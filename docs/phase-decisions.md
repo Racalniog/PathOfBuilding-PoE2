@@ -2931,3 +2931,46 @@ Verification: TestBuildOptimizer_spec.lua 36/0/0/0 (inc15_fullspec.log; new spec
 exact budget cost, including a weapon-set branch promotion" asserts predicted == actual for up to 5
 unallocated nodes); reload check FAILURES 0 (reload_check_inc15.log). The existing weapon-set budget
 spec (points=30) still passes; a probe confirmed the budget holds at points=25 (used-min=25).
+
+
+## D-052 (2026-12-15, agent): buildOptimizerReviewPlan Increment 2.2 — preserve a worker tree's attribute choices across parallel tree workers
+
+Increment 2.2 of docs/buildOptimizerReviewPlan.md (task #32). Changes in src/Modules/BuildOptimizer.lua
+and src/OptimizeBuild.lua.
+
+**Root cause**: searchTree handed a worker's tree back to the parent with `state.hashOverrides = { }`,
+wiping the attribute choices. RestoreUndoState therefore restored the worker's attribute nodes
+unswitched (0 stats), the parent scored a broken tree, and a winning worker tree was falsely rejected --
+silently losing the worker variant. (This only bites when the tree actually contains allocated
+attribute nodes, i.e. the build allocated "choose Strength OR Dexterity OR Intelligence" nodes.)
+
+**Fix**:
+- attributeAssignments(spec) (new; exposed as optimizer.AttributeAssignments for specs): maps each
+  allocated attribute node id to its option index, recovered by matching spec.hashOverrides[id].dn
+  (the chosen option's name, e.g. "Strength") against tree.nodes[id].options[i].name. (All options of
+  an attribute node share the same node id; only the name differs, so name is the discriminator.)
+- optimizer.RunTreeVariant now returns (score, nodeIds, attributeAssignments); OptimizeBuild.lua's
+  worker serialises the attrs into its result file.
+- searchTree: the restore state keeps the base's hashOverrides (copyTable(base.hashOverrides, true)),
+  and after RestoreUndoState the parent re-applies the worker's assignments with switchAttributeNode
+  for each (id, idx) in result.attrs, defaulting any allocated isAttribute node the worker did not
+  report to Strength (index 1) for backward compatibility with an old worker. Then
+  spec:BuildAllDependsAndPaths() before re-evaluating.
+- switchAttributeNode is forward-declared (it is defined below searchTree) so searchTree can call it.
+
+**Ordering note**: searchTree runs on the FIRST round only (a fresh tree, `used == 0`), before
+assignAttributes runs (a later phase), so base.hashOverrides is empty at searchTree time and the
+worker's attrs are the sole source of attribute choices for the restored tree -- which is exactly the
+fix. Later rounds use growTree/refineTree, not searchTree.
+
+**The plan's mock-spawnWorker test ("parent's re-evaluated score matches the worker's within 1e-6") is
+NOT feasible in-process**: a build reloaded from the worker's job xml loses its main-skill selection in
+headless mode (mainSocketGroup nil), so RunTreeVariant returns a degenerate score (~1e-7) regardless of
+this fix -- verified with probes dbg_inc22_rtv/rtv2 (nodes=24 but score=5e-07 after a full Optimize +
+reload). The shipped spec ("keeps a worker tree's attribute choices when re-evaluating it in the
+parent") instead asserts the observable contract: optimizer.AttributeAssignments maps every allocated
+attribute node to a valid option index (1..#options) on a Warrior/Titan/Hammer of the Gods build
+(5 nodes checked), and RunTreeVariant returns the (score, nodeIds, attrs) 3-tuple.
+
+Verification: TestBuildOptimizer_spec.lua 37/0/0/0 (inc15_fullspec.log); reload check FAILURES 0
+(reload_check_inc15.log).

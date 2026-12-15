@@ -174,7 +174,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - Round-2 spec with `weaponSets = true` and `points = 25` asserting `used - min(set1Used, set2Used) <= options.points` after every round.
   - `Acolyte of Chayula` ascendancy spec asserting all 8 ascendancy points and the free multiple-choice option are allocated.
 
-### [ ] Increment 2.2: Preserve attribute `hashOverrides` across parallel tree workers
+### [x] Increment 2.2: Preserve attribute `hashOverrides` across parallel tree workers
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`searchTree` L2495, `RunTreeVariant` L2517), [OptimizeBuild.lua](../src/OptimizeBuild.lua#L194)
 - **Root cause:** `RunTreeVariant` returns only `allocatedNodeIds(build.spec)`, and `searchTree` (L2498) wipes `state.hashOverrides = { }`. Restored attribute nodes become unswitched (0 stats), making the parent score a broken tree and falsely reject winning worker trees.
 - **Changes:**
