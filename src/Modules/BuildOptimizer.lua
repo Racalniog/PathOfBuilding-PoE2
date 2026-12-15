@@ -237,6 +237,7 @@ local function recoveryRate(output, env)
 	local life = output.ComprehensiveNetLifeRegen or ((output.NetLifeRegen or output.LifeRegenRecovery or 0) + (output.LifeRecoupRecoveryAvg or 0) - (output.LifeLossLostAvg or 0))
 	local shield = output.ComprehensiveNetEnergyShieldRegen or ((output.NetEnergyShieldRegen or output.EnergyShieldRegenRecovery or 0) + (output.EnergyShieldRecoupRecoveryAvg or 0))
 	local flasks = env and env.flasks
+	local wardStrip = 0
 	if flasks and next(flasks) then
 		-- The flask's recovery mods carry the flask's name as their source
 		local byName = { }
@@ -257,6 +258,11 @@ local function recoveryRate(output, env)
 			return gen * inc * (1 + modDB:Sum("INC", nil, "FlaskChargeRecovery") / 100)
 		end
 		local derived = approxOn and { Life = genRate("Life") } or nil
+		-- Zealot's Oath turns Life recovery into Energy Shield recovery: the engine zeroes LifeRegenRecovery,
+		-- so subtracting the Life Flask's full LifeRecovery from `life` would produce a large negative rate and
+		-- slash survivability. Skip that subtraction when the build runs on Zealot's Oath and its Life regen is
+		-- not already covered by on-kill recovery (the only other Life source the engine keeps).
+		local zealotsOath = modDB:Flag(nil, "ZealotsOath") and (output.LifeRegenRecovery or 0) <= (output.LifeOnKillApproxRecovery or 0)
 		for _, resource in ipairs({ "Life", "EnergyShield" }) do
 			local rateMod = output[resource .. "RecoveryRateMod"] or 1
 			local flaskShare = modDB:Sum("BASE", nil, "FlaskUptimeShare") / 100
@@ -265,10 +271,18 @@ local function recoveryRate(output, env)
 				local item = byName[entry.mod.source]
 				if item then
 					local share = flaskShare
-					local gen = derived and derived[resource]
+					-- A Life flask that applies to Energy Shield / Ward generates Life-flask charges, so its
+					-- uptime share must come from the Life channel, not the (absent) EnergyShield channel
+					local gen = derived and (derived[resource] or (item.base.subType == "Life" and derived.Life))
 					local flaskData = item.flaskData
 					if gen and gen > 0 and flaskData and flaskData.duration > 0 and flaskData.chargesUsed > 0 then
-						share = m_min(1, gen * flaskData.duration / flaskData.chargesUsed)
+						-- Scale duration / charges the way CalcPerform does, so the charge-economy uptime matches the
+						-- engine's flask rate (duration INC / recovery-rate INC; charges used INC)
+						local durInc = 1 + modDB:Sum("INC", nil, "FlaskDuration") / 100
+						local rateInc = (1 + modDB:Sum("INC", nil, "FlaskRecoveryRate") / 100) * (1 + modDB:Sum("INC", nil, "FlaskLifeRecoveryRate") / 100)
+						local chargesUsed = m_max(1e-6, 1 + modDB:Sum("INC", nil, "FlaskChargesUsed") / 100)
+						local duration = flaskData.duration * durInc / rateInc
+						share = m_min(1, gen * duration / (flaskData.chargesUsed * chargesUsed))
 					end
 					total = total + entry.value
 					kept = kept + entry.value * share
@@ -276,10 +290,38 @@ local function recoveryRate(output, env)
 			end
 			local rate = (total - kept) * rateMod
 			if resource == "Life" then
-				life = life - rate
+				if not zealotsOath then
+					life = life - rate
+				end
 			else
 				shield = shield - rate
 			end
+		end
+		-- LifeFlaskRecoveryAppliesToWard adds a WardRecovery mod from a Life flask, which the engine counts in
+		-- WardRegenRecovery (added back at the end of this function). Strip the flask's share of it, the same way
+		-- the Life / Energy Shield recovery above is stripped, so the ward term is not double-counted at full rate.
+		do
+			local rateMod = output.WardRecoveryRateMod or 1 -- the engine's Ward loop uses the same or-1 fallback
+			local flaskShare = modDB:Sum("BASE", nil, "FlaskUptimeShare") / 100
+			local total, kept = 0, 0
+			for _, entry in ipairs(modDB:Tabulate("BASE", nil, "WardRecovery")) do
+				local item = byName[entry.mod.source]
+				if item then
+					local share = flaskShare
+					local gen = derived and derived.Life
+					local flaskData = item.flaskData
+					if gen and gen > 0 and flaskData and flaskData.duration > 0 and flaskData.chargesUsed > 0 then
+						local durInc = 1 + modDB:Sum("INC", nil, "FlaskDuration") / 100
+						local rateInc = (1 + modDB:Sum("INC", nil, "FlaskRecoveryRate") / 100) * (1 + modDB:Sum("INC", nil, "FlaskLifeRecoveryRate") / 100)
+						local chargesUsed = m_max(1e-6, 1 + modDB:Sum("INC", nil, "FlaskChargesUsed") / 100)
+						local duration = flaskData.duration * durInc / rateInc
+						share = m_min(1, gen * duration / (flaskData.chargesUsed * chargesUsed))
+					end
+					total = total + entry.value
+					kept = kept + entry.value * share
+				end
+			end
+			wardStrip = (total - kept) * rateMod
 		end
 	end
 	-- Energy Shield / Life recharge: the engine computes the per-second rate and stops it when hit.
@@ -302,7 +344,7 @@ local function recoveryRate(output, env)
 	-- survivability pool.
 	-- ponytail: the remnant terms are per-second rates off configured event rates, like the rest of this
 	-- function; upgrade path = the damage-taken-per-second simulation the recovery term already waits for.
-	return life + shield + (output.LifeLeechRate or 0) + (output.LifeOnHitRate or 0) + (output.EnergyShieldLeechRate or 0) + (output.EnergyShieldOnHitRate or 0) + (output.WardRegenRecovery or 0) + (output.RemnantWardRecovery or 0) + (output.RemnantLifeRecovery or 0)
+	return life + shield + (output.LifeLeechRate or 0) + (output.LifeOnHitRate or 0) + (output.EnergyShieldLeechRate or 0) + (output.EnergyShieldOnHitRate or 0) + ((output.WardRegenRecovery or 0) - wardStrip) + (output.RemnantWardRecovery or 0) + (output.RemnantLifeRecovery or 0)
 end
 
 -- The survivability of an output: its effective hit pool plus what the horizon's worth of recovery
@@ -318,14 +360,31 @@ function optimizer.Survivability(output, horizon, env)
 	local ehp = tonumber(output.TotalEHP) or 1
 	if ehp >= 1e12 then
 		-- ponytail: a hit pool the engine thinks is endless (recovery outpaces the default enemy) is capped, so such builds
-		-- rank highest instead of scoring 0; a flat cap would tie them all, so the tie-break is the biggest single hit the
-		-- build survives (a higher maximum hit taken survives bigger hits), scaled by 1e4 to stay far above the comparison
-		-- epsilon (1e-6 of 1e12). Upgrade path = the damage-taken-per-second simulation the recovery term already waits for
-		local maxHit = 0
+		-- rank highest instead of scoring 0; a flat cap would tie them all, so the tie-break is the SMALLEST finite hit the
+		-- build survives (the weakest link: the hit that kills it first), not the largest -- m_max rewarded stacking one
+		-- resistance while leaving another type one hit away from death. Scaled by 1e4 to stay far above the comparison
+		-- epsilon (1e-6 of 1e12). Chaos Inoculation makes ChaosMaximumHitTaken math.huge, so a non-finite hit is skipped
+		-- (m_max would turn ehp into math.huge and scoreOutput into 0); when every hit is non-finite, fall back to the
+		-- engine's second-minimum. Upgrade path = the damage-taken-per-second simulation the recovery term already waits for
+		local weakest = m_huge
 		for _, damageType in ipairs({ "Physical", "Fire", "Cold", "Lightning", "Chaos" }) do
-			maxHit = m_max(maxHit, tonumber(output[damageType .. "MaximumHitTaken"]) or 0)
+			local hit = tonumber(output[damageType .. "MaximumHitTaken"])
+			-- a missing damage type (nil) is not a weak link, it is simply absent; only a present, finite hit ranks
+			if hit and hit == hit and hit < m_huge and hit < weakest then
+				weakest = hit
+			end
 		end
-		ehp = 1e12 * (1 + maxHit / 1e4)
+		if weakest == m_huge then
+			-- every hit is non-finite (e.g. pure Chaos Inoculation): fall back to the engine's second-minimum
+			local second = tonumber(output.SecondMinimalMaximumHitTaken) or 0
+			if second == second and second < m_huge then
+				weakest = second
+			end
+		end
+		if weakest == m_huge then
+			weakest = 0
+		end
+		ehp = 1e12 * (1 + weakest / 1e4)
 	end
 	ehp = ehp >= 1 and ehp or 1
 	if not (horizon > 0) then
@@ -3893,6 +3952,7 @@ local function newContext(build, options)
 end
 optimizer.NewContext = newContext
 optimizer.CalcOutput = calcOutput -- for specs: one evaluation with an override
+optimizer.RecoveryRate = recoveryRate -- for specs: the recovery term Survivability scores
 
 local function gearStep(ctx, round, allowUniques)
 	local score

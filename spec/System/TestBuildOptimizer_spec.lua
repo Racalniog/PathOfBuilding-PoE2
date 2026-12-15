@@ -441,18 +441,55 @@ describe("BuildOptimizer", function()
 		assert.is_truthy(optimizer.ConfigReport(build, options):match("Recovery in the survivability score: on, 4 seconds"))
 	end)
 
-	it("breaks the tie between endless hit pools by the biggest hit the build survives", function()
+	it("breaks the tie between endless hit pools by the smallest hit the build survives", function()
 		-- A finite pool below the cap is untouched
 		assert.are.equals(5e4, optimizer.Survivability({ TotalEHP = 5e4 }, 0))
-		-- An endless pool is capped above every finite one, and two endless builds rank by maximum hit taken
+		-- An endless pool is capped above every finite one, and two endless builds rank by their WEAKEST finite hit
+		-- (the hit that kills them first), not the biggest -- D-048/1.5: m_max rewarded stacking one resistance while
+		-- leaving another type one hit away from death
 		local small = optimizer.Survivability({ TotalEHP = 1e20, PhysicalMaximumHitTaken = 1000, FireMaximumHitTaken = 500 }, 0)
 		local big = optimizer.Survivability({ TotalEHP = 1e30, PhysicalMaximumHitTaken = 9000, FireMaximumHitTaken = 26000 }, 0)
 		assert.is_true(small > 1e12 and big > small)
-		assert.are.equals(1e12 * (1 + 26000 / 1e4), big)
+		assert.are.equals(1e12 * (1 + 500 / 1e4), small)
+		assert.are.equals(1e12 * (1 + 9000 / 1e4), big)
 		-- The spread between two endless builds stays far above the comparison epsilon (1e-6), so better() can tell them apart
 		assert.is_true(big - small > 1e12 * 1e-6)
+		-- A non-finite hit (Chaos Inoculation makes ChaosMaximumHitTaken math.huge) is skipped, not taken as the weakest
+		-- link: m_max would turn ehp into math.huge and scoreOutput into 0
+		local ci = optimizer.Survivability({ TotalEHP = 1e20, PhysicalMaximumHitTaken = 5000, FireMaximumHitTaken = 3000, ChaosMaximumHitTaken = math.huge }, 0)
+		assert.is_true(ci > 1e12 and ci < math.huge)
+		assert.are.equals(1e12 * (1 + 3000 / 1e4), ci)
 		-- An endless pool without any maximum hit taken still outranks a finite one
 		assert.are.equals(1e12, optimizer.Survivability({ TotalEHP = 1e20 }, 0))
+	end)
+
+	it("does not slash survivability under Zealot's Oath with a Life Flask active", function()
+		-- Zealot's Oath turns Life recovery into Energy Shield recovery: the engine zeroes LifeRegenRecovery, so the
+		-- Life Flask's LifeRecovery must not be subtracted from the (zeroed) Life pool -- that produced a large negative
+		-- recovery rate and slashed survivability. D-048/1.5: skip the subtraction when Zealot's Oath is on and Life
+		-- regen is not already covered by on-kill recovery.
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Warrior", skill = "Molten Crash" }))
+		local options = copyTable(quickOptions)
+		options.flasks = true
+		optimizer.Optimize(build, options)
+		local env = build.calcsTab.mainEnv
+		local output = build.calcsTab.mainOutput
+		local modDB = env.player.modDB
+		-- a Life Flask with a 100/s LifeRecovery mod, registered as an active flask
+		local flask = { name = "Test Life Flask", base = { subType = "Life" }, flaskData = { duration = 5, chargesUsed = 10 } }
+		env.flasks[flask] = true
+		modDB:AddMod(modLib.createMod("LifeRecovery", "BASE", 100, "Test Life Flask"))
+		-- the engine's behaviour under Zealot's Oath: LifeRegenRecovery is zeroed
+		output.LifeRegenRecovery = 0
+		output.ComprehensiveNetLifeRegen = nil
+		output.NetLifeRegen = nil
+		-- without Zealot's Oath the flask's recovery is subtracted from the (zeroed) Life pool: negative
+		local noOath = optimizer.RecoveryRate(output, env)
+		assert.is_true(noOath < 0)
+		-- with Zealot's Oath the subtraction is skipped, so the rate is not pushed negative by the flask
+		modDB:AddMod(modLib.createMod("ZealotsOath", "FLAG", 1, "test"))
+		local withOath = optimizer.RecoveryRate(output, env)
+		assert.is_true(withOath > noOath)
 	end)
 
 	it("restarts the search from the starting build and keeps the best result", function()
