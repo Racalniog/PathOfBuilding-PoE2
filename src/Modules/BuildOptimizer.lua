@@ -2430,6 +2430,40 @@ local function remainingPoints(ctx, ascendancy)
 	return passiveBudget(ctx) - (used - m_min(set1Used or 0, set2Used or 0))
 end
 
+-- The exact passive-budget cost of allocating `node`: the net delta in `used - min(set1Used, set2Used)` that
+-- spec:AllocNode would cause. #node.path is NOT that cost: a normal allocation (allocMode 0) that paths through an
+-- allocated weapon-set branch promotes that branch back to normal pathing (GetEffectiveAllocationPath), and a 0-cost
+-- isMultipleChoiceOption node costs 0. The budget is `used - min(set1Used, set2Used)` where `used` counts every
+-- non-ascendancy allocated node (weapon-set nodes counted in `used` AND their set counter), so budget = normalNodes +
+-- max(set1Used, set2Used). Promoting a weapon-set node to normal leaves `used` unchanged but drops it from the set
+-- counter (lowering max); a fresh normal node adds 1 to `used`.
+-- Returns the effective path and its budget cost, or nil when the node has no path (cannot be allocated).
+local function effectivePathAndBudgetCost(spec, node)
+	local path = spec:GetEffectiveAllocationPath(node)
+	if not path or #path == 0 then
+		return nil, nil
+	end
+	local used, _, _, _, set1Used, set2Used = spec:CountAllocNodes()
+	local newUsed, newSet1, newSet2 = used, set1Used or 0, set2Used or 0
+	for _, pathNode in ipairs(path) do
+		if not pathNode.alloc then
+			-- a fresh normal node (AllocNode sets allocMode 0 for a normal alloc); a multiple-choice option is free
+			if not pathNode.isMultipleChoiceOption then
+				newUsed = newUsed + 1
+			end
+		elseif pathNode.allocMode and pathNode.allocMode ~= 0 and not pathNode.ascendancyName then
+			-- an allocated weapon-set node the path promotes to normal: it leaves its set counter, `used` unchanged
+			if pathNode.allocMode == 1 then
+				newSet1 = newSet1 - 1
+			else
+				newSet2 = newSet2 - 1
+			end
+		end
+	end
+	local cost = (newUsed - m_min(newSet1, newSet2)) - (used - m_min(set1Used or 0, set2Used or 0))
+	return path, cost
+end
+
 local function isTreeCandidate(node, ascendancy)
 	if node.alloc or not node.path or (node.pathDist or 1000) >= 1000 then
 		return false
@@ -2632,19 +2666,42 @@ local function growTree(ctx, ascendancy)
 			end
 			log(ctx, "      passive combination: %s", t_concat(names, " + "))
 		end
+		local allocBefore = 0
+		for _ in pairs(spec.allocNodes) do
+			allocBefore = allocBefore + 1
+		end
 		for _, node in ipairs(best.targets) do
 			-- Allocation rebuilds the node tables when attribute nodes are switched, so look the node up again
 			local target = spec.nodes[node.id]
-			if target and not target.alloc and target.path and #target.path <= remainingPoints(ctx, ascendancy) then
-				spec:AllocNode(target)
+			if target and not target.alloc and target.path then
+				-- The exact budget cost, not #target.path: a normal allocation through a weapon-set branch promotes that
+				-- branch (GetEffectiveAllocationPath) and costs more than the stored path length, which would overflow the
+				-- point budget (Increment 2.1)
+				if ascendancy then
+					if #target.path <= remainingPoints(ctx, ascendancy) then
+						spec:AllocNode(target)
+					end
+				else
+					local _, budgetCost = effectivePathAndBudgetCost(spec, target)
+					if budgetCost and budgetCost <= remainingPoints(ctx, ascendancy) then
+						spec:AllocNode(target)
+					end
+				end
 			end
 		end
 		steps = steps + 1
 		log(ctx, "  tree step %d: remaining=%d score=%.1f", steps, remaining, base)
 		local remainingAfter = remainingPoints(ctx, ascendancy)
-		if remainingAfter >= remaining then
-			-- No progress: the best candidate was a multiple-choice option (or otherwise
-			-- non-budget node) that did not reduce the remaining points. Stop.
+		-- Increment 2.1: a 0-cost isMultipleChoiceOption node (a free ascendancy choice) does not reduce the remaining
+		-- points, so progress is detected by whether the allocation grew, not solely by the remaining counter -- otherwise
+		-- a free multiple-choice option stops the loop with ascendancy points unspent
+		local allocCount = 0
+		for _ in pairs(spec.allocNodes) do
+			allocCount = allocCount + 1
+		end
+		if remainingAfter >= remaining and allocCount == allocBefore then
+			-- No progress: the best candidate was a multiple-choice option (or otherwise non-budget node) that did not
+			-- reduce the remaining points and did not allocate anything. Stop.
 			break
 		end
 	end
@@ -2684,7 +2741,10 @@ local function refineTree(ctx)
 		spec:DeallocNode(worst)
 		growTree(ctx, false)
 		local score = eval(ctx)
-		if better(ctx, score, cur) then
+		-- Increment 2.1: only keep the re-grown tree when it is within the point budget and actually better; a
+		-- weapon-set branch can free 0 budget points when set1Used == set2Used, so a removal that does not free budget
+		-- is a wasted attempt
+		if remainingPoints(ctx, false) >= 0 and better(ctx, score, cur) then
 			cur = score
 			fails = 0
 			tried = { }
@@ -3246,7 +3306,7 @@ local function optimizeWeaponSets(ctx, allowUniques)
 		-- Weapon-set passives
 		local limit = build.maxWeaponSets or 24
 		local failed = { }
-		local function convertToSet1(count)
+		local function convertToSet1(count, blockedForSet1)
 			-- Leaves first: a normal passive may not hang off a weapon-set passive
 			local converted = 0
 			local progress = true
@@ -3256,6 +3316,7 @@ local function optimizeWeaponSets(ctx, allowUniques)
 				for _, id in ipairs(ids) do
 					local node = spec.allocNodes[id]
 					if converted < count and node and (node.allocMode or 0) == 0 and not failed[id] and not node.ascendancyName and not node.isAttribute
+					and not (blockedForSet1 and blockedForSet1[id])
 					and (node.type == "Normal" or node.type == "Notable") and not node.containJewelSocket then
 						local leaf = true
 						for _, depNode in ipairs(node.depends or { }) do
@@ -3343,8 +3404,32 @@ local function optimizeWeaponSets(ctx, allowUniques)
 			end
 			-- Every set 2 point has to be matched by a passive that moves to set 1
 			local needed = m_max(0, (set2Used + #best.path) - set1Used)
+			-- Increment 2.1: convertToSet1 must not convert the normal leaf that best.path branches off of (its root and
+			-- normal ancestors) -- converting it to set 1 would invalidate best.path for set 2 and force an undo + break
+			local blockedForSet1 = nil
+			do
+				blockedForSet1 = { }
+				local root = best.path.root
+				local guard = 0
+				while root and guard < 1000 do
+					guard = guard + 1
+					if root.allocMode and root.allocMode ~= 0 then
+						break
+					end
+					blockedForSet1[root.id] = true
+					-- walk up to the next normal ancestor
+					local nextRoot
+					for _, depNode in ipairs(root.depends or { }) do
+						if depNode ~= root and not depNode.ascendancyName then
+							nextRoot = depNode
+							break
+						end
+					end
+					root = nextRoot
+				end
+			end
 			local undo = spec:CreateUndoState()
-			if needed > 0 and convertToSet1(needed) < needed then
+			if needed > 0 and convertToSet1(needed, blockedForSet1) < needed then
 				spec:RestoreUndoState(undo)
 				break
 			end
@@ -3981,6 +4066,7 @@ end
 optimizer.NewContext = newContext
 optimizer.CalcOutput = calcOutput -- for specs: one evaluation with an override
 optimizer.RecoveryRate = recoveryRate -- for specs: the recovery term Survivability scores
+optimizer.EffectivePathAndBudgetCost = effectivePathAndBudgetCost -- for specs: the exact budget cost of a node
 
 local function gearStep(ctx, round, allowUniques)
 	local score

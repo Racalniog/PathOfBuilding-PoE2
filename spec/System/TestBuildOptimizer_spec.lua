@@ -336,6 +336,38 @@ describe("BuildOptimizer", function()
 		assert.is_truthy(optimizer.BlindSpotReport(build, options):match("== Strong options the engine could not fully evaluate =="))
 	end)
 
+	it("prices a passive's exact budget cost, including a weapon-set branch promotion", function()
+		-- D-051/2.1: #node.path is not the budget cost -- a normal allocation through a weapon-set branch promotes that
+		-- branch (GetEffectiveAllocationPath) and costs more than the stored path length. effectivePathAndBudgetCost
+		-- returns the exact delta in `used - min(set1Used, set2Used)`, which is what the allocation guard must compare
+		-- against the remaining points (otherwise the point budget overflows).
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark" }))
+		local options = copyTable(quickOptions)
+		options.auxSkills = true
+		options.weaponSets = true
+		options.treeWidth = 2
+		options.points = 30
+		optimizer.Optimize(build, options)
+		local spec = build.spec
+		local function usedMinusMin()
+			local used, _, _, _, s1, s2 = spec:CountAllocNodes()
+			return used - math.min(s1 or 0, s2 or 0)
+		end
+		local checked = 0
+		for _, node in pairs(spec.nodes) do
+			if not node.alloc and not node.ascendancyName and node.path and #node.path > 0 and node.type ~= "Socket" and checked < 5 then
+				local _, predicted = optimizer.EffectivePathAndBudgetCost(spec, node)
+				local before = usedMinusMin()
+				local ok = pcall(function() spec:AllocNode(node) end)
+				if ok then
+					assert.are.equals(predicted, usedMinusMin() - before)
+					checked = checked + 1
+				end
+			end
+		end
+		assert.is_true(checked > 0)
+	end)
+
 	it("weighs survivability into the score and switches on approximations", function()
 		local setup = { class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark" }
 		assert.is_true(optimizer.SetupCharacter(build, setup))
