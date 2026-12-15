@@ -185,9 +185,9 @@ if args.worker then
 	local job = dofile(args.worker)
 	loadBuildFromXML(job.xml, "job")
 	job.options.log = function() lastProgress = os.clock() end
-	local score, nodes = optimizer.RunTreeVariant(build, job.options, job.exponent)
+	local score, nodes, attrs = optimizer.RunTreeVariant(build, job.options, job.exponent)
 	local file = assert(io.open(args.worker .. ".result", "w"))
-	file:write("return " .. serialise({ score = score or -1, nodes = nodes or { } }) .. "\n")
+	file:write("return " .. serialise({ score = score or -1, nodes = nodes or { }, attrs = attrs or { } }) .. "\n")
 	file:close()
 	os.exit(0)
 end

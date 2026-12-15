@@ -2766,6 +2766,27 @@ local function allocatedNodeIds(spec)
 	return ids
 end
 
+-- The attribute choice (option index) of every allocated attribute node, for handing a worker's tree back to the
+-- parent: RestoreUndoState wipes hashOverrides, so without this the restored attribute nodes come back unswitched
+-- (0 stats) and the parent scores a broken tree and falsely rejects the worker's win (Increment 2.2)
+local function attributeAssignments(spec)
+	local attrs = { }
+	for id, override in pairs(spec.hashOverrides) do
+		local treeNode = spec.tree.nodes[id]
+		if treeNode and treeNode.options then
+			for index, option in ipairs(treeNode.options) do
+				if option.name == override.dn then
+					attrs[id] = index
+					break
+				end
+			end
+		end
+	end
+	return attrs
+end
+
+local switchAttributeNode -- forward declaration; defined below (searchTree applies a worker's attribute choices)
+
 -- Build the main tree. One greedy allocation follows a single idea of what a point is worth, so
 -- the tree is built once per exponent in treeExponents, each followed by the local search, and the
 -- best one is kept. Variants can be handed to worker processes; the rest are built here
@@ -2823,8 +2844,24 @@ local function searchTree(ctx)
 				-- Check the worker's tree in this process before trusting its score
 				local state = copyTable(base, true)
 				state.hashList = result.nodes
-				state.hashOverrides = { }
+				-- Increment 2.2: keep the base's attribute choices, then re-apply the worker's -- RestoreUndoState
+				-- wipes hashOverrides, so without this the restored attribute nodes come back unswitched (0 stats), the
+				-- parent scores a broken tree, and a winning worker tree is falsely rejected
+				state.hashOverrides = copyTable(base.hashOverrides, true)
 				spec:RestoreUndoState(state)
+				if result.attrs then
+					for id, idx in pairs(result.attrs) do
+						switchAttributeNode(spec, id, idx)
+					end
+					-- default any allocated isAttribute node the worker did not report to Strength (backward compat)
+					for _, id in ipairs(result.nodes) do
+						local treeNode = spec.tree.nodes[id]
+						if treeNode and treeNode.isAttribute and not result.attrs[id] then
+							switchAttributeNode(spec, id, 1)
+						end
+					end
+				end
+				spec:BuildAllDependsAndPaths()
 				sync(ctx)
 				local score = eval(ctx)
 				if better(ctx, score, best.score) then
@@ -2852,7 +2889,7 @@ function optimizer.RunTreeVariant(build, options, exponent)
 	growTree(ctx, false)
 	sync(ctx)
 	local score = refineTree(ctx)
-	return score, allocatedNodeIds(build.spec)
+	return score, allocatedNodeIds(build.spec), attributeAssignments(build.spec)
 end
 
 local function optimizeAscendancy(ctx)
@@ -2921,7 +2958,7 @@ end
 -- PassiveSpec:SwitchAttributeNode does, but with a shallow copy of the tree node: the deep copy
 -- made there gets bigger every time a node is switched, and switching nodes as often as the
 -- attribute pass does ends with copies of hundreds of megabytes
-local function switchAttributeNode(spec, id, attributeIndex)
+switchAttributeNode = function(spec, id, attributeIndex)
 	local treeNode = spec.tree.nodes[id]
 	if not treeNode or not treeNode.isAttribute then
 		return
@@ -4067,6 +4104,7 @@ optimizer.NewContext = newContext
 optimizer.CalcOutput = calcOutput -- for specs: one evaluation with an override
 optimizer.RecoveryRate = recoveryRate -- for specs: the recovery term Survivability scores
 optimizer.EffectivePathAndBudgetCost = effectivePathAndBudgetCost -- for specs: the exact budget cost of a node
+optimizer.AttributeAssignments = attributeAssignments -- for specs: the attribute option index of each allocated attribute node
 
 local function gearStep(ctx, round, allowUniques)
 	local score

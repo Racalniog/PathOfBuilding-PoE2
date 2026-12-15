@@ -575,6 +575,32 @@ describe("BuildOptimizer", function()
 		assert.is_true(math.abs(result.score - score()) <= result.score * 1e-6)
 	end)
 
+	it("keeps a worker tree's attribute choices when re-evaluating it in the parent", function()
+		-- D-052/2.2: RestoreUndoState wipes hashOverrides, so a worker's tree used to come back with its attribute
+		-- nodes unswitched (0 stats) and the parent scored a broken tree, falsely rejecting the worker's win. The worker
+		-- now reports its attribute assignments (RunTreeVariant's 3rd return) and the parent re-applies them.
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Warrior", ascendancy = "Titan", skill = "Hammer of the Gods" }))
+		local options = copyTable(quickOptions)
+		options.points = 20
+		options.treeWidth = 2
+		optimizer.Optimize(build, options)
+		-- every allocated attribute node maps to a valid option index (1..#options), recovered from hashOverrides
+		local attrs = optimizer.AttributeAssignments(build.spec)
+		local checked = 0
+		for id, index in pairs(attrs) do
+			local treeNode = build.spec.tree.nodes[id]
+			assert.is_truthy(treeNode)
+			assert.is_true(treeNode.isAttribute)
+			assert.is_true(index >= 1 and index <= #treeNode.options)
+			checked = checked + 1
+		end
+		-- the optimizer allocates attribute nodes on this build, so the map is not empty
+		assert.is_true(checked > 0)
+		-- RunTreeVariant returns (score, nodeIds, attributeAssignments) -- the worker contract the parent relies on
+		local _, _, workerAttrs = optimizer.RunTreeVariant(build, options, 1.0)
+		assert.is_table(workerAttrs)
+	end)
+
 	it("seeds the search with a saved build, and refuses one that doesn't match", function()
 		local setup = { class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark" }
 		assert.is_true(optimizer.SetupCharacter(build, setup))
