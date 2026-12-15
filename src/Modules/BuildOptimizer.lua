@@ -1401,8 +1401,13 @@ local function craftAffixes(ctx, item, slotName, extra)
 			end
 		end
 		if firstPass then
-			candidates = relevant
-			firstPass = false
+			-- D-057/3.4: while the item is Spirit-blocked (cur < 0), every non-Spirit affix scores
+			-- score == -1 == cur and would be pruned into idle, leaving a 1-affix item. Keep firstPass
+			-- (and the full candidate set) until the item is no longer overspending Spirit.
+			if cur >= 0 then
+				candidates = relevant
+				firstPass = false
+			end
 		end
 		if best then
 			commit({ best }, bestScore)
@@ -2331,11 +2336,18 @@ local function optimizeAuxSkills(ctx)
 		end
 		if blocked and better(ctx, blockedScore, bestScore) then
 			local group = newGroup(blocked)
-			t_insert(groups, group)
 			local kept = false
 			for _, slotName in ipairs({ "Body Armour", "Amulet" }) do
+				-- D-057/3.4: baselineScore = the best item for this slot crafted WITHOUT the blocked gem.
+				-- The blocked gem + new item must beat not just bestScore (the best non-Spirit aux) but also
+				-- the item-alone baseline, so a Spirit-blocked buff with negative opportunity cost vs a DPS
+				-- prefix is rejected instead of trivially winning against an empty-slot bestScore.
+				local baselineItem, baselineScore = bestItemForSlot(ctx, slotName, ctx.allowUniques)
+				t_insert(groups, group)
 				local item, score = bestItemForSlot(ctx, slotName, ctx.allowUniques)
-				if item and better(ctx, score, bestScore) then
+				t_remove(groups)
+				if item and better(ctx, score, m_max(bestScore, baselineScore or -math.huge)) then
+					t_insert(groups, group)
 					skillsTab:ProcessSocketGroup(group)
 					equip(ctx, slotName, item)
 					cur = score
@@ -2346,7 +2358,8 @@ local function optimizeAuxSkills(ctx)
 				end
 			end
 			if not kept then
-				t_remove(groups)
+				-- group was inserted and removed inside the loop for each slot's craft, so it is not
+				-- in groups here; just reject the gem
 				rejected[blocked.id] = true
 			end
 		elseif best then
