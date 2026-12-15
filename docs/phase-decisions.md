@@ -3358,3 +3358,67 @@ wall-clock AND a sound batching scheme is designed.
 
 Proceed to Phase 5 (search-quality upgrades), which is the actual value-add and does not depend on
 Phase 4's speedup.
+
+## D-060 — Phase 5 (Increments 5.1–5.4) assessment: search-quality upgrades need a verification strategy before landing
+
+**Date:** 2026-12-15
+**Status:** Assessed; Increments 5.1–5.4 deferred pending a verification decision
+**Files:** `src/Modules/BuildOptimizer.lua` (`rankBases` L1614, `craftAffixes`, `bestItemForSlot`, `optimizeWeapons`, `growTree`, `refineTree`)
+**Plan:** `docs/buildOptimizerReviewPlan.md` Phase 5 (L288–333)
+
+### What was tried
+
+Increment 5.1 change 3 (jewellery/quiver/belt/charm `seenType` dedup keyed by `type/subType/implicit`)
+was implemented (added `dedupKey` to the `rankBases` entries and an `implicitDedup` branch in the
+`picked` dedup loop) and syntax-checked, then **reverted** after two findings:
+
+1. **No effect at default options.** The optimizer spec harness uses `baseCandidates = 1`
+   (`quickOptions`), and `rankBases`'s result loop caps non-weapon slots at `baseCandidates` and breaks
+   on `entry.score == result[1].score`. Because the bare evaluation cannot distinguish implicits
+   (Solar Amulet vs a plain Amulet score identically before crafting), every distinct-implicit base ties
+   with the first and the loop breaks after one — the dedup change never lets more than one base through.
+   A full Warrior/Titan optimize was bit-identical with and without the change (132378.52895423).
+2. **Benefit is contingent and unverifiable with the current harness.** The change only helps when
+   `baseCandidates > 1` AND the downstream crafter (`bestItemForSlot` → `craftAffixes`) actually
+   differentiates the implicits. Proving that requires a discriminating spec that constructs a build
+   where a distinctive implicit (e.g. a Breach Ring or Visceral Quiver) is strictly better than the
+   type-only pick, and showing the optimizer now selects it — which needs a fixture/skill combination
+   that reliably surfaces the difference. No such spec exists, and the benefit does not reproduce at
+   default options.
+
+### Why 5.1–5.4 are being deferred rather than landed blind
+
+Increments 5.1–5.4 are **search-quality** upgrades: they widen the candidate neighborhoods
+(`rankBases` base diversity, unique weapon/pair coverage, meta-spell Round-2 swap, `isAttribute`
+valuation, incremental cluster pathing, Steiner rewiring, restart diversity). Unlike Phases 1–3
+(correctness fixes provable by a failing-then-passing spec) or Phase 4 (a perf change provable by a
+benchmark), a search-quality change is only "done" if a spec demonstrates the optimizer finds an
+**equal-or-better** build on a concrete fixture. Two risks if landed without that:
+
+- **Regression risk:** a wider neighborhood can pick a different (worse) local optimum on builds where
+  the current greedy pick happens to be better, with no error to catch it — the score just drops.
+- **Ungated cost:** more candidates = more evals = longer wall-clock, and Phase 4 (D-058) showed there
+  is no speedup budget to absorb it.
+
+Increment 5.3's Steiner rewiring and incremental cluster pathing additionally rewrite the highest-risk
+function (`growTree`/`refineTree`) that Phases 1–3 just stabilized; doing so without a proof harness
+that catches allocation regressions is the same risk profile as the rejected Increment 4.2.
+
+### The decision needed (blocked on user)
+
+To land Phase 5 responsibly, one of:
+- **(a)** Invest in a **proof harness**: a set of build fixtures (attack/spell/minion/EHP, rare/unique)
+  with recorded best-known scores, plus a spec that re-optimizes each and asserts `newScore >= baseline`
+  and (for diversity changes) that the expected base/unique appears. This turns every 5.x into a
+  verifiable increment but is itself a substantial build.
+- **(b)** Accept **contingent, unverified** search-quality improvements (land them, rely on the existing
+  1368-spec suite + reload check to catch hard regressions only). Faster, but a silent score drop on an
+  un-fixture'd build would go unnoticed.
+- **(c)** **Skip Phase 5** and go to Phase 6 (CLI/SubScript/docs hardening — low-risk, no search-quality
+  regression surface), revisiting 5.x if a proof harness is prioritised later.
+
+Increment 5.1's weapon-diversity change (highest-value piece) was NOT attempted beyond the jewellery
+piece because the same verification gap applies and weapons are where a regression would hurt most.
+
+Phases 1–4 remain complete and committed (Phases 1–3: 6 correctness fixes, full suite 1368/0/0/0;
+Phase 4: D-058/D-059). Phase 6 (Increment 6.1) is independent of Phase 5 and can proceed under (c).
