@@ -274,7 +274,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - Equivalence spec comparing accelerated vs. unaccelerated `eval()` across 100+ tree nodes, supports, and affixes on both attack (`Lightning Arrow`) and spell+EHP (`Spark`, `survivability = 0.5`) builds: **0 difference (bit-identical)**.
   - Record wall-clock speedup on the 3 benchmark skills.
 
-### [ ] Increment 4.2: Batch zero-`modKey` pruning across `growTree` steps + eliminate duplicate combo eval
+### [~] Increment 4.2: Batch zero-`modKey` pruning across `growTree` steps + eliminate duplicate combo eval (D-059: DEFERRED — the single-batch "gain==0 ⇒ every member 0" inference is unsound under cancellation (negative-value tree nodes exist), verifiedGain reuse needs deep tracing of the highest-risk function for a small win, and Phase 4's speedup premise was falsified by D-058. Re-evaluate only if a profile shows growTree evals dominating.)
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`growTree` L2184, L2317, L2338)
 - **Changes:**
   1. Maintain `prevZeroKeys` (non-socket, non-radius cache keys that scored `0` on the previous step) and one representative node per key (`prevZeroNodes`).

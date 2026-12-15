@@ -3301,3 +3301,60 @@ shape `accelerate` helps), the mechanism can be re-derived from `Calcs.getMiscCa
 
 Increment 4.2 (batch zero-`modKey` pruning) is a different mechanism (fewer tree evals, not faster evals)
 and is evaluated separately.
+
+## D-059 — Increment 4.2 deferred: batch zero-`modKey` pruning is unsound under cancellation; verifiedGain reuse needs deep tracing
+
+**Date:** 2026-12-15
+**Status:** Deferred (no code change)
+**Files:** `src/Modules/BuildOptimizer.lua` (`growTree` L2527–2760, `treeVerify` loop L2696)
+**Plan:** `docs/buildOptimizerReviewPlan.md` Increment 4.2 (L277–287)
+
+### Context
+
+Increment 4.1 (D-058) falsified the Phase-4 premise that a 2x–4x engine speedup "pays for" the richer
+Phase-5 search neighborhoods — the `fastEnv`/`accelerate` path measured zero-to-negative on the
+optimizer's hot loops. Increment 4.2 is a different mechanism (fewer tree evals, not faster evals), so
+4.1's result does not directly condemn it, but it removes the "we have budget" justification.
+
+### Change 1–2 (batch zero-`modKey` pruning): unsound as specified
+
+The plan proposes: remember the nodes that scored `0` on the previous `growTree` step
+(`prevZeroKeys`/`prevZeroNodes`), and on the next step run **one** batch eval
+`eval(ctx, { addNodes = prevZeroNodes }) - base`; if it is exactly `0`, pre-seed `cache[key] = 0` for
+every key in `prevZeroKeys` (~40–60% fewer tree evals).
+
+The inference "batch gain == 0 ⇒ every member scored 0" is **false under cancellation**: two nodes
+scoring +5 and −5 batch to 0, yet neither is individually 0, so pre-seeding `cache[key] = 0` for both
+would hide a real +5 candidate (or a real −5 the search must see to avoid a worse path). The plan's
+guards (previous step allocated no Keystone/Socket, `steps % 8 ~= 0`) do not prevent offsetting
+positive/negative modKeys (e.g. a mixed defensive/offensive cluster, or a node whose value depends on
+`Multiplier:AllocatedNotable` against other allocated nodes). `growTree` is the single most
+correctness-critical function in the optimizer (it decides the whole passive allocation); a pruning bug
+here silently produces a weaker tree with no error. The existing per-`key` cache (Increment 2.3/D-053)
+already deduplicates identical modKeys, which is the safe half of the win; the batch half is the
+unsound half.
+
+A sound version would need per-node batched binary search (log N evals instead of N) rather than a
+single all-or-nothing batch, which is a larger change with its own eval-count overhead and was not in
+scope to verify safely this window.
+
+### Change 3 (verifiedGain reuse): needs deep `growTree` tracing
+
+Storing `verifiedGain` on a combo candidate and reusing it in the `treeVerify` loop (L2696–2710) only
+helps if the candidate's gain was already computed as the COMBINED gain of adding all its nodes at
+once. The cluster candidates created at L2605 carry `estimate = gain / weight(#list)` where `gain` is
+the **sum of individual `value[pathNode]`**, not the combined multi-node gain — the `treeVerify` re-eval
+exists precisely because summed parts ≠ combined (nodes interact). Reusing the sum would be wrong;
+reusing a combined gain is only available for candidates that came out of `gainOf` (the idle-combo
+path), which are a minority. The win is small and the tracing to do it correctly is disproportionate.
+
+### Decision
+
+Defer Increment 4.2. The batch pruning is unsound as specified (cancellation), the sound variant is a
+larger binary-search change, and the verifiedGain reuse is a small win needing deep tracing of the
+highest-risk function. With Phase 4's speedup premise gone (D-058), the eval-count reduction no longer
+has a "pays for Phase 5" justification. Re-evaluate only if a profile shows `growTree` evals dominating
+wall-clock AND a sound batching scheme is designed.
+
+Proceed to Phase 5 (search-quality upgrades), which is the actual value-add and does not depend on
+Phase 4's speedup.
