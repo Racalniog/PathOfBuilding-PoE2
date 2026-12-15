@@ -679,12 +679,49 @@ describe("BuildOptimizer", function()
 		-- (DoT visibility itself is asserted in TestShadowCompanions_spec.)
 		assert.are.near(output.CombinedDPS, perUse, perUse * 1e-6)
 		local perSecond, output2 = run(true)
-		-- D-020 (F2): perSecond rescales CombinedDPS (now including per-use DoT) by the hit rate
-		-- (TotalDPS/AverageDamage), so the pre-F2 "score == TotalDPS" no longer holds for a DoT skill
-		-- (it is off by the DoT factor 1 + DoT/AverageDamage). Assert the rescale relationship itself,
-		-- self-consistent with output2 — exactly what the engine computes (clean-run verified to 1e-6).
-		assert.are.near(output2.CombinedDPS * output2.TotalDPS / output2.AverageDamage, perSecond, perSecond * 1e-6)
+		-- D-049/1.6: perSecond no longer rescales the per-use CombinedDPS by the hit rate (that inflated a non-stacking
+		-- Ignite by IgniteDuration * Speed and ignored PoisonStacksMax). It rebuilds the true per-second figure from the
+		-- engine's own per-second outputs: hit DPS + DoT DPS + the per-second extras, times the cull / reservation
+		-- multipliers. Volatile Dead has no per-second extras (extra = 0) and cull / reservation = 1, so the score is
+		-- TotalDPS + TotalDotDPS.
+		local extra = 0
+		for _, key in ipairs({ "ImpaleDPS", "ImpaleExplosionDPS", "VirulentBurstDPS", "ShadeExplosionDPS", "BacklashDPS", "ThornsOnHitDPS", "FissureDPS", "CaltropsDPS", "ThornyGroundDPS" }) do
+			extra = extra + (output2[key] or 0)
+		end
+		local truePerSecond = ((output2.TotalDPS or 0) + (output2.TotalDotDPS or 0) + extra) * (output2.CullMultiplier or 1) * (output2.ReservationDpsMultiplier or 1)
+		assert.are.near(truePerSecond, perSecond, perSecond * 1e-6)
 		assert.is_true(output2.TotalDPS > output2.AverageDamage)
+	end)
+
+	it("scores the program's Full DPS when asked for the FullDPS metric", function()
+		-- D-049/1.6: --metric FullDPS used to evaluate output.FullDPS == nil -> 0 and always fail, because FullDPS is
+		-- only computed for a meta skill's group with several Spells. newContext now marks the group includeInFullDPS for
+		-- this metric and addGroupTotal runs calcFullDPS for it, so a normal skill scores its Full DPS.
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark" }))
+		-- a single evaluation, not a full search: calcFullDPS runs on every evaluation, so a full search with this metric
+		-- is too slow for the suite (the metric is a niche opt-in; the per-candidate cost is inherent to Full DPS)
+		local ctx = optimizer.NewContext(build, { metric = "FullDPS" })
+		local output = optimizer.CalcOutput(ctx)
+		-- the group is marked includeInFullDPS for the metric, so calcFullDPS ran and populated output.FullDPS
+		assert.is_true(build.skillsTab.socketGroupList[build.mainSocketGroup].includeInFullDPS)
+		assert.is_true(output.FullDPS and output.FullDPS > 0)
+		-- for a single-skill build the group's Full DPS equals its Combined DPS (there is only one skill to roll up)
+		assert.is_true(output.FullDPS >= (output.CombinedDPS or 0))
+	end)
+
+	it("does not scale an already per-second metric by the rate a second time", function()
+		-- D-049/1.6: --per-second only rescales the per-use metrics (CombinedDPS / AverageDamage); scaling an already
+		-- per-second metric (TotalDPS) by the rate would multiply Speed in twice. Volatile Dead with metric=TotalDPS and
+		-- perSecond scores output.TotalDPS unchanged.
+		local ok, pin = optimizer.SetupCharacter(build, { class = "Witch", skill = "Volatile Dead", skillSource = "item" })
+		assert.is_true(ok)
+		local options = copyTable(quickOptions)
+		options.pin = pin
+		options.metric = "TotalDPS"
+		options.perSecond = true
+		local result = optimizer.Optimize(build, options)
+		local output = build.calcsTab.mainOutput
+		assert.are.near(output.TotalDPS, result.score, result.score * 1e-6)
 	end)
 
 	it("sockets a Spell into a meta skill and supports that Spell", function()

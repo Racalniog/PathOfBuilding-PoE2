@@ -162,7 +162,10 @@ end
 -- Spells), added to the output as FullDPS and scored instead of CombinedDPS (scoreOutput)
 local function addGroupTotal(ctx, override, output)
 	local group = ctx.group
-	if group.includeInFullDPS and metaSpellCount(group) > 0 then
+	-- `--metric FullDPS` scores the program's Full DPS of the group. calcFullDPS iterates the group's skills (which
+	-- newContext marks includeInFullDPS for this metric); run it for any group when the metric is FullDPS, not only for a
+	-- meta skill's group with several Spells (the optimiser's own includeInFullDPS case).
+	if ctx.opts.metric == "FullDPS" or (group.includeInFullDPS and metaSpellCount(group) > 0) then
 		local base = ctx.baseDB
 		output.FullDPS = ctx.calcs.calcFullDPS(ctx.build, "CALCULATOR", override, { cachedPlayerDB = base.player, cachedEnemyDB = base.enemy, cachedMinionDB = base.minion }).combinedDPS
 	end
@@ -436,11 +439,29 @@ local function scoreOutput(ctx, output, env)
 		if metric == "CombinedDPS" and output.FullDPS then
 			value = output.FullDPS -- (a meta skill's group with several Spells, see addGroupTotal)
 		end
-		-- A skill that shows average damage instead of DPS (Comet, Firestorm, Volatile Dead, ...: 58 gem skills) has its average damage per use
-		-- as Combined DPS. perSecond scores it per second instead: x the rate (Speed: cast rate, cooldown or trigger rate)
+		-- A skill that shows average damage instead of DPS (Comet, Firestorm, Volatile Dead, ...: 58 gem skills) has its
+		-- average damage per use as Combined DPS. perSecond scores it per second instead, but only for the two metrics
+		-- that mean "damage per use": CombinedDPS (the per-use figure) and AverageDamage (the bare per-use hit). Scaling
+		-- any other metric (e.g. TotalDPS, already per second) by the rate would multiply Speed in twice.
 		local skillData = env and env.player and env.player.mainSkill and env.player.mainSkill.skillData
-		if ctx.opts.perSecond and skillData and skillData.showAverage and (output.AverageDamage or 0) > 0 and output.TotalDPS then
-			value = value * output.TotalDPS / output.AverageDamage
+		if ctx.opts.perSecond and (metric == "CombinedDPS" or metric == "AverageDamage") then
+			if metric == "AverageDamage" then
+				value = output.TotalDPS or 0
+			elseif skillData and skillData.showAverage and not output.FullDPS and (output.AverageDamage or 0) > 0 and output.TotalDPS then
+				-- For a showAverage skill, CombinedDPS is a per-USE figure (AverageDamage + per-use ailment damage + ...
+				-- + one DoT instance), so scaling it by the rate (TotalDPS/AverageDamage) inflates a non-stacking Ignite by
+				-- IgniteDuration * Speed and ignores PoisonStacksMax. Rebuild the true per-second figure from the engine's
+				-- own per-second outputs instead: hit DPS + DoT DPS + the per-second extras (already scaled by Speed in the
+				-- engine), times the cull / reservation multipliers, matching CalcOffence's CombinedDPS assembly.
+				local extra = 0
+				for _, key in ipairs({ "ImpaleDPS", "ImpaleExplosionDPS", "VirulentBurstDPS", "ShadeExplosionDPS", "BacklashDPS", "ThornsOnHitDPS", "FissureDPS", "CaltropsDPS", "ThornyGroundDPS" }) do
+					extra = extra + (output[key] or 0)
+				end
+				value = ((output.TotalDPS or 0) + (output.TotalDotDPS or 0) + extra) * (output.CullMultiplier or 1) * (output.ReservationDpsMultiplier or 1)
+			elseif skillData and skillData.showAverage and (output.AverageDamage or 0) > 0 and output.TotalDPS then
+				-- a meta skill's group (output.FullDPS set): keep the rate rescale
+				value = value * output.TotalDPS / output.AverageDamage
+			end
 		end
 		if output.Minion and type(output.Minion[metric]) == "number" then
 			value = value + output.Minion[metric] * minions
@@ -3936,6 +3957,13 @@ local function newContext(build, options)
 	local group = build.skillsTab.socketGroupList[build.mainSocketGroup]
 	if not group or not group.gemList[1] then
 		return nil, "The build has no main skill"
+	end
+	-- `--metric FullDPS` scores the program's Full DPS of the group. calcFullDPS only iterates skills whose
+	-- socketGroup.includeInFullDPS is set (Calcs.lua), which the optimiser normally sets only for a meta skill's group
+	-- with several Spells; turn it on for the group when the metric is FullDPS, or no skill is iterated and
+	-- output.FullDPS stays 0. The group object is the build's own, so this is the same mutation the meta-skill path uses.
+	if opts.metric == "FullDPS" then
+		group.includeInFullDPS = true
 	end
 	return {
 		build = build,
