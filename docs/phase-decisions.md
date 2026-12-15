@@ -2687,3 +2687,39 @@ at pre-fix worktree 3f29c14bc).
 
 NOTE: makeRare attaching implicits is a deliberate, spec-covered behaviour change, not an
 approximation — base implicits are real game data that the optimizer was discarding.
+
+
+## D-046 (2026-12-15, agent): buildOptimizerReviewPlan Increment 1.2 — craftAffixes affix-tier cap, leaked rejected affix, same-group combos
+
+Increment 1.2 of docs/buildOptimizerReviewPlan.md (tasks #26). Three changes in
+src/Modules/BuildOptimizer.lua craftAffixes/affixCandidates.
+
+**characterLevel affix-tier cap (affixCandidates, src/Modules/BuildOptimizer.lua:1153).**
+affixCandidates only checked `(mod.level or 1) <= ctx.opts.itemLevel` (default 82), so a low-level
+build could craft an affix tier whose `m_floor(mod.level * 0.8)` item requirement the character has
+not reached (Item.lua:2284 sets `requirements.level = m_max(..., m_floor(mod.level * 0.8))`). A
+level-40 run crafted items requiring level 65. Fix: also require
+`m_floor((mod.level or 1) * 0.8) <= ctx.build.characterLevel`.
+
+**Leaked rejected affix (findCombo, src/Modules/BuildOptimizer.lua:1246).** try() calls place() ->
+item:Craft() (writing the candidate into item.prefixes/suffixes) and then clears the slots but does
+NOT re-Craft. When the pass stalls, findCombo() -> scoreWithExtra() -> item:BuildRaw() serialized
+the last rejected affix into testItem. Fix: item:Craft() at the top of findCombo() re-serializes the
+committed affixes before any scoreWithExtra() call.
+
+**Same-group combos (findCombo, src/Modules/BuildOptimizer.lua:1268).** `if #combo <= 4 then
+try(combo)` placed the whole combo without checking that no two affixes share a mod.group (the game
+forbids same-group affixes on one item); the pair loop below already checks this. Fix: before
+try(combo), verify every modId in combo has a distinct `item.affixes[modId].group or modId`;
+otherwise fall through to the pair loop.
+
+Spec (TestBuildOptimizer_spec.lua): "crafts affixes no higher tier than the character's level
+allows" — a level-40 Spark build asserts every crafted item has requirements.level <= 40.
+Discriminating: pre-fix maxReqLevel 65 (spec fails), post-fix 40 (passes). The leaked-affix and
+same-group fixes are correctness guards with no observable headless score change (the leak only
+mis-scores an already-rejected affix inside findCombo; the group check only skips an illegal combo
+the pair loop would have rejected anyway), so they are covered by the full BuildOptimizer suite
+staying green rather than a dedicated spec.
+
+Verification: TestBuildOptimizer_spec.lua 31/0/0/0; reload check FAILURES 0 (Phase-1 gate is after
+Inc 1.6, but the per-increment gate is the targeted spec + full BuildOptimizer file).

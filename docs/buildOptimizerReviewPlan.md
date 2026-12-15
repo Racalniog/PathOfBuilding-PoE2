@@ -70,7 +70,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - Attack skill (`Lightning Arrow`) does not craft unusable weapon types (sharp drop in `evals`: bc3/bc1 ratio 1.54 pre-fix -> 1.0 post-fix).
   - Deliberate expectation change: the trigger-source / Spark tests now count non-item-granted groups (`not group.sourceItem`) instead of raw `#socketGroupList`, because restored base implicits let equipped skill-granting bases (Siphoning Wand, Absent Amulet) add engine-created `sourceItem` groups; the Midnight Zenith test counts the groups that are NOT the trigger source, since its main group is itself item-granted (`sourceItem`) — see D-045.
 
-### [ ] Increment 1.2: Fix `craftAffixes` leaked rejected affix, duplicate `mod.group` combos, and `characterLevel` cap
+### [x] Increment 1.2: Fix `craftAffixes` leaked rejected affix, duplicate `mod.group` combos, and `characterLevel` cap
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`affixCandidates` L1134, `try` L1200, `scoreWithExtra` L1216, `findCombo` L1247)
 - **Root causes:**
   - `try()` calls `place()` -> `item:Craft()` (writing the candidate into `item.explicitModLines`) and then clears only `item.prefixes[i] = { modId = "None" }` without re-calling `item:Craft()`. When the pass stalls and calls `findCombo()` -> `scoreWithExtra()` -> `item:BuildRaw()` ([Item.lua](../src/Classes/Item.lua#L2118)), the last rejected affix is still serialized into `testItem`.
