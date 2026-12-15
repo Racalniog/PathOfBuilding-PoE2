@@ -213,7 +213,7 @@ local function calcDamage(activeSkill, output, cfg, breakdown, damageType, typeF
 			inc = (inc ~= 1 and "x "..inc),
 			more = (more ~= 1 and "x "..more),
 			convSrc = (addMin ~= 0 or addMax ~= 0) and (addMin .. " to " .. addMax),
-			total = (round(summedMin * inc * more) + addMin) .. " to " .. (round(summedMax * inc * more) + addMax),
+			total = (round(summedMin * inc * more * moreMinDamage) + addMin) .. " to " .. (round(summedMax * inc * more * moreMaxDamage) + addMax), -- L17: match the returned value (was missing moreMin/MaxDamage)
 			convDst = convDst and conversionTable[damageType][convDst] > 0 and s_format("%d%% to %s", conversionTable[damageType][convDst] * 100, convDst),
 		})
 	end
@@ -1443,7 +1443,7 @@ function calcs.offence(env, actor, activeSkill)
 					base = { "%.2fs ^8(base cast time)", activeSkill.activeEffect.grantedEffect.castTime },
 					{ "%.2f ^8(increased/reduced gain frequency)", 1 + skillModList:Sum("INC", skillCfg, "SealGainFrequency") / 100 },
 					{ "%d%% ^8(of cast time)", skillModList:Sum("BASE", skillCfg, "SealGainFrequency") },
-					{ "%.2f ^8(increased/reduced cast speed)", 1 / calcLib.mod(skillModList, skillCfg, "Speed") },
+					-- L17: removed the cast-speed row — output.SealCooldown has no cast-speed term
 					total = s_format("= %.2fs ^8per Seal", output.SealCooldown),
 				})
 			end
@@ -1663,9 +1663,25 @@ function calcs.offence(env, actor, activeSkill)
 		calcAreaOfEffect(skillModList, skillCfg, skillData, skillFlags, output, breakdown)
 	end
 	if activeSkill.skillTypes[SkillType.Aura] then
-		output.AuraEffectMod = calcLib.mod(skillModList, skillCfg, "AuraEffect", not skillData.auraCannotAffectSelf and "SkillAuraEffectOnSelf" or nil) * calcLib.mod(skillModList, skillCfg, "Magnitude")
+		local aeFlag = not skillData.auraCannotAffectSelf and "SkillAuraEffectOnSelf" or nil
+		output.AuraEffectMod = calcLib.mod(skillModList, skillCfg, "AuraEffect", aeFlag) * calcLib.mod(skillModList, skillCfg, "Magnitude")
 		if breakdown then
-			breakdown.AuraEffectMod = breakdown.mod(skillModList, skillCfg, "AuraEffect", "Magnitude", not skillData.auraCannotAffectSelf and "SkillAuraEffectOnSelf" or nil)
+			-- L17: the value multiplies the AuraEffect and Magnitude mods; breakdown.mod pooled their INC
+			-- additively, so the rows did not reproduce the value. Show each mod's own factors.
+			local incAE = skillModList:Sum("INC", skillCfg, "AuraEffect", aeFlag)
+			local moreAE = skillModList:More(skillCfg, "AuraEffect", aeFlag)
+			local incMag = skillModList:Sum("INC", skillCfg, "Magnitude")
+			local moreMag = skillModList:More(skillCfg, "Magnitude")
+			if incAE ~= 0 or moreAE ~= 1 or incMag ~= 0 or moreMag ~= 1 then
+				breakdown.AuraEffectMod = { }
+				breakdown.multiChain(breakdown.AuraEffectMod, {
+					{ "%.2f ^8(increased/reduced aura effect)", 1 + incAE / 100 },
+					{ "%.2f ^8(more/less aura effect)", moreAE },
+					{ "%.2f ^8(increased/reduced magnitude)", 1 + incMag / 100 },
+					{ "%.2f ^8(more/less magnitude)", moreMag },
+					total = s_format("= %.2f", output.AuraEffectMod),
+				})
+			end
 		end
 	end
 	if activeSkill.skillTypes[SkillType.HasReservation] and not activeSkill.skillTypes[SkillType.ReservationBecomesCost] then
@@ -1677,7 +1693,7 @@ function calcs.offence(env, actor, activeSkill)
 			if breakdown then
 				local inc = skillModList:Sum("INC", skillCfg, pool .. "Reserved", "Reserved", "ReservationMultiplier")
 				local more = skillModList:More(skillCfg, pool .. "Reserved", "Reserved", "ReservationMultiplier")
-				if inc ~= 0 and more ~= 1 then
+				if inc ~= 0 or more ~= 1 then -- L17: show the breakdown when either deviates from neutral
 					breakdown[pool .. "ReservedMod"] = {
 						s_format("%.2f ^8(increased/reduced)", 1 + inc/100),
 						s_format("x %.2f ^8(more/less)", more),
@@ -2178,7 +2194,7 @@ function calcs.offence(env, actor, activeSkill)
 				breakdown.DurationSecondary = {
 					s_format("%.2fs ^8(base)", durationBase),
 				}
-				if output.DurationMod ~= 1 then
+				if durationMod ~= 1 then -- L17: secondary's own mod (was testing the primary output.DurationMod)
 					t_insert(breakdown.DurationSecondary, s_format("x %.4f ^8(duration modifier)", durationMod))
 				end
 				if skillData.debuffSecondary and debuffDurationMult ~= 1 then
@@ -2205,7 +2221,7 @@ function calcs.offence(env, actor, activeSkill)
 				breakdown.DurationTertiary = {
 					s_format("%.2fs ^8(base)", durationBase),
 				}
-				if output.DurationMod ~= 1 then
+				if durationMod ~= 1 then -- L17: tertiary's own mod (was testing the primary output.DurationMod)
 					t_insert(breakdown.DurationTertiary, s_format("x %.4f ^8(duration modifier)", durationMod))
 				end
 				if skillData.debuffTertiary and debuffDurationMult ~= 1 then
@@ -2281,7 +2297,7 @@ function calcs.offence(env, actor, activeSkill)
 	do
 		if not activeSkill.skillTypes[SkillType.Vaal] then -- exclude vaal skills as we currently don't support soul generation or gain prevention.
 			local cooldown = output.Cooldown or 0
-			for _, durationType in ipairs({ "Duration", "DurationSecondary", "DurationTertiary", "AuraDuration", "reserveDuration" }) do
+			for _, durationType in ipairs({ "Duration", "DurationSecondary", "DurationTertiary", "AuraDuration", "ReserveDuration" }) do -- L17: was "reserveDuration" (lowercase), which never matches output.ReserveDuration
 				local duration = output[durationType] or 0
 				if (duration ~= 0 and cooldown ~= 0) then
 					local uptime = 1
@@ -2874,7 +2890,8 @@ function calcs.offence(env, actor, activeSkill)
 		local modValue = m_floor(data.misc.MaxAccuracyRangePenalty * calcLib.mod(skillModList, cfg, "AccuracyPenalty"))
 		local accuracyPenalty = 1 - ((enemyDistanceCapped - data.misc.AccuracyFalloffStart) / (data.misc.AccuracyFalloffEnd - data.misc.AccuracyFalloffStart)) * modValue / 100
 		local accuracyPenalties = {}
-		local distances = {2, 5, 9}
+		-- L8/G4: samples now span the corrected 2..12 m falloff (was 2..9 m when the end was 9 m)
+		local distances = {2, 7, 12}
 		for _, distance in ipairs(distances) do
 			accuracyPenalties["accuracyPenalty" .. distance .. "m"] = 1 - ((distance * 10 - data.misc.AccuracyFalloffStart) / (data.misc.AccuracyFalloffEnd - data.misc.AccuracyFalloffStart)) * modValue / 100 -- Fix
 		end
@@ -2926,7 +2943,10 @@ function calcs.offence(env, actor, activeSkill)
 			local cannotBeEvaded = skillModList:Flag(cfg, "CannotBeEvaded") or skillData.cannotBeEvaded or (env.mode_effective and enemyDB:Flag(nil, "CannotEvade"))
 			output.AccuracyHitChance = (cannotBeEvaded and 100) or calcs.hitChance(enemyEvasion, accuracyVsEnemy) * hitChanceMod
 			-- Accounting for mods that enable "Chance to hit with Attacks can exceed 100%"
-			local exceedsHitChance = skillModList:Flag(cfg, "Condition:HitChanceCanExceed100") and calcs.hitChance(enemyEvasion, (m_floor(accuracyVsEnemyBase * accuracyPenalties["accuracyPenalty" .. distances[1] .. "m"])) * hitChanceMod) -- Check for flag and at least 100% hit chance at minimum distance
+			-- L17: the old second conjunct (hit chance at minimum distance) was always truthy — calcs.hitChance
+			-- returns >= 5 — so the guard reduced to the flag. Every consumer already gates on "> 100"
+			-- (ExcessHitChance mod, breakdown excess column), so the dead term added nothing; dropped it.
+			local exceedsHitChance = skillModList:Flag(cfg, "Condition:HitChanceCanExceed100")
 			output.AccuracyHitChanceUncapped = exceedsHitChance and m_max(calcs.hitChance(enemyEvasion, accuracyVsEnemy, true) * calcLib.mod(skillModList, cfg, "HitChance"), output.AccuracyHitChance) -- keep higher chance in case of "CannotBeEvaded"
 			local handCondition = (pass.label == "Off Hand") and "OffHandAttack" or "MainHandAttack"
 			if exceedsHitChance and output.AccuracyHitChanceUncapped - 100 > 0 then
@@ -3486,7 +3506,7 @@ function calcs.offence(env, actor, activeSkill)
 			t_insert(breakdown.HitTime, s_format("= %.2f", output.HitTime))
 			breakdown.HitSpeed = { }
 			if output.Cooldown and skillData.triggered then
-				t_insert(breakdown.HitSpeed, s_format("1 / min(%.2f, %.2f) ^8min(hit time, cooldown)", output.HitTime, output.Cooldown))
+				t_insert(breakdown.HitSpeed, s_format("1 / max(%.2f, %.2f) ^8max(hit time, cooldown)", output.HitTime, output.Cooldown)) -- L17: the value uses m_max (HitSpeed = 1 / m_max(hit time, cooldown))
 			elseif output.Cooldown then
 				t_insert(breakdown.HitSpeed, s_format("1 / (%.2f + %.2f) ^8(hit time + cooldown)", output.HitTime, output.Cooldown))
 			else
@@ -4249,7 +4269,7 @@ function calcs.offence(env, actor, activeSkill)
 					extraDamage = round(extraDamage * enemyInc, 2)
 					if breakdown and enemyInc ~= 1 then
 						breakdown.CritMultiplier = {
-							s_format("%d%% ^8(additional extra damage)", (enemyDB:Sum("BASE", nil, "SelfCritMultiplier") + skillModList:Sum("BASE", cfg, "CritMultiplier")) / 100),
+							s_format("%d%% ^8(additional extra damage)", enemyDB:Sum("BASE", nil, "SelfCritMultiplier") + skillModList:Sum("BASE", cfg, "CritMultiplier")), -- L17: %d of the /100 fraction always printed 0%; format the percentage sum directly
 							s_format("x %.2f ^8(increased/reduced extra crit damage taken by enemy)", enemyInc),
 							s_format("= %d%% ^8(extra crit damage)", extraDamage * 100),
 						}
@@ -5348,17 +5368,21 @@ function calcs.offence(env, actor, activeSkill)
 					local ailmentHitMin = override or output[damageType.."StoredHitMin"] or 0
 					local ailmentHitMax = override or output[damageType.."StoredHitMax"] or 0
 					local ailmentAverage = override or output[damageType.."HitAverage"] or 0
-					local effMulti = output[damageType.."EffMult"] or 1
-					hitMin = hitMin + ailmentHitMin * more * effMulti
-					hitMax = hitMax + ailmentHitMax * more * effMulti
+					-- L17: dropped the effMulti factor (output[<type>EffMult] is only set in CALCS mode, so the
+					-- Min/Max rows silently skipped resistances in MAIN and disagreed with the Avg row and the real
+					-- BuildupAvg value, which never applied resistances). Whether resistances should reduce poise
+					-- buildup at all is a separate value question (see the TODO at the poise consumer).
+					hitMin = hitMin + ailmentHitMin * more
+					hitMax = hitMax + ailmentHitMax * more
 					hitAvg = hitAvg + ailmentAverage * more
-					output[ailment .. damageType .. "Min"] = ailmentHitMin * more
-					output[ailment .. damageType .. "Max"] = ailmentHitMax * more
-					output[ailment .. damageType .. "Max"] = ailmentAverage * more
+					-- L17: removed the copy-pasted output[ailment..damageType.."Min"/"Max"] writes (one
+					-- clobbered Max with the average). Nothing reads Stun<DamageType>Min/Max; the poise
+					-- consumer uses this function's return values, and the readable Bleed/Ignite source
+					-- keys come from calcMinMaxUnmitigatedAilmentSourceDamage.
 					if canCrit then
 						override = skillModList:Override(cfg, ailment .. damageType .. "CritDamage")
-						critMin = critMin + (override or output[damageType.."StoredCritMin"] or 0) * more * effMulti
-						critMax = critMax + (override or output[damageType.."StoredCritMax"] or 0) * more * effMulti
+						critMin = critMin + (override or output[damageType.."StoredCritMin"] or 0) * more
+						critMax = critMax + (override or output[damageType.."StoredCritMax"] or 0) * more
 						critAvg = critAvg + (override or output[damageType.."CritAverage"] or 0) * more
 					end
 				end
@@ -6707,12 +6731,15 @@ function calcs.offence(env, actor, activeSkill)
 		output.ParryDebuffMagnitudeMod = parryDebuffMagnitudeMod
 		if breakdown then
 			local inc = skillModList:Sum("INC", skillCfg, "ParryDebuffMagnitude")
-			local more = skillModList:More(skillCfg, "ParryDebuffMagnitude") * calcLib.mod(skillModList, skillCfg, "DebuffEffect")
+			-- L17: rows must reproduce the value, calcLib.mod(ParryDebuffMagnitude) = (1+inc/100) * More.
+			-- The old row showed More*DebuffEffect + 1 — DebuffEffect is not part of this value (it is applied
+			-- where the debuff is consumed) and More is already a multiplier, so "+ 1" double-counted it.
+			local more = skillModList:More(skillCfg, "ParryDebuffMagnitude")
 			breakdown.ParryDebuffMagnitudeMod = {
 				s_format("Modifiers to Parry Debuff Magnitude:"),
 				s_format(""),
 				s_format("x %.2f ^8(increased magnitude)", 1 + inc / 100),
-				s_format("x %.2f ^8(more magnitude)", more + 1),
+				s_format("x %.2f ^8(more magnitude)", more),
 				s_format("= %.2f", parryDebuffMagnitudeMod),
 				s_format(""),
 				s_format("Resulting Parry Debuff Magnitude:"),

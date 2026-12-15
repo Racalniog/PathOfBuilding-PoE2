@@ -706,6 +706,37 @@ describe("TestAttacks", function()
 		assert.truthy(accuracyBreakdown[#accuracyBreakdown]:find("100.5m: ", 1, true))
 	end)
 
+	it("applies a strictly larger accuracy penalty at 10 m than at 12 m", function()
+		-- L8/G4: Data.AccuracyFalloffEnd was 9 m while CalcDefence's monster-distance penalty and the
+		-- Configuration tooltip both say 12 m, so 10 m and 12 m were both fully penalised and identical.
+		-- Rake's own accuracy is tiny; +500 accuracy rating lands mid-range so the 5% hitChance floor
+		-- in calcs.hitChance cannot saturate the discriminator.
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nWar Spear\nQuality: 0")
+		build.itemsTab:AddDisplayItem()
+		build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
+		build.skillsTab:PasteSocketGroup("skillId:RakePlayer Rake 20/0  1")
+		build.configTab.input.customMods = "+500 accuracy rating"
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		build.calcsTab:BuildOutput()
+		runCallback("OnFrame")
+
+		local function hitChanceAtMetres(metres)
+			build.configTab.input.enemyDistance = metres * 10
+			build.configTab:BuildModList()
+			build.buildFlag = true
+			runCallback("OnFrame")
+			build.calcsTab:BuildOutput()
+			runCallback("OnFrame")
+			return build.calcsTab.mainOutput.AccuracyHitChance
+		end
+
+		local at10 = hitChanceAtMetres(10)
+		local at12 = hitChanceAtMetres(12)
+		-- Pre-fix both were 18 (capped at max penalty past the old 9 m end); post-fix 10 m is mid-ramp.
+		assert.is_true(at10 > at12, "expected 10 m hit chance (" .. tostring(at10) .. ") > 12 m (" .. tostring(at12) .. ")")
+	end)
+
 	it("does not double-count generic increased Damage when re-flagging thorns damage onto attacks", function()
 		-- B3: the Thorns re-flag loops read Tabulate(INC, { flags = ModFlag.Thorns }), whose subset
 		-- match also returns generic (flags 0) Damage INC mods; re-adding those double-counts them.

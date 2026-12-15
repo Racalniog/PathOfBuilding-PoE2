@@ -258,7 +258,10 @@ data.misc = { -- magic numbers
 	DeflectEffect = data.gameConstants["BasePercentDamageDeflected"],
 	AvoidChanceCap = 75,
 	AccuracyFalloffStart = 20,
-	AccuracyFalloffEnd = 90,
+	-- L8/G4 (provisional): 12 m, not 9 m — CalcDefence.lua's monster-distance penalty and the
+	-- Configuration-tab tooltip both say 12 m; only this constant said 9 m. Tagged for a Phase 6
+	-- in-game check (D-043).
+	AccuracyFalloffEnd = 120,
 	MaxAccuracyRangePenalty = -data.characterConstants["accuracy_rating_+%_final_at_max_distance_scaled"],
 	ArmourRatio = 10,
 	NegArmourDmgBonusCap = 100,
