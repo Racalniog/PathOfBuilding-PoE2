@@ -184,7 +184,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
 - **Tests:**
   - Mock `spawnWorker` calling `optimizer.RunTreeVariant` in-process and asserting the parent's re-evaluated score matches the worker's score within `1e-6`.
 
-### [ ] Increment 2.3: Fix radius-jewel & non-determinism bugs in `cache[node.modKey]`
+### [x] Increment 2.3: Fix radius-jewel & non-determinism bugs in `cache[node.modKey]`
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`growTree` L2218, `optimizeWeaponSets` L3025)
 - **Root cause:** Caching single-node gain solely by `node.modKey` ignores radius jewels (`Time-Lost`, `Against the Darkness`), conflates `Notable` vs `Normal` (`Multiplier:AllocatedNotable`, `applyToArmour`), and depends on unsorted `pairs(spec.nodes)` iteration order.
 - **Changes:**

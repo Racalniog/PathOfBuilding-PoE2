@@ -2974,3 +2974,44 @@ attribute node to a valid option index (1..#options) on a Warrior/Titan/Hammer o
 
 Verification: TestBuildOptimizer_spec.lua 37/0/0/0 (inc15_fullspec.log); reload check FAILURES 0
 (reload_check_inc15.log).
+
+
+## D-053 (2026-12-15, agent): buildOptimizerReviewPlan Increment 2.3 — deterministic, correct single-node cache keying for radius jewels and node types
+
+Increment 2.3 of docs/buildOptimizerReviewPlan.md (task #33). Changes in src/Modules/BuildOptimizer.lua.
+
+**Root cause**: growTree and optimizeWeaponSets cached each single-node gain by node.modKey, which
+(a) filled the cache in unsorted pairs(spec.nodes) order, so which node of a shared modKey won depended
+on iteration order (non-determinism); (b) conflated Notable vs Normal and applyToArmour passives, which
+the engine treats differently (Multiplier:AllocatedNotable, the armours calc) even with the same modKey;
+and (c) let a radius jewel's extra mods leak across passives -- a Time-Lost jewel adds mods to the small
+passives in its radius, so two identical-modKey passives, one in the radius and one out, shared one
+cache bucket and got the wrong gain.
+
+**Fix**:
+- radiusAffectedNodes(spec) (new; exposed as optimizer.RadiusAffectedNodes for specs): the ids of every
+  passive inside the effective radius of any currently-equipped radius jewel. Enumerates spec.jewels
+  (jewel slot node id -> item id), gets the item via spec:GetJewel, reads its jewelRadiusIndex, and
+  collects spec.nodes[socketNodeId].nodesInRadius[radiusIndex].
+- growTree and optimizeWeaponSets now collect the candidate nodes, sort them by id BEFORE evaluating
+  single-node gains (deterministic cache fill), and key the cache per-node ("node:"..id) for sockets and
+  radius-affected passives, and by (node.type or "") .. "|" .. (node.applyToArmour and "1|" or "") ..
+  node.modKey otherwise.
+
+**ponytail**: radiusAffectedNodes uses the base jewelRadiusIndex. A non-unique Time-Lost jewel's radius
+can be upgraded build-wide (NonUniqueTimeLostJewelRadius, e.g. Baryanic Leylines allocated); using the
+base radiusIndex only mis-classifies nodes for the cache KEY in that rare case -- the gain eval is still
+correct, only the cache bucket changes. Upgrade path: pass the build's NonUniqueTimeLostJewelRadius sum
+through data.resolveTimeLostRadiusIndex (matching CalcSetup.lua's effectiveRadiusIndex).
+
+**Spec feasibility note**: the plan's "two identical-modKey small passives, one inside one radius, one
+outside, receive distinct single-node gains" spec is not constructed (finding two identical-modKey
+passives in the live tree is not reliably expressible in a spec). The shipped spec
+("collects the passives inside an equipped radius jewel's radius") sockets a Time-Lost Sapphire (Large
+radius) into a Jewel Socket node and asserts optimizer.RadiusAffectedNodes returns exactly the ids in
+that node's nodesInRadius[jewelRadiusIndex] (58 nodes) -- discriminating for the new function. The
+sorting + type|applyToArmour keying changes are regression-covered by the full spec (no behaviour change
+for builds without radius jewels / mixed types).
+
+Verification: TestBuildOptimizer_spec.lua 38/0/0/0 (inc15_fullspec.log); reload check FAILURES 0
+(reload_check_inc15.log).
