@@ -242,9 +242,11 @@ describe("BuildOptimizer", function()
 	end)
 
 	it("does not stack augments past their shared limit across equipped items", function()
-		-- optimizeRunes counted copies of a rune only within the item being socketed, so the same
-		-- limit-1 augment (e.g. the AldursLegacyLimit1 soul cores) was stacked across gear. With the
-		-- cross-item limit enforced, at most one AldursLegacyLimit1 augment is socketed.
+		-- optimizeRunes counted copies of a rune only within the item being socketed AND only across armour:
+		-- equippedAugmentCounts scanned no weapon slots, so the same limit-1 augment (the AldursLegacyLimit1
+		-- soul cores) stacked across a weapon and a piece of armour. With weapons now scanned (the active weapon
+		-- set, matching CalcSetup), at most one AldursLegacyLimit1 augment is socketed and CalcSetup raises no
+		-- augmentLimitWarning. (Pre-fix this stacked two and fired the warning — see review fix #4.)
 		assert.is_true(optimizer.SetupCharacter(build, { class = "Warrior", ascendancy = "Titan", skill = "Hammer of the Gods" }))
 		local options = copyTable(quickOptions)
 		options.runes = true
@@ -261,7 +263,10 @@ describe("BuildOptimizer", function()
 				end
 			end
 		end
-		assert.is_true(aldurs <= 2)
+		assert.are.equals(1, aldurs)
+		-- CalcSetup must not have flagged the limit on the final equipped items
+		local warnings = build.calcsTab.mainEnv and build.calcsTab.mainEnv.itemWarnings
+		assert.is_nil(warnings and warnings.augmentLimitWarning)
 	end)
 
 	it("adds supporting skills without overspending Spirit, and at most one mark", function()
@@ -979,5 +984,20 @@ Item Level: 80
 			end
 		end
 		assert.are.equals(1, mzGroups)
+	end)
+
+	it("ranks a weapon slot whose top base is unusable for the skill (review fix #2)", function()
+		-- Feral Invocation allows only Talismans, but the bare evaluation ranks a One Hand Mace above them, so
+		-- picked[1] is an UNUSABLE type. Pre-fix, the `index == 1` guard was skipped for the filtered head and the
+		-- first usable base's tie check crashed on result[1].score (nil index). Post-fix the first usable base is kept.
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Warrior", ascendancy = "Titan", skill = "Feral Invocation" }))
+		local ctx = optimizer.NewContext(build, quickOptions)
+		assert.is_not_nil(ctx)
+		local result = optimizer.RankBases(ctx, "Weapon 1")
+		assert.is_not_nil(result)
+		assert.is_true(#result >= 1)
+		for _, entry in ipairs(result) do
+			assert.are.equals("Talisman", entry.base.type)
+		end
 	end)
 end)

@@ -282,7 +282,9 @@ local function recoveryRate(output, env)
 						-- Scale duration / charges the way CalcPerform does, so the charge-economy uptime matches the
 						-- engine's flask rate (duration INC / recovery-rate INC; charges used INC)
 						local durInc = 1 + modDB:Sum("INC", nil, "FlaskDuration") / 100
-						local rateInc = (1 + modDB:Sum("INC", nil, "FlaskRecoveryRate") / 100) * (1 + modDB:Sum("INC", nil, "FlaskLifeRecoveryRate") / 100)
+						-- review fix #12: clamp the recovery-rate INC product away from zero — a -100% FlaskRecoveryRate
+						-- would divide the flask duration by zero (and a deeper INC by a negative number)
+						local rateInc = m_max(1e-6, (1 + modDB:Sum("INC", nil, "FlaskRecoveryRate") / 100) * (1 + modDB:Sum("INC", nil, "FlaskLifeRecoveryRate") / 100))
 						local chargesUsed = m_max(1e-6, 1 + modDB:Sum("INC", nil, "FlaskChargesUsed") / 100)
 						local duration = flaskData.duration * durInc / rateInc
 						share = m_min(1, gen * duration / (flaskData.chargesUsed * chargesUsed))
@@ -315,7 +317,9 @@ local function recoveryRate(output, env)
 					local flaskData = item.flaskData
 					if gen and gen > 0 and flaskData and flaskData.duration > 0 and flaskData.chargesUsed > 0 then
 						local durInc = 1 + modDB:Sum("INC", nil, "FlaskDuration") / 100
-						local rateInc = (1 + modDB:Sum("INC", nil, "FlaskRecoveryRate") / 100) * (1 + modDB:Sum("INC", nil, "FlaskLifeRecoveryRate") / 100)
+						-- review fix #12: clamp the recovery-rate INC product away from zero — a -100% FlaskRecoveryRate
+						-- would divide the flask duration by zero (and a deeper INC by a negative number)
+						local rateInc = m_max(1e-6, (1 + modDB:Sum("INC", nil, "FlaskRecoveryRate") / 100) * (1 + modDB:Sum("INC", nil, "FlaskLifeRecoveryRate") / 100))
 						local chargesUsed = m_max(1e-6, 1 + modDB:Sum("INC", nil, "FlaskChargesUsed") / 100)
 						local duration = flaskData.duration * durInc / rateInc
 						share = m_min(1, gen * duration / (flaskData.chargesUsed * chargesUsed))
@@ -1391,7 +1395,11 @@ local function craftAffixes(ctx, item, slotName, extra)
 				if score then
 					if score ~= cur then
 						t_insert(relevant, modId)
-					elseif firstPass then
+					elseif firstPass and cur >= 0 then
+						-- review fix #10: while Spirit-blocked (cur < 0) every non-Spirit affix scores
+						-- score == cur, so they would all pile into idle and trigger a retry that re-evaluates
+						-- nothing (D-057 keeps the full candidate set while blocked). Only collect idle affixes
+						-- once the item is no longer overspending Spirit.
 						t_insert(idle, modId)
 					end
 					if better(ctx, score, bestScore) then
@@ -1495,6 +1503,26 @@ local function equippedAugmentCounts(ctx, excludeSlotName)
 			end
 		end
 	end
+	-- Review fix #4: weapons socket augments too, and CalcSetup counts them (the active weapon set's
+	-- weapons; armour is always counted — CalcSetup.lua:1325 skips only slots whose weaponSet is
+	-- inactive). The old code scanned NO weapons, so a limited soul core (e.g. AldursLegacyLimit1,
+	-- limit = 1) on a weapon and on armour stacked past its limit and fired augmentLimitWarning.
+	-- Scan the weapon set the slot being crafted belongs to (a Swap slot belongs to set 2).
+	local weaponSlots
+	if excludeSlotName and excludeSlotName:match(" Swap$") then
+		weaponSlots = { "Weapon 1 Swap", "Weapon 2 Swap" }
+	else
+		weaponSlots = { "Weapon 1", "Weapon 2" }
+	end
+	for _, weapon in ipairs(weaponSlots) do
+		if weapon ~= excludeSlotName then
+			local weaponSlot = ctx.build.itemsTab.slots[weapon]
+			local weaponItem = weaponSlot and ctx.build.itemsTab.items[weaponSlot.selItemId]
+			if weaponItem then
+				add(weaponItem)
+			end
+		end
+	end
 	-- SocketRunesOnCharacter lets the character socket runes outside any item; those count too
 	if ctx.build.calcsTab.mainEnv and ctx.build.calcsTab.mainEnv.modDB:Flag(nil, "SocketRunesOnCharacter") then
 		for _, slot in pairs(ctx.build.itemsTab.runeSlots or { }) do
@@ -1539,7 +1567,9 @@ local function optimizeRunes(ctx, item, slotName, extra, cur)
 					-- count by the shared limit key, not the rune name: two DIFFERENT runes can share a
 					-- limitId (e.g. any two AldursLegacyLimit1 soul cores), and the limit spans both
 					local _, otherLimitKey = augmentLimitInfo(ctx, item.runes[other])
-					if otherLimitKey == limitKey then
+					-- review fix #4: only count limited runes; an unlimited rune (nil key) must not
+					-- inflate the count (nil == nil would otherwise match another unlimited rune)
+					if limit and otherLimitKey == limitKey then
 						count = count + 1
 					end
 				end
@@ -1672,8 +1702,10 @@ local function rankBases(ctx, slotName, extra)
 		if weaponTypes and not weaponTypes[entry.base.type] then
 			-- Unusable main-hand weapon for this skill (a sword for Lightning Arrow). The old tie check read
 			-- these as tied with each other (0 == 0) and fully crafted every one of them.
-		elseif index == 1 then
-			-- The first usable base is always kept
+		elseif #result == 0 then
+			-- The first USABLE base is always kept. (Review fix #2: was `index == 1`, but picked[1] can be an
+			-- unusable type skipped by the branch above, leaving result empty; then index==2 fell through to the
+			-- tie check and crashed on result[1].score. #result == 0 is true exactly for the first kept entry.)
 			t_insert(result, entry)
 		elseif slotName == "Weapon 1" then
 			-- Usable main-hand types. A spell cannot be told apart by the bare evaluation, so all of them are
@@ -1837,7 +1869,10 @@ local function uniquesForSlot(ctx, slotName)
 	local slotKey = slotItem and (slotItem.rarity == "UNIQUE" or slotItem.rarity == "RELIC") and uniqueLimitKey(slotItem) or nil
 	for _, name in ipairs(names) do
 		local source = main.uniqueDB.list[name]
-		local key = source.title or name
+		-- review fix #5: the count is keyed by uniqueLimitKey (Timeless jewels all share "Historic"),
+		-- so look it up with the same key — source.title or name misses the shared Historic bucket and
+		-- would let a second limited unique (e.g. a 2nd Timeless jewel) through
+		local key = uniqueLimitKey(source)
 		local inUse = ctx.uniqueCount[key] or 0
 		if slotKey == key then
 			inUse = inUse - 1
@@ -2143,6 +2178,14 @@ local function optimizeUniquePairs(ctx)
 								-- is already used up (e.g. by the anchor just equipped) is not a valid pair
 								local partnerKey = uniqueLimitKey(partner)
 								local partnerInUse = ctx.uniqueCount[partnerKey] or 0
+								-- review fix #5: a copy of this limit key already sitting in partnerSlot is
+								-- REPLACED by the partner, not added to — don't let it block an equivalent unique
+								-- (e.g. swapping one Historic jewel for another while the limit is 1)
+								local partnerSlotItem = equippedItem(ctx, partnerSlot)
+								if partnerSlotItem and (partnerSlotItem.rarity == "UNIQUE" or partnerSlotItem.rarity == "RELIC")
+									and uniqueLimitKey(partnerSlotItem) == partnerKey then
+									partnerInUse = partnerInUse - 1
+								end
 								if not (anchor.item.title and anchor.item.title == partner.title)
 									and not (partner.limit and partnerInUse >= partner.limit) then
 									local score = evalItem(ctx, partnerSlot, partner)
@@ -4191,6 +4234,7 @@ optimizer.EffectivePathAndBudgetCost = effectivePathAndBudgetCost -- for specs: 
 optimizer.AttributeAssignments = attributeAssignments -- for specs: the attribute option index of each allocated attribute node
 optimizer.RadiusAffectedNodes = radiusAffectedNodes -- for specs: the node ids inside any equipped radius jewel's radius
 optimizer.RepairGemRequirements = repairGemRequirements -- for specs: lower/remove aux gems whose attribute requirements can't be met
+optimizer.RankBases = rankBases -- for specs: rank the item bases worth crafting for a slot (review fix #2)
 
 local function gearStep(ctx, round, allowUniques)
 	local score
@@ -4355,16 +4399,19 @@ local function optimizeTriggerSource(ctx)
 	local oldSource, oldScore
 	for index = #groups, 1, -1 do
 		if isTriggerSource(groups[index]) then
-			local oldGroup = t_remove(groups, index)
-			if not oldSource and oldGroup.gemList and oldGroup.gemList[1] then
+			-- review fix #6: snapshot the score WITH the old source + supports still equipped, BEFORE
+			-- removing it — oldScore is compared against the new source's score ("the previous source +
+			-- supports were worth more; keep them"), so it must include the old source, not the bare build
+			if not oldSource and groups[index].gemList and groups[index].gemList[1] then
 				sync(ctx)
 				oldScore = eval(ctx)
 				local gems = { }
-				for _, gem in ipairs(oldGroup.gemList) do
+				for _, gem in ipairs(groups[index].gemList) do
 					t_insert(gems, gem)
 				end
 				oldSource = { gems = gems }
 			end
+			t_remove(groups, index)
 		end
 	end
 	-- (the rules only run with Use approximations on)
