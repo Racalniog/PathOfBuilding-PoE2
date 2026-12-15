@@ -2480,6 +2480,29 @@ local function isTreeCandidate(node, ascendancy)
 	return node.ascendancyName == nil
 end
 
+-- The ids of every passive inside the effective radius of any currently-equipped radius jewel (Time-Lost,
+-- Against the Darkness, ...). Single-node gains are cached by modKey, and a radius jewel adds extra mods to the
+-- small passives in its radius, so two identical-modKey passives -- one in the radius, one out -- must not share
+-- a cache entry (Increment 2.3). Matches CalcSetup.lua's radius resolution.
+local function radiusAffectedNodes(spec)
+	local affected = { }
+	for nodeId, itemId in pairs(spec.jewels or { }) do
+		local item = spec:GetJewel(itemId)
+		local radiusIndex = item and item.jewelRadiusIndex
+		local socketNode = spec.nodes[nodeId]
+		if radiusIndex and socketNode and socketNode.nodesInRadius then
+			-- ponytail: a non-unique Time-Lost jewel's radius can be upgraded build-wide
+			-- (NonUniqueTimeLostJewelRadius, e.g. Baryanic Leylines); using the base radiusIndex here only mis-classifies
+			-- nodes for the cache key in that rare case (the gain eval is still correct -- only the cache bucket changes).
+			-- Upgrade path: pass the build's NonUniqueTimeLostJewelRadius sum through data.resolveTimeLostRadiusIndex.
+			for affectedNodeId in pairs(socketNode.nodesInRadius[radiusIndex] or { }) do
+				affected[affectedNodeId] = true
+			end
+		end
+	end
+	return affected
+end
+
 -- Spend the available points. Every step values each reachable node on its own, estimates the
 -- value of whole paths (and of whole node clusters) per point from that, verifies the most
 -- promising ones with a real calculation and allocates the winner.
@@ -2498,21 +2521,34 @@ local function growTree(ctx, ascendancy)
 		local base = eval(ctx)
 		local value, cache = { }, { }
 		local nodes = { }
+		-- Increment 2.3: collect and sort by id BEFORE evaluating single-node gains, so the modKey cache is filled in a
+		-- deterministic order (pairs(spec.nodes) order is not), and key the cache per-node for sockets and radius-affected
+		-- nodes (a radius jewel adds extra mods to passives in its radius, so identical modKeys must not share a bucket) and
+		-- by type|applyToArmour|modKey otherwise (Notable vs Normal and applyToArmour passives behave differently under
+		-- Multiplier:AllocatedNotable / the engine's armours calc even with the same modKey)
+		local radiusAffected = radiusAffectedNodes(spec)
 		for id, node in pairs(spec.nodes) do
 			if isTreeCandidate(node, ascendancy) and node.pathDist <= remaining then
 				t_insert(nodes, node)
-				local key = node.type == "Socket" and ("socket" .. id) or node.modKey
-				if key and key ~= "" then
-					if cache[key] == nil then
-						cache[key] = eval(ctx, { addNodes = { [node] = true } }) - base
-					end
-					value[node] = cache[key]
-				else
-					value[node] = 0
-				end
 			end
 		end
 		t_sort(nodes, function(a, b) return a.id < b.id end)
+		for _, node in ipairs(nodes) do
+			local key
+			if node.type == "Socket" or radiusAffected[node.id] then
+				key = "node:" .. node.id
+			elseif node.modKey and node.modKey ~= "" then
+				key = (node.type or "") .. "|" .. (node.applyToArmour and "1|" or "") .. node.modKey
+			end
+			if key then
+				if cache[key] == nil then
+					cache[key] = eval(ctx, { addNodes = { [node] = true } }) - base
+				end
+				value[node] = cache[key]
+			else
+				value[node] = 0
+			end
+		end
 
 		local candidates = { }
 		local groups = { }
@@ -3389,27 +3425,37 @@ local function optimizeWeaponSets(ctx, allowUniques)
 			spec.allocMode = 2
 			local cache = { }
 			local candidates = { }
+			-- Increment 2.3: sort by id before evaluating (deterministic cache fill) and key the cache per type|applyToArmour|modKey,
+			-- per-node for radius-affected passives (see growTree)
+			local radiusAffected = radiusAffectedNodes(spec)
+			local nodes = { }
 			for id, node in pairs(spec.nodes) do
 				if isTreeCandidate(node, false) and node.modKey and node.modKey ~= "" and (node.type == "Normal" or node.type == "Notable") and not node.containJewelSocket then
-					local path = spec:GetEffectiveAllocationPath(node)
-					local usable = path and #path > 0 and #path <= room
-					if usable then
-						for _, pathNode in ipairs(path) do
-							if pathNode.type == "Keystone" or pathNode.type == "Socket" or pathNode.containJewelSocket or pathNode.ascendancyName then
-								usable = false
-								break
-							end
+					t_insert(nodes, node)
+				end
+			end
+			t_sort(nodes, function(a, b) return a.id < b.id end)
+			for _, node in ipairs(nodes) do
+				local path = spec:GetEffectiveAllocationPath(node)
+				local usable = path and #path > 0 and #path <= room
+				if usable then
+					for _, pathNode in ipairs(path) do
+						if pathNode.type == "Keystone" or pathNode.type == "Socket" or pathNode.containJewelSocket or pathNode.ascendancyName then
+							usable = false
+							break
 						end
 					end
-					if usable then
-						if cache[node.modKey] == nil then
-							node.allocMode = 2
-							cache[node.modKey] = eval(ctx, { addNodes = { [node] = true } }) - base
-							node.allocMode = 0
-						end
-						if cache[node.modKey] > 0 then
-							t_insert(candidates, { node = node, path = path, estimate = cache[node.modKey] / #path })
-						end
+				end
+				if usable then
+					local key = radiusAffected[node.id] and ("node:" .. node.id)
+						or ((node.type or "") .. "|" .. (node.applyToArmour and "1|" or "") .. node.modKey)
+					if cache[key] == nil then
+						node.allocMode = 2
+						cache[key] = eval(ctx, { addNodes = { [node] = true } }) - base
+						node.allocMode = 0
+					end
+					if cache[key] > 0 then
+						t_insert(candidates, { node = node, path = path, estimate = cache[key] / #path })
 					end
 				end
 			end
@@ -4105,6 +4151,7 @@ optimizer.CalcOutput = calcOutput -- for specs: one evaluation with an override
 optimizer.RecoveryRate = recoveryRate -- for specs: the recovery term Survivability scores
 optimizer.EffectivePathAndBudgetCost = effectivePathAndBudgetCost -- for specs: the exact budget cost of a node
 optimizer.AttributeAssignments = attributeAssignments -- for specs: the attribute option index of each allocated attribute node
+optimizer.RadiusAffectedNodes = radiusAffectedNodes -- for specs: the node ids inside any equipped radius jewel's radius
 
 local function gearStep(ctx, round, allowUniques)
 	local score

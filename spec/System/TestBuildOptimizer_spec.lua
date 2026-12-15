@@ -601,6 +601,48 @@ describe("BuildOptimizer", function()
 		assert.is_table(workerAttrs)
 	end)
 
+	it("collects the passives inside an equipped radius jewel's radius", function()
+		-- D-053/2.3: single-node gains are cached by modKey, and a radius jewel (Time-Lost) adds extra mods to the small
+		-- passives in its radius -- so radiusAffectedNodes must report those node ids so they get their own cache bucket.
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark" }))
+		-- find an allocated-able jewel socket node and socket a Time-Lost jewel in it
+		local socketNodeId, socketNode
+		for nodeId, node in pairs(build.spec.nodes) do
+			if node.isJewelSocket and node.name == "Jewel Socket" then
+				socketNodeId, socketNode = nodeId, node
+				break
+			end
+		end
+		assert.is_truthy(socketNode)
+		build.spec:AllocNode(socketNode)
+		local jewel = new("Item"):Item([[
+Rarity: RARE
+Test Mind
+Time-Lost Sapphire
+--------
+Radius: Large
+--------
+Item Level: 80
+--------
++10 to Intelligence
+]])
+		build.itemsTab:AddItem(jewel, true)
+		build.spec.jewels[socketNodeId] = jewel.id
+		if build.itemsTab.sockets[socketNodeId] then
+			build.itemsTab.sockets[socketNodeId]:SetSelItemId(jewel.id)
+		end
+		build.buildFlag = true
+		-- the affected set matches the socket node's nodesInRadius for the jewel's radius index
+		local affected = optimizer.RadiusAffectedNodes(build.spec)
+		local inRadius = build.spec.nodes[socketNodeId].nodesInRadius[jewel.jewelRadiusIndex] or { }
+		local expected = 0
+		for nodeId in pairs(inRadius) do
+			expected = expected + 1
+			assert.is_true(affected[nodeId])
+		end
+		assert.is_true(expected > 0)
+	end)
+
 	it("seeds the search with a saved build, and refuses one that doesn't match", function()
 		local setup = { class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark" }
 		assert.is_true(optimizer.SetupCharacter(build, setup))
