@@ -2536,3 +2536,96 @@ is the actual gate for this batch.
 `src/Modules/CalcOffence.lua` (L8 distances + 12 L17 items; CR 7279/7279), `src/Modules/Data.lua`
 (L8 constant; CR 1217/1217), `docs/calcOffence.md` (L18 links), `spec/System/TestAttacks_spec.lua`
 (+1 spec; CR 775/775). Evidence: `calc_offence_fix/l8_evidence.log`; probe `dbg_l8.lua`.
+
+## D-044 (2026-12-15, agent): user review of calcOffenceFixPlan commits b7f8a8df2..3f29c14bc — 7 finding clusters fixed
+
+User review of the Phase 2-4 code found defects in the F4 seal model, the L1 cost
+conversion, the L6 resist stack, and display precision. All fixed in one code commit
+with targeted specs. Blocked items (L14, F1/G1, U3/G5, L19) untouched.
+
+1. **F4 crash — Tul's Avalanche + waitForMaxSeals** (CalcOffence seal block): block-gained
+   seals leave `output.TimeMaxSeals` nil while `RapidFireRepeatsPerBrokenSeal > 0`; the
+   waitForMaxSeals time-cost passed nil to `m_max` and errored the whole offence pass
+   (swallowed by the OnFrame PCALL). Guarded with `output.TimeMaxSeals and`. Spec:
+   Tul's + waitForMaxSeals → no error, `SealsPerUse` nil, burst view and DPS intact.
+
+2. **F4 — Expand lost 100% AoE on hitTimeOverride skills**: the
+   `and not skillData.hitTimeOverride` guard gated the WHOLE AreaSeal block, so Firestorm
+   (hitTimeOverride 0.2) got 0% area. Guard moved onto the hitTimeOverride write only.
+   Spec extended: HitTime stays 0.2 AND `AreaOfEffectMod` grows vs bare Firestorm. The
+   spec asserts the area MOD, not the radius: Firestorm's 1 m base radius (10 units) makes
+   `calcRadius` floor the +15% away (floor(10 x 107/100) = 10).
+
+3. **F4 — attack seal useRate omitted Attack Speed**: the attack branch used only
+   `weaponData1.AttackRate / SkillAttackTime`; the engine's own speed model applies
+   `(1 + attackSpeedMultiplier/100)` to the weapon rate (Speed block, on a copyTable of
+   weaponData1 — no mutation leak) plus the Speed INC/MORE mods. useRate now matches.
+   **Deliberate behaviour change**: Ice Shot (attackSpeedMultiplier -10) paces at
+   1.08 attacks/s instead of 1.2; the existing Salvo spec expectation updated accordingly.
+   Freezing Salvo is unaffected (no attackSpeedMultiplier). Also guarded `useRate > 0`
+   before the SealsPerUse division. New spec: +100% Attack Speed halves SealsPerUse and
+   `SealsPerUse x Speed <= 1/SealCooldown` (generation cap).
+
+4. **F4+L10 — four seal details**:
+   - Skill-level `AverageBurstHits` fallback now precedes the `Repeats` fallback: a skill
+     with both a seal volley and bonus repeats (Freezing Salvo + 2 arrows) keeps the burst
+     volley (13) instead of being clobbered to Repeats (3). Spec extended.
+   - `AverageBurstHits = (Repeats or 1) + SealMax x repeats` — the skill's own repeats are
+     additive in the burst view (was `1 + ...`).
+   - RapidFire DPS MORE is now relative: `(SealsPerUse x repeats / max(Repeats, 1)) x
+     penalty x 100` — extra repeats on top of the skill's own Repeats, not a multiplier
+     over all of them.
+   - Salvo (AdditionalProjectilesPerBrokenSeal) + UseMaxUnleash now time-costs the volley:
+     `hitTimeOverride = max(TimeMaxSeals, 1.1/useRate)` when TimeMaxSeals is set and no
+     override exists (DamageSeal precedent). New spec: ProjectileCount 7, override 6.0.
+   - All three seal branches (RapidFire/DamageSeal/AreaSeal) now mutate the ACTIVE skill's
+     own skillModList/skillData instead of `env.player.mainSkill.*` — no mod/hitTime leak
+     onto the main skill during calcFullDPS or non-main-skill evaluations. For main-skill
+     evaluation the objects are identical, so main-skill output is unchanged.
+
+5. **L1 — RagePerMinute clobbered by the Hateforge conversion**: the
+   `CostRageInsteadOfSouls` branch ran for every loop key with `val.type == "Rage"`; the
+   `RagePerMinute` entry re-entered it after the upfront `Rage` iteration had zeroed
+   `costs.Soul`, copying 0 over the per-minute rage cost. Guarded with
+   `resource == "Rage"` (mirrors the existing Ward guard). Spec: Flame Breath (needs a
+   Talisman — Changeling Talisman equipped) keeps `RagePerSecondCost == 6` with the flag
+   active, `SoulCost == 0`.
+
+6. **L6 — unclamped PartialIgnoreEnemyPhysicalDamageReduction**: the chance-to-ignore sum
+   is clamped at 100 but the partial sum was not; past 100% the factor went negative and
+   turned enemy PDR into a damage bonus. Clamped with `m_min(..., 100)`. Spec: 150%
+   partial ignore now equals full ignore (d100).
+
+7. **Precision fixes**:
+   - L13: `accuracy = env.mode_effective and (AccuracyHitChance or 100) or 100` (the
+     ThornsOnHit pattern) — AccuracyHitChance == 0 outside effective mode can no longer
+     zero the crit share. Not headless-spec-observable (MAIN forces EFFECTIVE mode).
+   - L17 CritMultiplier row: `preEnemyExtraDamage` snapshotted before the enemy scaling —
+     the raw BASE sum printed in the first row omitted INC/MORE/BifurcateCrit and failed
+     to reproduce the total on normal crit builds.
+   - L18: docs/calcOffence.md anchors retargeted to the post-fix lines (passList setup
+     #L2706; hit speed/accuracy loop #L2884; damage loop #L3672; ailments loop #L5297).
+     The review's suggested numbers matched pre-Part-1 HEAD (2682/2860/3645/5264); the
+     Part-1 edits shift them further, so the anchors were recomputed against the final file.
+   - ModParser comment typo INFLECTION -> INFLICTION (comment only, no ModCache impact).
+   - L8 spec title corrected: "strictly smaller accuracy penalty at 10 m than at 12 m"
+     (the assertion compares hit chances; the title described the penalty backwards).
+
+**Reload-check re-baseline (deliberate)**: the shared baseline.txt dated 2026-12-13
+(commit 0e22134) and covered only 4 fixtures; src/Builds has since grown to 8
+(rares1/rares2/uniques1 variants + Unnamed build, added by the optimizer-test work),
+so the first post-Part-1 run reported FAILURES: 3142 — entirely unmatched-fixture
+noise. Attribution: the reload check was run twice with identical dumps — once from a
+worktree at HEAD 3f29c14bc (pre-Part-1) and once from the working tree — and the two
+dumps are BYTE-IDENTICAL for all 8 fixtures. None of the fixtures exercise the seal
+branches, the Rage conversion, partial-ignore stacking, or aggravation crits, and the
+L13/L17 fixes are mode-gated or breakdown-only (not dumped fields). The baseline was
+therefore updated to the current 8-fixture set; the clean run then reports FAILURES: 0.
+Artifacts: calc_offence_fix/reload_check_post_review.log (stale-baseline run),
+reload-head-wt/baseline.txt + reload-cmp-wt/baseline.txt (HEAD vs working tree dumps),
+reload_check_post_review2.log (clean run).
+
+Verification: TestSeals 10/0, TestOffence 29/0, TestAttacks 27/0; focused batch
+(Skills/Ailments/Thorns/Charges/BuffSkills/GroundEffect/SkillResource/Approx) 11 files
+0 failing; reload check FAILURES 0 after the re-baseline; full suite pending at commit
+time.
