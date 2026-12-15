@@ -1377,6 +1377,54 @@ local function setRune(item, index, name)
 end
 
 -- Fill every socket of the item with the rune / soul core that adds the most
+-- The augment limit of a rune / soul core: dbMod.limit with the shared limit key dbMod.limitId or the
+-- rune name (several runes share one limit, e.g. the AncientAugment soul cores)
+local function augmentLimitInfo(ctx, name)
+	local dbAugment = ctx.build.data.itemMods.Runes[name] or { }
+	local _, dbMod = next(dbAugment)
+	if dbMod and dbMod.limit then
+		return dbMod.limit, dbMod.limitId or name
+	end
+	return nil
+end
+
+-- Augments of each limit key socketed in the other equipped items (the same weapon set), so a rune the
+-- item being socketed would duplicate is not stacked across gear
+local function equippedAugmentCounts(ctx, excludeSlotName)
+	local counts = { }
+	local function add(item)
+		for _, runeName in ipairs(item.runes or { }) do
+			if runeName ~= "None" then
+				local _, limitKey = augmentLimitInfo(ctx, runeName)
+				limitKey = limitKey or runeName
+				counts[limitKey] = (counts[limitKey] or 0) + 1
+			end
+		end
+	end
+	for _, gear in ipairs(gearSlots) do
+		if gear ~= excludeSlotName then
+			local gearSlot = ctx.build.itemsTab.slots[gear]
+			local bodyItem = gearSlot and ctx.build.itemsTab.items[gearSlot.selItemId]
+			if bodyItem then
+				add(bodyItem)
+			end
+		end
+	end
+	-- SocketRunesOnCharacter lets the character socket runes outside any item; those count too
+	if ctx.build.calcsTab.mainEnv and ctx.build.calcsTab.mainEnv.modDB:Flag(nil, "SocketRunesOnCharacter") then
+		for _, slot in pairs(ctx.build.itemsTab.runeSlots or { }) do
+			local getSelValue = slot.GetSelValue
+			local rune = getSelValue and slot:GetSelValue() or nil
+			if rune and rune.name and rune.name ~= "None" then
+				local _, limitKey = augmentLimitInfo(ctx, rune.name)
+				limitKey = limitKey or rune.name
+				counts[limitKey] = (counts[limitKey] or 0) + 1
+			end
+		end
+	end
+	return counts
+end
+
 local function optimizeRunes(ctx, item, slotName, extra, cur)
 	local socketCount = item.itemSocketCount or 0
 	if not ctx.opts.runes or socketCount == 0 then
@@ -1389,18 +1437,24 @@ local function optimizeRunes(ctx, item, slotName, extra, cur)
 			t_insert(runes, rune)
 		end
 	end
+	-- Augments already socketed in the other equipped items; a rune the item being socketed would add
+	-- on top of these must still respect its limit across all gear, not just within this item
+	local otherCounts = equippedAugmentCounts(ctx, slotName)
 	for index = 1, socketCount do
 		local original = item.runes[index] or "None"
 		local best, bestScore = original, cur
 		local relevant = { }
+		-- The rune already in this socket is a candidate too: a later pass may swap it for another
+		local keepOriginal = original ~= "None"
 		for _, rune in ipairs(runes) do
-			local count = 0
+			local limit, limitKey = augmentLimitInfo(ctx, rune.name)
+			local count = otherCounts[limitKey] or 0
 			for other = 1, socketCount do
 				if other ~= index and item.runes[other] == rune.name then
 					count = count + 1
 				end
 			end
-			if rune.name ~= original and (not rune.limit or count < rune.limit) then
+			if rune.name ~= original and (not limit or count < limit) then
 				setRune(item, index, rune.name)
 				local score = evalItem(ctx, slotName, item, extra)
 				if score ~= cur then
@@ -1413,7 +1467,15 @@ local function optimizeRunes(ctx, item, slotName, extra, cur)
 		end
 		setRune(item, index, best)
 		if index == 1 then
-			runes = relevant
+			-- Keep the original candidate (as a name) so a later pass can still swap it out
+			local nextRunes = { }
+			if keepOriginal then
+				t_insert(nextRunes, { name = original })
+			end
+			for _, rune in ipairs(relevant) do
+				t_insert(nextRunes, rune)
+			end
+			runes = nextRunes
 		end
 		cur = bestScore
 	end
@@ -1658,6 +1720,15 @@ local function rollUnique(ctx, source, variant)
 end
 
 -- Every unique that can go into the slot, rolled to the configured quality
+-- The limit key a unique counts under: Timeless jewels share the "Historic" limit (CalcSetup.lua:1351),
+-- everything else counts under its title
+local function uniqueLimitKey(item)
+	if item.base and item.base.subType == "Timeless" then
+		return "Historic"
+	end
+	return item.title or item.name
+end
+
 local function uniquesForSlot(ctx, slotName)
 	local list = { }
 	if not (main.uniqueDB and main.uniqueDB.list) then
@@ -1669,9 +1740,19 @@ local function uniquesForSlot(ctx, slotName)
 		t_insert(names, name)
 	end
 	t_sort(names)
+	-- The unique already equipped in this slot does not block re-evaluating it here (a variant / rune
+	-- upgrade in a later round); only the copies elsewhere count against the limit
+	local slot = ctx.build.itemsTab.slots[slotName]
+	local slotItem = slot and ctx.build.itemsTab.items[slot.selItemId]
+	local slotKey = slotItem and (slotItem.rarity == "UNIQUE" or slotItem.rarity == "RELIC") and uniqueLimitKey(slotItem) or nil
 	for _, name in ipairs(names) do
 		local source = main.uniqueDB.list[name]
-		local limitReached = source.limit and (ctx.uniqueCount[source.title or name] or 0) >= source.limit
+		local key = source.title or name
+		local inUse = ctx.uniqueCount[key] or 0
+		if slotKey == key then
+			inUse = inUse - 1
+		end
+		local limitReached = source.limit and inUse >= source.limit
 		if source.base and not limitReached and baseCouldFitSlot(source.base, slotName) and itemsTab:IsItemValidForSlot(source, slotName)
 		and (source.requirements.level or 0) <= ctx.build.characterLevel then
 			for _, variant in ipairs(optimizer.UniqueVariants(source, ctx.opts)) do
@@ -1730,7 +1811,7 @@ end
 
 local function countUnique(ctx, item, delta)
 	if item and (item.rarity == "UNIQUE" or item.rarity == "RELIC") then
-		local key = item.title or item.name
+		local key = uniqueLimitKey(item)
 		ctx.uniqueCount[key] = (ctx.uniqueCount[key] or 0) + delta
 	end
 end
@@ -1953,9 +2034,16 @@ local function optimizeUniquePairs(ctx)
 					for _, partnerSlot in ipairs(partnerSlots) do
 						if partnerSlot ~= anchorSlot then
 							for _, partner in ipairs(uniques(partnerSlot)) do
-								local score = evalItem(ctx, partnerSlot, partner)
-								if better(ctx, score, best and best.score or cur) then
-									best = { anchorSlot = anchorSlot, anchor = anchor.item, partnerSlot = partnerSlot, partner = partner, score = score }
+								-- The anchor and the partner cannot be the same unique, and a partner whose limit
+								-- is already used up (e.g. by the anchor just equipped) is not a valid pair
+								local partnerKey = uniqueLimitKey(partner)
+								local partnerInUse = ctx.uniqueCount[partnerKey] or 0
+								if not (anchor.item.title and anchor.item.title == partner.title)
+									and not (partner.limit and partnerInUse >= partner.limit) then
+									local score = evalItem(ctx, partnerSlot, partner)
+									if better(ctx, score, best and best.score or cur) then
+										best = { anchorSlot = anchorSlot, anchor = anchor.item, partnerSlot = partnerSlot, partner = partner, score = score }
+									end
 								end
 							end
 						end

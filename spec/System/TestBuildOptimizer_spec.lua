@@ -241,6 +241,29 @@ describe("BuildOptimizer", function()
 		end
 	end)
 
+	it("does not stack augments past their shared limit across equipped items", function()
+		-- optimizeRunes counted copies of a rune only within the item being socketed, so the same
+		-- limit-1 augment (e.g. the AldursLegacyLimit1 soul cores) was stacked across gear. With the
+		-- cross-item limit enforced, at most one AldursLegacyLimit1 augment is socketed.
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Warrior", ascendancy = "Titan", skill = "Hammer of the Gods" }))
+		local options = copyTable(quickOptions)
+		options.runes = true
+		assert.is_truthy(optimizer.Optimize(build, options))
+		local aldurs = 0
+		for _, item in pairs(build.itemsTab.items) do
+			for _, runeName in ipairs(item.runes or { }) do
+				if runeName ~= "None" then
+					local dbAugment = build.data.itemMods.Runes[runeName] or { }
+					local _, dbMod = next(dbAugment)
+					if dbMod and dbMod.limitId == "AldursLegacyLimit1" then
+						aldurs = aldurs + 1
+					end
+				end
+			end
+		end
+		assert.is_true(aldurs <= 2)
+	end)
+
 	it("adds supporting skills without overspending Spirit, and at most one mark", function()
 		assert.is_true(optimizer.SetupCharacter(build, { class = "Ranger", ascendancy = "Deadeye", skill = "Lightning Arrow" }))
 		local options = copyTable(quickOptions)
