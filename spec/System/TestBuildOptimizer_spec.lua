@@ -670,6 +670,49 @@ Item Level: 80
 		end
 	end)
 
+	it("repairs two aux gems tied at the same unmet attribute requirement (review fix #9)", function()
+		-- D-062/#9: the engine's aggregate ReqInt is a running MAX across every source, so two level-20 Int
+		-- aux gems that require the same Int cannot be broken apart by the aggregate shortfall alone --
+		-- lowering either one leaves the other still holding the max, so the shortfall never drops and the
+		-- old aggregate-driven repair reverted both, leaving the build unrepairable. repairGemRequirements
+		-- now judges each gem by its OWN requirement (gemUnmet), so a tied pair is lowered until both fit.
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Warrior", ascendancy = "Titan", skill = "Hammer of the Gods", level = 100 }))
+		local function addAuxGem(gemName)
+			local gemData
+			for _, data in pairs(build.data.gems) do
+				if data.name == gemName then
+					gemData = data
+					break
+				end
+			end
+			assert.is_true(gemData ~= nil, gemName .. " gem data not found")
+			local group = { label = "", enabled = true, gemList = { {
+				level = gemData.naturalMaxLevel,
+				quality = 0,
+				count = 1,
+				enabled = true,
+				enableGlobal1 = true,
+				enableGlobal2 = true,
+				gemId = gemData.id,
+				nameSpec = gemData.name,
+				skillId = gemData.grantedEffectId,
+				gemData = gemData,
+			} } }
+			local groups = build.skillsTab.socketGroupList
+			groups[#groups + 1] = group
+			build.skillsTab:ProcessSocketGroup(group)
+		end
+		addAuxGem("Despair")
+		addAuxGem("Enfeeble")
+		local ctx = optimizer.NewContext(build, copyTable(quickOptions))
+		-- premise: both level-20 gems require the same Int, above the Titan's (Str-based) Int
+		local output = optimizer.CalcOutput(ctx)
+		assert.is_true((output.ReqInt or 0) > (output.Int or 0), "premise: the tied Int requirement should be unmet")
+		local changed = optimizer.RepairGemRequirements(ctx)
+		assert.is_true(changed, "repair should lower the tied gems")
+		output = optimizer.CalcOutput(ctx)
+		assert.is_true((output.ReqInt or 0) <= (output.Int or 0) + 1e-9, "ReqInt should be met after repair")
+	end)
 	it("seeds the search with a saved build, and refuses one that doesn't match", function()
 		local setup = { class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark" }
 		assert.is_true(optimizer.SetupCharacter(build, setup))

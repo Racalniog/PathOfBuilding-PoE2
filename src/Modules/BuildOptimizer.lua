@@ -265,7 +265,7 @@ local function recoveryRate(output, env)
 		-- so subtracting the Life Flask's full LifeRecovery from `life` would produce a large negative rate and
 		-- slash survivability. Skip that subtraction when the build runs on Zealot's Oath and its Life regen is
 		-- not already covered by on-kill recovery (the only other Life source the engine keeps).
-		local zealotsOath = modDB:Flag(nil, "ZealotsOath") and (output.LifeRegenRecovery or 0) <= (output.LifeOnKillApproxRecovery or 0)
+		local zealotsOath = modDB:Flag(nil, "ZealotsOath") and (output.LifeRegenRecovery or 0) <= (output.LifeOnKillApproxRecovery or 0) + (output.LifeOnMinionReviveApproxRecovery or 0) + 1e-6
 		for _, resource in ipairs({ "Life", "EnergyShield" }) do
 			local rateMod = output[resource .. "RecoveryRateMod"] or 1
 			local flaskShare = modDB:Sum("BASE", nil, "FlaskUptimeShare") / 100
@@ -451,17 +451,22 @@ local function scoreOutput(ctx, output, env)
 		if ctx.opts.perSecond and (metric == "CombinedDPS" or metric == "AverageDamage") then
 			if metric == "AverageDamage" then
 				value = output.TotalDPS or 0
-			elseif skillData and skillData.showAverage and not output.FullDPS and (output.AverageDamage or 0) > 0 and output.TotalDPS then
+			elseif skillData and skillData.showAverage and not output.FullDPS then
 				-- For a showAverage skill, CombinedDPS is a per-USE figure (AverageDamage + per-use ailment damage + ...
 				-- + one DoT instance), so scaling it by the rate (TotalDPS/AverageDamage) inflates a non-stacking Ignite by
 				-- IgniteDuration * Speed and ignores PoisonStacksMax. Rebuild the true per-second figure from the engine's
 				-- own per-second outputs instead: hit DPS + DoT DPS + the per-second extras (already scaled by Speed in the
 				-- engine), times the cull / reservation multipliers, matching CalcOffence's CombinedDPS assembly.
-				local extra = 0
+				-- Review fix #11: fold in MirageDPS and the skill's otherStatSetDps (CalcOffence adds neither to a
+				-- showAverage skill's TotalDPS), use the same bestCull = max(cull, mirage cull) the engine applies, and
+				-- drop the AverageDamage > 0 and TotalDPS gates so a pure-DoT showAverage skill (no hit damage, TotalDPS nil) rebuilds too.
+				local extra = (output.MirageDPS or 0) + (skillData.otherStatSetDps or 0)
 				for _, key in ipairs({ "ImpaleDPS", "ImpaleExplosionDPS", "VirulentBurstDPS", "ShadeExplosionDPS", "BacklashDPS", "ThornsOnHitDPS", "FissureDPS", "CaltropsDPS", "ThornyGroundDPS" }) do
 					extra = extra + (output[key] or 0)
 				end
-				value = ((output.TotalDPS or 0) + (output.TotalDotDPS or 0) + extra) * (output.CullMultiplier or 1) * (output.ReservationDpsMultiplier or 1)
+				local mirage = env and env.player and env.player.mainSkill and env.player.mainSkill.mirage
+				local bestCull = m_max(output.CullMultiplier or 1, (mirage and mirage.output and mirage.output.CullMultiplier) or 1)
+				value = ((output.TotalDPS or 0) + (output.TotalDotDPS or 0) + extra) * bestCull * (output.ReservationDpsMultiplier or 1)
 			elseif skillData and skillData.showAverage and (output.AverageDamage or 0) > 0 and output.TotalDPS then
 				-- a meta skill's group (output.FullDPS set): keep the rate rescale
 				value = value * output.TotalDPS / output.AverageDamage
@@ -1091,6 +1096,12 @@ local function optimizeSupports(ctx)
 		if not ctx.opts.combos or #idle < 2 then
 			return
 		end
+		-- Review fix #14: judge idle supports by their raw mechanical synergy. Spirit is ignored and the
+		-- feasibility penalty skipped while searching -- a combo that needs Spirit the build lacks is
+		-- re-judged with constraints when it is actually added to the starts -- and same-family duplicates,
+		-- which conflict and cannot both be equipped, are dropped from the result.
+		local savedIgnoreSpirit, savedReportRaw = ctx.ignoreSpirit, ctx.reportRaw
+		ctx.ignoreSpirit, ctx.reportRaw = true, true
 		local function with(list)
 			local links = { }
 			for _, gemData in ipairs(baseLinks) do
@@ -1103,10 +1114,28 @@ local function optimizeSupports(ctx)
 		end
 		local baseScore = scoreLinks(baseLinks)
 		local all = with(idle)
+		local combo
 		if better(ctx, all, baseScore) and all - baseScore > math.abs(baseScore) * 1e-4 then
-			local combo = shrink(idle, function(list) return with(list) - baseScore >= (all - baseScore) * 0.5 end)
-			if #combo <= ctx.opts.maxSupports then
-				return combo
+			combo = shrink(idle, function(list) return with(list) - baseScore >= (all - baseScore) * 0.5 end)
+		end
+		ctx.ignoreSpirit, ctx.reportRaw = savedIgnoreSpirit, savedReportRaw
+		if combo then
+			-- keep the first support of each family (same-family supports conflict)
+			local deduped = { }
+			for _, gemData in ipairs(combo) do
+				local clash = false
+				for _, kept in ipairs(deduped) do
+					if sharesFamily(kept.grantedEffect, gemData.grantedEffect) then
+						clash = true
+						break
+					end
+				end
+				if not clash then
+					t_insert(deduped, gemData)
+				end
+			end
+			if #deduped <= ctx.opts.maxSupports then
+				return deduped
 			end
 		end
 	end
@@ -2174,7 +2203,7 @@ local function optimizeUniquePairs(ctx)
 					for _, partnerSlot in ipairs(partnerSlots) do
 						if partnerSlot ~= anchorSlot then
 							for _, partner in ipairs(uniques(partnerSlot)) do
-								-- The anchor and the partner cannot be the same unique, and a partner whose limit
+								-- A partner whose limit
 								-- is already used up (e.g. by the anchor just equipped) is not a valid pair
 								local partnerKey = uniqueLimitKey(partner)
 								local partnerInUse = ctx.uniqueCount[partnerKey] or 0
@@ -2186,8 +2215,7 @@ local function optimizeUniquePairs(ctx)
 									and uniqueLimitKey(partnerSlotItem) == partnerKey then
 									partnerInUse = partnerInUse - 1
 								end
-								if not (anchor.item.title and anchor.item.title == partner.title)
-									and not (partner.limit and partnerInUse >= partner.limit) then
+								if not (partner.limit and partnerInUse >= partner.limit) then
 									local score = evalItem(ctx, partnerSlot, partner)
 									if better(ctx, score, best and best.score or cur) then
 										best = { anchorSlot = anchorSlot, anchor = anchor.item, partnerSlot = partnerSlot, partner = partner, score = score }
@@ -2719,7 +2747,7 @@ local function growTree(ctx, ascendancy)
 						return a.id < b.id
 					end)
 					local gain = gainOf(list)
-					t_insert(candidates, { targets = combo, nodes = list, cost = #list, estimate = gain / weight(#list), combo = true })
+					t_insert(candidates, { targets = combo, nodes = list, cost = #list, estimate = gain / weight(#list), combo = true, verifiedGain = gain })
 				end
 			end
 		end
@@ -2739,7 +2767,9 @@ local function growTree(ctx, ascendancy)
 		for index = 1, m_min(#candidates, ctx.opts.treeVerify) do
 			local candidate = candidates[index]
 			local gain
-			if candidate.cost == 1 then
+			if candidate.verifiedGain then
+				gain = candidate.verifiedGain
+			elseif candidate.cost == 1 then
 				gain = value[candidate.nodes[1]]
 			else
 				local addNodes = { }
@@ -3198,6 +3228,40 @@ local function repairGemRequirements(ctx)
 		end
 		return total
 	end
+	-- Review fix #9: is THIS gem's own attribute requirement above what the character has? Mirrors
+	-- CalcPerform's per-"Gem"-reqSource check (reqMultGem, Jarngreipr, Gemling). The engine's aggregate
+	-- ReqAttr is a running MAX across every source, so two gems tied at the max (e.g. two level-20 Int
+	-- aux gems both requiring Int 100) cannot be broken apart by the aggregate shortfall alone: lowering
+	-- either one leaves the other still holding the max, so neither "reduces the shortfall" and both get
+	-- reverted, leaving the build unrepairable. gemUnmet reads each gem's own entry in
+	-- env.requirementsTableGems, which IS per-gem, so a tied-but-unmet gem is found and lowered.
+	local function gemUnmet(env, output, gemInstance)
+		local modDB = env and env.player and env.player.modDB
+		if not modDB or modDB:Flag(nil, "IgnoreAttributeRequirements") then
+			return false
+		end
+		local reqMultGem = calcLib.mod(modDB, nil, "GlobalAttributeRequirements", "GlobalGemAttributeRequirements")
+		local jarngreipr = modDB:Flag(nil, "StrengthSatisfiesMeleeWeaponsAndSkills")
+		local gemling = modDB:Flag(nil, "GemAttributeRequirementsSatisfiedByHighestAttribute")
+		local highest = m_max(output.Str or 0, output.Dex or 0, output.Int or 0)
+		for _, reqSource in ipairs(env.requirementsTableGems or { }) do
+			if reqSource.source == "Gem" and reqSource.sourceGem == gemInstance then
+				for _, attr in ipairs(attributeNames) do
+					if (reqSource[attr] or 0) > 0 then
+						local req = m_floor(reqSource[attr] * reqMultGem)
+						local have = gemling and highest or (output[attr] or 0)
+						if jarngreipr and attr ~= "Str" and gemInstance.gemData and gemInstance.gemData.tags and gemInstance.gemData.tags.melee then
+							have = m_max(have, output.Str or 0)
+						end
+						if req > have then
+							return true
+						end
+					end
+				end
+			end
+		end
+		return false
+	end
 	if totalShortfall() == 0 then
 		return false
 	end
@@ -3210,43 +3274,63 @@ local function repairGemRequirements(ctx)
 			local touched = false
 			for gemIndex = #group.gemList, 1, -1 do
 				local gemInstance = group.gemList[gemIndex]
-				local before = totalShortfall()
-				-- lower the gem one level at a time while that actually reduces the total shortfall
-				while (gemInstance.level or 1) > 1 do
-					gemInstance.level = gemInstance.level - 1
-					skillsTab:ProcessSocketGroup(group)
-					sync(ctx)
-					if totalShortfall() < before then
-						touched = true
-						before = totalShortfall()
-					else
-						-- lowering didn't help; put the level back and stop lowering this gem
-						gemInstance.level = gemInstance.level + 1
+				local output, env = calcOutput(ctx)
+				local isSupport = gemInstance.gemData and gemInstance.gemData.grantedEffect and gemInstance.gemData.grantedEffect.support
+				if not isSupport then
+					-- Review fix #9: lower this gem one level at a time while its OWN requirement is unmet
+					-- (gemUnmet is per-gem, so a gem tied with another at the running max is still found)
+					local lowered = false
+					while (gemInstance.level or 1) > 1 and gemUnmet(env, output, gemInstance) do
+						gemInstance.level = gemInstance.level - 1
+						lowered = true
 						skillsTab:ProcessSocketGroup(group)
-						break
+						sync(ctx)
+						output, env = calcOutput(ctx)
 					end
-				end
-				-- still short? removing this gem entirely must reduce the shortfall to be worth it
-				if totalShortfall() > 0 then
-					-- test removal: pull the gem out, and only commit the removal if it reduces the shortfall
-					local removed = t_remove(group.gemList, gemIndex)
-					skillsTab:ProcessSocketGroup(group)
-					sync(ctx)
-					if totalShortfall() < before then
+					if gemUnmet(env, output, gemInstance) then
+						-- still unmet at level 1: the gem can never be socketed, so remove it
 						touched = true
+						t_remove(group.gemList, gemIndex)
+						skillsTab:ProcessSocketGroup(group)
+						sync(ctx)
 						if gemIndex == 1 then
 							log(ctx, "  %s removed: its attribute requirements can't be met", gemInstance.nameSpec or "skill")
 							t_remove(groups, index)
 							break
 						end
-					else
-						-- removing didn't help; put the gem back
-						t_insert(group.gemList, gemIndex, removed)
+					elseif lowered then
+						touched = true
+						if gemIndex == 1 then
+							log(ctx, "  %s lowered to level %d to meet its attribute requirements", gemInstance.nameSpec or "skill", gemInstance.level)
+						end
+					end
+				end
+				-- Review fix #9: support gems carry no attribute req of their own but add a cumulative
+				-- "+5 per coloured support gem" requirement; when that is the binding (max) req for a short
+				-- attribute, removing one support gem lowers it (kept only if the shortfall actually drops)
+				if isSupport and totalShortfall() > 0 then
+					local shortAttr
+					for _, attr in ipairs(attributeNames) do
+						local reqItem = output["Req" .. attr .. "Item"]
+						if (output["Req" .. attr] or 0) > (output[attr] or 0) and reqItem and reqItem.source == "Support Gems" then
+							shortAttr = attr
+							break
+						end
+					end
+					if shortAttr then
+						local before = totalShortfall()
+						local removed = t_remove(group.gemList, gemIndex)
 						skillsTab:ProcessSocketGroup(group)
 						sync(ctx)
+						if totalShortfall() < before then
+							touched = true
+						else
+							-- removing didn't help; put the gem back
+							t_insert(group.gemList, gemIndex, removed)
+							skillsTab:ProcessSocketGroup(group)
+							sync(ctx)
+						end
 					end
-				elseif touched and gemIndex == 1 then
-					log(ctx, "  %s lowered to level %d to meet its attribute requirements", gemInstance.nameSpec or "skill", gemInstance.level)
 				end
 			end
 			if touched then
@@ -3568,30 +3652,12 @@ local function optimizeWeaponSets(ctx, allowUniques)
 			end
 			-- Every set 2 point has to be matched by a passive that moves to set 1
 			local needed = m_max(0, (set2Used + #best.path) - set1Used)
-			-- Increment 2.1: convertToSet1 must not convert the normal leaf that best.path branches off of (its root and
-			-- normal ancestors) -- converting it to set 1 would invalidate best.path for set 2 and force an undo + break
-			local blockedForSet1 = nil
-			do
-				blockedForSet1 = { }
-				local root = best.path.root
-				local guard = 0
-				while root and guard < 1000 do
-					guard = guard + 1
-					if root.allocMode and root.allocMode ~= 0 then
-						break
-					end
-					blockedForSet1[root.id] = true
-					-- walk up to the next normal ancestor
-					local nextRoot
-					for _, depNode in ipairs(root.depends or { }) do
-						if depNode ~= root and not depNode.ascendancyName then
-							nextRoot = depNode
-							break
-						end
-					end
-					root = nextRoot
-				end
-			end
+			-- Review fix #8: only best.path's root needs protecting from convertToSet1. The root's ancestors are
+			-- already allocated in set 1 (convertToSet1 only touches allocMode == 0 nodes), so walking the whole
+			-- depends chain was redundant and could over-block an unshared ancestor; fall back to node.pathRoot
+			-- when the path object carries no root.
+			local root = best.path.root or best.node.pathRoot
+			local blockedForSet1 = (root and (root.allocMode or 0) == 0) and { [root.id] = true } or nil
 			local undo = spec:CreateUndoState()
 			if needed > 0 and convertToSet1(needed, blockedForSet1) < needed then
 				spec:RestoreUndoState(undo)
@@ -4656,12 +4722,16 @@ local function search(build, options, perturb)
 	if score > 0 and loadBuildFromXML then
 		best = { score = score, xml = build:SaveDB(build.buildName) }
 	end
+	-- Whether the last round that ran switched the assumed conditions on; only then is a further
+	-- adaptation round needed (a later round would already have built around them)
+	local assumedOnLastRound = false
 	for round = 1, ctx.opts.rounds do
 		local before = score
 		score = runRound(ctx, round, allowUniques)
 		-- Conditions are switched on once the build exists to judge them by; the following round
 		-- then builds around them
 		local assumedNow = applyAssumptions(ctx)
+		assumedOnLastRound = assumedNow
 		if assumedNow then
 			score = eval(ctx)
 			best = nil -- scored differently from here on
@@ -4673,13 +4743,16 @@ local function search(build, options, perturb)
 		end
 	end
 	-- A build judged under switched-on conditions (e.g. --assume sustained with --rounds 1) would otherwise
-	-- be returned as-is; run one bounded adaptation round so the build is built around the conditions
-	if ctx.opts.assume and ctx.opts.assume ~= "none" and ctx.assumed and next(ctx.assumed) and loadBuildFromXML then
-		log(ctx, "[adaptation] one more round under the assumed conditions")
-		local assumeRoundScore = runRound(ctx, ctx.opts.rounds + 1, allowUniques)
-		if better(ctx, assumeRoundScore, score) then
-			score = assumeRoundScore
+	-- be returned as-is; run one bounded adaptation round so the build is built around the conditions.
+	-- Review fix #7: only when the last round that ran switched them on (a later round would already have
+	-- adapted the build); snapshot the pre-adaptation build first (the assuming round cleared `best`), and
+	-- adopt the adaptation round's score unconditionally so the rollback below can undo a worse round.
+	if ctx.opts.assume and ctx.opts.assume ~= "none" and assumedOnLastRound and loadBuildFromXML then
+		if not best then
+			best = { score = score, xml = build:SaveDB(build.buildName) }
 		end
+		log(ctx, "[adaptation] one more round under the assumed conditions")
+		score = runRound(ctx, ctx.opts.rounds + 1, allowUniques)
 	end
 	if best and better(ctx, best.score, score) then
 		log(ctx, "Last round made the build worse (%.1f < %.1f), going back to the one before", score, best.score)
