@@ -1530,8 +1530,13 @@ local function optimizeRunes(ctx, item, slotName, extra, cur)
 			local limit, limitKey = augmentLimitInfo(ctx, rune.name)
 			local count = otherCounts[limitKey] or 0
 			for other = 1, socketCount do
-				if other ~= index and item.runes[other] == rune.name then
-					count = count + 1
+				if other ~= index and item.runes[other] ~= "None" then
+					-- count by the shared limit key, not the rune name: two DIFFERENT runes can share a
+					-- limitId (e.g. any two AldursLegacyLimit1 soul cores), and the limit spans both
+					local _, otherLimitKey = augmentLimitInfo(ctx, item.runes[other])
+					if otherLimitKey == limitKey then
+						count = count + 1
+					end
 				end
 			end
 			if rune.name ~= original and (not limit or count < limit) then
