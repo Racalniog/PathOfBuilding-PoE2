@@ -136,7 +136,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - Deliberately update the existing endless-EHP spec in [TestBuildOptimizer_spec.lua](../spec/System/TestBuildOptimizer_spec.lua#L358) and record the change in [phase-decisions.md](./phase-decisions.md).
   - Unit test: Zealot's Oath + active Life Flask does not produce negative `recoveryRate`.
 
-### [ ] Increment 1.6: Fix `--metric FullDPS` and `--per-second` scoring
+### [x] Increment 1.6: Fix `--metric FullDPS` and `--per-second` scoring
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`addGroupTotal` L163, `scoreOutput` L356, `newContext` L3679), [TestBuildOptimizer_spec.lua](../spec/System/TestBuildOptimizer_spec.lua#L513), [phase-decisions.md](./phase-decisions.md)
 - **Root causes:**
   - `output.FullDPS` is only populated by `calcFullDPS` ([Calcs.lua](../src/Modules/Calcs.lua#L273)), and `addGroupTotal` only calls it when `group.includeInFullDPS and metaSpellCount(group) > 0`. Selecting `--metric FullDPS` (or `FullDPS` in [OptimizerTab.lua](../src/Classes/OptimizerTab.lua#L24)) for any normal skill evaluates `output.FullDPS == nil -> 0` and always fails.

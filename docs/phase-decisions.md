@@ -2843,3 +2843,43 @@ without the oath the flask recovery pushes the rate negative, with it the subtra
 
 Verification: TestBuildOptimizer_spec.lua 33/0/0/0 (inc15_fullspec.log); reload check FAILURES 0
 (reload_check_inc15.log).
+
+
+## D-050 (2026-12-15, agent): buildOptimizerReviewPlan Increment 1.6 — --metric FullDPS and --per-second scoring
+
+Increment 1.6 of docs/buildOptimizerReviewPlan.md (task #30). Changes in
+src/Modules/BuildOptimizer.lua: addGroupTotal, scoreOutput, newContext.
+
+**--metric FullDPS.** output.FullDPS is only populated by calcFullDPS, and calcFullDPS (a) only iterates
+skills whose socketGroup.includeInFullDPS is set (Calcs.lua) and (b) addGroupTotal only called it for a
+meta skill's group with several Spells. So `--metric FullDPS` on a normal skill evaluated
+output.FullDPS == nil -> 0 and always failed. Fix: newContext marks the group includeInFullDPS when
+opts.metric == "FullDPS" (the same mutation the meta-skill path uses; the group is the build's own, and
+other specs use the default metric so their groups are untouched), and addGroupTotal runs calcFullDPS
+when ctx.opts.metric == "FullDPS" (not only for the meta case). Verified: Spark with metric=FullDPS
+scores output.FullDPS (102574 / 103407 across runs) instead of 0.
+
+**--per-second.** Was applied to any metric, so `--per-second --metric TotalDPS` multiplied TotalDPS by
+Speed a second time. Now gated on metric == "CombinedDPS" or "AverageDamage":
+- AverageDamage -> output.TotalDPS (the per-second hit DPS).
+- CombinedDPS on a showAverage skill with no output.FullDPS: rebuild the true per-second figure from the
+  engine's own per-second outputs, (TotalDPS + TotalDotDPS + the per-second extras) * CullMultiplier *
+  ReservationDpsMultiplier. The old rescale (CombinedDPS * TotalDPS / AverageDamage) inflated a non-stacking
+  Ignite by IgniteDuration * Speed and ignored PoisonStacksMax, because for a showAverage skill
+  CombinedDPS is a per-USE figure (AverageDamage + per-use ailment damage + one DoT instance). The extras
+  (ImpaleDPS, ImpaleExplosionDPS, VirulentBurstDPS, ShadeExplosionDPS, BacklashDPS, ThornsOnHitDPS,
+  FissureDPS, CaltropsDPS, ThornyGroundDPS) are already scaled by Speed in the engine; the cull /
+  reservation multipliers are applied by CalcOffence to CombinedDPS at the very end (bestCull *
+  ReservationDpsMultiplier), and TotalDPS / the extras are NOT pre-scaled by them, so the formula mirrors
+  the engine's assembly. Verified: Volatile Dead perSecond score == (TotalDPS + TotalDotDPS) to 1e-6.
+- A meta skill's group (output.FullDPS set) keeps the rate rescale (the plan does not redefine it).
+
+**The D-020 perSecond assertion is DELIBERATELY updated** (TestBuildOptimizer_spec.lua) from
+CombinedDPS * TotalDPS / AverageDamage to the true per-second formula. New specs: "scores the program's
+Full DPS when asked for the FullDPS metric" (single eval via optimizer.NewContext + optimizer.CalcOutput —
+calcFullDPS runs on every evaluation, so a full search with this metric is too slow for the suite; the
+metric is a niche opt-in and the per-candidate cost is inherent to Full DPS) and "does not scale an
+already per-second metric by the rate a second time".
+
+Verification: TestBuildOptimizer_spec.lua 35/0/0/0 (inc15_fullspec.log); reload check FAILURES 0
+(reload_check_inc15.log). Phase-1 gate: the full suite runs after this increment (next task).
