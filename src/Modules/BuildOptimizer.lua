@@ -1985,13 +1985,28 @@ local function removeDeadItems(ctx)
 	for _, slotName in ipairs(gearSlots) do
 		t_insert(slots, slotName)
 	end
+	-- Flasks / Charms are only worth keeping while they contribute; the second weapon set too when active
+	for _, name in ipairs({ "Flask 1", "Flask 2", "Charm 1", "Charm 2", "Charm 3" }) do
+		t_insert(slots, name)
+	end
+	if ctx.build.itemsTab.orderedSlots then
+		for _, slot in ipairs(ctx.build.itemsTab.orderedSlots) do
+			if slot.slotName == "Weapon 1 Swap" or slot.slotName == "Weapon 2 Swap" then
+				t_insert(slots, slot.slotName)
+			end
+		end
+	end
 	for _, slotName in ipairs(slots) do
 		local item = equippedItem(ctx, slotName)
 		if item then
 			local hasMods = #item.explicitModLines > 0 or #(item.runeModLines or { }) > 0
-			if hasMods and eval(ctx, { repSlotName = slotName }) >= cur then
+			local score = eval(ctx, { repSlotName = slotName })
+			if hasMods and score >= cur then
 				log(ctx, "  %s: %s no longer contributes, removed", slotName, item.name)
 				equip(ctx, slotName, nil)
+				-- Removing the item can lift the score (an unmet requirement goes away); keep cur current
+				-- so the remaining slots are judged against the new score, not a stale one
+				cur = eval(ctx)
 			end
 		end
 	end
@@ -4037,9 +4052,21 @@ local chooseStatSet -- (defined below: the source of a skill with a stat set per
 local function optimizeTriggerSource(ctx)
 	local build = ctx.build
 	local groups = build.skillsTab.socketGroupList
+	-- Snapshot the existing trigger source + supports so they can be restored if the search below finds
+	-- nothing better (a Round-1 source whose supports are chosen later must not be lost)
+	local oldSource, oldScore
 	for index = #groups, 1, -1 do
 		if isTriggerSource(groups[index]) then
-			t_remove(groups, index)
+			local oldGroup = t_remove(groups, index)
+			if not oldSource and oldGroup.gemList and oldGroup.gemList[1] then
+				sync(ctx)
+				oldScore = eval(ctx)
+				local gems = { }
+				for _, gem in ipairs(oldGroup.gemList) do
+					t_insert(gems, gem)
+				end
+				oldSource = { gems = gems }
+			end
 		end
 	end
 	-- (the rules only run with Use approximations on)
@@ -4094,9 +4121,26 @@ local function optimizeTriggerSource(ctx)
 		chooseStatSet(ctx)
 		bestScore = eval(ctx)
 		local score = supportAuxGroup(ctx, group, bestScore)
-		log(ctx, "  %s is the source of %s's trigger (%s): %.1f", best.name, ctx.group.gemList[1].nameSpec or "the main skill", rule.name, score)
+		if oldSource and better(ctx, oldScore, score) then
+			-- the previous source + supports were worth more; keep them
+			t_remove(groups)
+			local restored = { label = triggerSourceLabel, triggerSource = true, enabled = true, gemList = oldSource.gems }
+			t_insert(groups, restored)
+			build.skillsTab:ProcessSocketGroup(restored)
+			score = oldScore
+			log(ctx, "  kept the existing trigger source (%.1f)", score)
+		else
+			log(ctx, "  %s is the source of %s's trigger (%s): %.1f", best.name, ctx.group.gemList[1].nameSpec or "the main skill", rule.name, score)
+		end
 	else
 		t_remove(groups)
+		if oldSource then
+			-- no new source beat the existing one; restore it
+			local restored = { label = triggerSourceLabel, triggerSource = true, enabled = true, gemList = oldSource.gems }
+			t_insert(groups, restored)
+			build.skillsTab:ProcessSocketGroup(restored)
+			log(ctx, "  kept the existing trigger source (%.1f)", oldScore)
+		end
 	end
 	sync(ctx)
 end
@@ -4261,8 +4305,12 @@ local function search(build, options, perturb)
 	end
 	local allowUniques = ctx.allowUniques
 	local score = eval(ctx)
-	-- The best build after a round that another round follows, so that a round that makes it worse is undone
+	-- The best build after a round that another round follows, so that a round that makes it worse is undone.
+	-- Seeded with the pre-round build so a Round-1 regression (rares -> uniques, a --seed perturbation) is rolled back too
 	local best
+	if score > 0 and loadBuildFromXML then
+		best = { score = score, xml = build:SaveDB(build.buildName) }
+	end
 	for round = 1, ctx.opts.rounds do
 		local before = score
 		score = runRound(ctx, round, allowUniques)
@@ -4277,6 +4325,15 @@ local function search(build, options, perturb)
 		end
 		if round < ctx.opts.rounds and loadBuildFromXML and (not best or better(ctx, score, best.score)) then
 			best = { score = score, xml = build:SaveDB(build.buildName) }
+		end
+	end
+	-- A build judged under switched-on conditions (e.g. --assume sustained with --rounds 1) would otherwise
+	-- be returned as-is; run one bounded adaptation round so the build is built around the conditions
+	if ctx.opts.assume and ctx.opts.assume ~= "none" and ctx.assumed and next(ctx.assumed) and loadBuildFromXML then
+		log(ctx, "[adaptation] one more round under the assumed conditions")
+		local assumeRoundScore = runRound(ctx, ctx.opts.rounds + 1, allowUniques)
+		if better(ctx, assumeRoundScore, score) then
+			score = assumeRoundScore
 		end
 	end
 	if best and better(ctx, best.score, score) then
