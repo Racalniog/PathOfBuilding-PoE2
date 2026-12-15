@@ -2883,3 +2883,51 @@ already per-second metric by the rate a second time".
 
 Verification: TestBuildOptimizer_spec.lua 35/0/0/0 (inc15_fullspec.log); reload check FAILURES 0
 (reload_check_inc15.log). Phase-1 gate: the full suite runs after this increment (next task).
+
+
+## D-051 (2026-12-15, agent): buildOptimizerReviewPlan Increment 2.1 — weapon-set budget safety, multiple-choice progress, weapon-set root protection
+
+Increment 2.1 of docs/buildOptimizerReviewPlan.md (task #31). Changes in
+src/Modules/BuildOptimizer.lua: a new effectivePathAndBudgetCost helper plus growTree, refineTree and
+optimizeWeaponSets.
+
+**effectivePathAndBudgetCost(spec, node)** (new; exposed as optimizer.EffectivePathAndBudgetCost for
+specs): the exact passive-budget cost of allocating `node` = the net delta in `used - min(set1Used,
+set2Used)` that spec:AllocNode would cause. `#node.path` is NOT that cost. The budget is
+`used - min(set1Used, set2Used)` where `used` counts every non-ascendancy allocated node (weapon-set
+nodes counted in `used` AND their set counter), so budget = normalNodes + max(set1Used, set2Used). A
+normal allocation (allocMode 0) that paths through an allocated weapon-set branch promotes that branch
+back to normal pathing (GetEffectiveAllocationPath extends the path), and a fresh normal node adds 1 to
+`used` while a promoted weapon-set node leaves its set counter. The helper simulates the path's effect
+on the counters without mutating the spec. Validated against real allocation: predicted == actual for a
+plain node (cost 8) AND for a promotion node whose #node.path was 0 but whose effective path was 21
+(predicted 21 == actual 21).
+
+**growTree commit guard**: now compares effectivePathAndBudgetCost against the remaining points
+(non-ascendancy) instead of `#target.path <= remainingPoints`, so a weapon-set branch promotion can no
+longer overflow the point budget. Ascendancy keeps the `#target.path` check (no weapon-set promotion
+there).
+
+**growTree progress detection**: a 0-cost isMultipleChoiceOption node (a free ascendancy choice, e.g.
+the plan's "Acolyte of Chayula / Choice of Power") does not reduce the remaining points, so the loop's
+`remainingAfter >= remaining` break used to stop it with ascendancy points unspent. Progress is now
+also detected by whether the allocation grew (the allocNodes count before vs after the step). NOTE: no
+isMultipleChoiceOption node exists in the current tree data (only src/Data/TimelessJewelData/
+LegionPassives.lua, all false), so this change ships WITHOUT a discriminating spec -- it is a safety
+improvement for when such nodes exist. The plan's Acolyte of Chayula test scenario is not reachable
+with this data version.
+
+**refineTree acceptance**: only keep the re-grown tree when it is within the point budget
+(remainingPoints(ctx, false) >= 0) and actually better. (The plan's "skip candidates whose removal
+frees 0 budget points" is a performance nicety, not correctness, and is left out -- the acceptance check
+covers the budget.)
+
+**optimizeWeaponSets convertToSet1**: now takes a blockedForSet1 set (best.path.root and its normal
+ancestors, walked up while allocMode == 0) and skips those nodes. Previously convertToSet1 could convert
+the normal leaf that the set-2 candidate's path branches off of into set 1, invalidating best.path for
+set 2 and forcing an undo + early break.
+
+Verification: TestBuildOptimizer_spec.lua 36/0/0/0 (inc15_fullspec.log; new spec "prices a passive's
+exact budget cost, including a weapon-set branch promotion" asserts predicted == actual for up to 5
+unallocated nodes); reload check FAILURES 0 (reload_check_inc15.log). The existing weapon-set budget
+spec (points=30) still passes; a probe confirmed the budget holds at points=25 (used-min=25).

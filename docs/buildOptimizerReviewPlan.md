@@ -157,7 +157,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
 
 ## Phase 2 - Passive Tree & Parallel Worker Correctness
 
-### [ ] Increment 2.1: Weapon-set budget safety in `growTree`/`refineTree`, `isMultipleChoiceOption` handling, and `optimizeWeaponSets` root protection
+### [x] Increment 2.1: Weapon-set budget safety in `growTree`/`refineTree`, `isMultipleChoiceOption` handling, and `optimizeWeaponSets` root protection
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`growTree` L2184, `refineTree` L2388, `optimizeWeaponSets` L3079)
 - **Root causes:**
   - In Round 2, normal allocation (`spec.allocMode = 0`) off a weapon-set branch promotes the entire weapon-set branch to `allocMode = 0` ([GetEffectiveAllocationPath](../src/Classes/PassiveSpec.lua#L961)), costing `1 + promotedCount` budget points while `node.pathDist == 1`. Neither `growTree` nor `refineTree` accounts for this, allowing passive point budget overflow.
