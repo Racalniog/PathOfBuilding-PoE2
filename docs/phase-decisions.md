@@ -3080,7 +3080,7 @@ spec). The fix is defensive: it makes the in-item count correct regardless of se
 ### Investigated and reverted: smooth / reassignable-budget attribute feasibility
 
 The plan's Increment 3.2 asked to replace the hard `1e-12` attribute-shortfall cliff in
-`scoreOutput` with a smooth penalty, treating a build as \`virtually feasible\` (no penalty) when an
+`scoreOutput` with a smooth penalty, treating a build as `virtually feasible` (no penalty) when an
 attribute deficit can be covered by reassigning the allocated `isAttribute` nodes
 (`neededNodes <= spareNodes`).
 
@@ -3089,8 +3089,8 @@ Implemented and tested (`attributeRepairability(ctx, output)` + a `ctx.strictAtt
 
 1. **Augment limit exposure** (the latent bug above): virtual feasibility let the search socket
    three AldursLegacyLimit1 augments (count = 3 vs the spec's `<= 2`).
-2. **Aux-skill selection regression**: the \`sockets a remnant buff gem as an aux skill\` spec failed —
-   \`Remnants of Kalguur\` was no longer socketed, and the build's score DROPPED from 132378 to
+2. **Aux-skill selection regression**: the `sockets a remnant buff gem as an aux skill` spec failed —
+   `Remnants of Kalguur` was no longer socketed, and the build's score DROPPED from 132378 to
    105789 even though the final build was attribute-feasible (Str 255/157, Dex 169/157). Virtual
    feasibility (zero penalty for repairable deficits) distorted mid-round gear/aux comparisons and
    the search converged to a worse local optimum.
@@ -3112,3 +3112,61 @@ threading a `treeSearch` flag through the eval context — too invasive for the 
 - Reload check: fixtures=8, **FAILURES: 0**, exit=0.
 - Probe: augment count = 2 (correct) after the fix; the smooth-feasibility probes
   (`dbg_inc32*.lua`) documented the regressions before revert.
+
+## D-056 — Increment 3.3 (QuickXplain shrink + optimizeSupports idle fixes): deferred with rationale
+
+**Date:** 2026-12-15
+**Status:** Deferred (no code change)
+**Files:** none (investigation only)
+
+### What the plan asked for
+
+1. Replace `shrink(items, keeps, budget)` with `shrink(items, keeps, maxSize, budget)` implementing
+   subset-first QuickXplain (test the two halves first, binary-search a spanning witness, abort at
+   `maxSize`).
+2. In `optimizeSupports`: populate `idle` in Round 2+, run `with(idle)`/`shrink` with
+   `ignoreSpirit`/`reportRaw`, dedupe `combo` by `sharesFamily`.
+
+### Investigation findings
+
+**The QuickXplain API does map.** Each call site's `keeps(list)` closure already bakes in the
+background (`optimizeSupports`: `with(list)` = `baseLinks ∪ list`; `craftAffixes`/`growTree`:
+`scoreWithExtra`/`gainOf` over the idle pool). So QuickXplain's `bg ∪ left` / `bg ∪ right`
+halving tests are just `keeps(left)` / `keeps(right)`, and `keeps` is monotone (more idle members
+→ more gain). A minimal witness exists and the half tests isolate a one-half witness in 1-2 evals.
+
+**The spanning-witness branch is the risk.** When neither half alone holds, the witness spans both,
+and exact QuickXplain must binary-search each side against the other as background to isolate required
+members. A first implementation of that branch was attempted and found to be intricate and easy to get
+wrong (the lo/hi required-member isolation). For idle supports / affixes the witness is usually small
+(2-3 members) so the spanning branch is rare — but a wrong result there would corrupt support /
+affix / tree optimisation in three hot paths.
+
+**The O(N²) worst case is already mitigated.** `growTree`'s call already passes a budget of 100
+(`not ctx.skipEHP and 100 or nil`, BuildOptimizer.lua ~L2639) precisely because `the part responsible
+is then large and pinning it down takes a quadratic number of calculations`. QuickXplain would cut the
+eval count further, but it is an optimisation on top of an already-capped worst case, not a correctness
+fix.
+
+**The idle Round-2+ fix references a non-existent pass.** `idle` is populated only under
+`ctx.multiStart` (`= round == 1`, L4511), and the plan's fix (`candidates scoring == cur during the
+initial swap pass`) has no corresponding pass in Round 2+ — `finish()` does greedy swapping, and
+there is no `emptyScore` baseline once supports are already socketed. Populating `idle` in Round 2+
+needs a new ranking pass, i.e. new evals, which is a design change not a bug fix.
+
+### Decision
+
+Defer Increment 3.3. It is a performance-optimisation increment whose worst case is already
+budget-capped, whose core algorithm (QuickXplain spanning branch) is too risky to ship unverified in
+three hot paths, and whose secondary fix needs a new eval pass. Shipping a half-correct `shrink`
+would be worse than leaving the capped `shrink` in place.
+
+**Upgrade path / what a future window needs:**
+- Property-based tests on `shrink` in isolation (monotone `keeps`, known witness sizes) before any
+  rewrite — `shrink` is a pure function of `(items, keeps, maxSize, budget)` and is trivially
+  unit-testable once exposed.
+- The exact QuickXplain required-member recursion for the spanning branch, or a documented fallback to
+  the current complement-shrink for that branch.
+- A decision on whether the idle Round-2+ ranking pass is worth its evals.
+
+No code changed; this entry records the investigation so the next window does not re-derive it.

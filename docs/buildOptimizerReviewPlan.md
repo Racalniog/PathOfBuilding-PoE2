@@ -227,7 +227,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - Feasible build with 10 surplus Dex attribute nodes accepts a higher-DPS gear upgrade needing +15 Str, and `assignAttributes` yields a feasible higher-DPS final build.
   - `D-031` invariant preserved: a feasible restart outranks a higher-DPS unrepairably-unmet restart.
 
-### [ ] Increment 3.3: Replace `shrink` with `maxSize`-bounded `QuickXplain` + fix `optimizeSupports` `idleCombo`
+### [~] Increment 3.3: Replace `shrink` with `maxSize`-bounded `QuickXplain` + fix `optimizeSupports` `idleCombo` (deferred — see D-056: QuickXplain spanning branch too risky unverified in 3 hot paths, O(N²) already budget-capped, idle Round-2+ fix needs a new eval pass)
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`shrink` L479, `optimizeSupports` L920, `craftAffixes` L1244, `growTree` L2296)
 - **Root causes:**
   - `shrink` tests only complements (never chunks) and blows up to `O(N^2)` in survivability mode when ~200 small idle nodes contribute additive rounding slivers summing to `all`.
