@@ -47,7 +47,7 @@ See [buildOptimizer.md](./buildOptimizer.md) for current architecture and [phase
 
 Small, self-contained fixes that eliminate illegal items, corrupted evaluations, and immediate scoring bugs before deeper algorithmic work builds on them.
 
-### [ ] Increment 1.1: Base implicits in `makeRare` + zero-score tie bug in `rankBases` + pinned `Weapon 1`
+### [x] Increment 1.1: Base implicits in `makeRare` + zero-score tie bug in `rankBases` + pinned `Weapon 1`
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`makeRare` L1109, `rankBases` L1480, `optimizeWeapons` L1728)
 - **Root causes:**
   - `new("Item"):Item(raw)` does not populate `item.implicitModLines` from `base.implicit` (compare [ItemsTab.lua](../src/Classes/ItemsTab.lua#L2811) and [Main.lua](../src/Modules/Main.lua#L175)). Every crafted rare Belt therefore has `charmLimit = 0` (making Charms inactive on rare-only builds), and crafted Rings, Amulets, Quivers, Bows, Wands, Staves, Shields, Armours, and Charms lose all base implicits (`Solar Amulet` Spirit, `Visceral Quiver` crit, `Dualstring Bow` extra arrow, etc.).
@@ -58,15 +58,17 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
      - If `base.implicit`, iterate `for line in base.implicit:gmatch("[^\n]+")`, parse via `modLib.parseMod(line)`, and insert `{ line = line, range = ctx.opts.affixRoll, extra = extra, modList = modList or { }, modTags = base.implicitModTypes and base.implicitModTypes[idx] or { } }` into `item.implicitModLines`.
      - If `base.variantList`, copy `item.variantList = copyTable(base.variantList, true); item.variant = 1; item.baseLines = { }`.
      - Call `item:NormaliseQuality()` then `item:BuildAndParseRaw()`.
-  2. In `rankBases` (L1480):
-     - Skip `entry` whenever `result[1].score > 0 and entry.score <= 0`.
-     - Change `local tied = entry.score == result[#result].score` to `local tied = entry.score == result[1].score and entry.score > 0`.
+  2. In `rankBases` (L1480): *(implemented usability-based, not score-based — see D-045)*
+     - The score-based skip this plan originally proposed (`result[1].score > 0 and entry.score <= 0`, plus a `and entry.score > 0` tie condition) **regressed spell builds**: once `makeRare` populates `implicitModLines`, bare weapon bases no longer tie, so a spell (whose weapons are indistinguishable to the bare evaluation) stopped crafting them all and lost its best weapon (Spark 93K -> 15K).
+     - Instead, skip a main-hand (`Weapon 1`) base when the skill is **weapon-restricted** and the base's type is not in `gemData.grantedEffect.weaponTypes` (e.g. a sword for Lightning Arrow). A spell has no `weaponTypes`, so every type is usable and all of them are still crafted (restores the pre-fix behaviour). The off hand (`Weapon 2`) and non-weapon slots are untouched.
+     - Tie comparison keeps the head (`result[1].score`) so an equally good type is never dropped after a weaker one is inserted.
   3. In `optimizeWeapons` (L1728):
      - If `ctx.opts.pin and ctx.opts.pin.slotName == "Weapon 1"`, skip searching `Weapon 1` and evaluate `Weapon 2` directly once against `startMain`.
 - **Tests ([TestBuildOptimizer_spec.lua](../spec/System/TestBuildOptimizer_spec.lua)):**
-  - Crafted rare Belts have `Has (1-3) Charm Slot` (3 slots at `affixRoll = 1`, 1 at `affixRoll = 0`) and rare-only builds have `output.CharmLimit >= 1`.
-  - Crafted rare Rings/Amulets/Quivers carry non-empty `implicitModLines` rolled to `affixRoll`.
-  - Attack skill (`Lightning Arrow`) does not craft unusable weapon types (verify sharp drop in `evals`).
+  - Crafted rare Belts carry their base implicit, so rare-only builds have `output.CharmLimit >= 1` (the belt the search equips, Invoking Belt, has a fixed `Has 1 Charm Slot`, so the spec asserts the slot is granted at both `affixRoll = 1` and `affixRoll = 0` rather than a rolled maximum — see D-045).
+  - Crafted rare Rings/Amulets carry non-empty `implicitModLines` (Quivers share the same `makeRare` path; no quickOptions fixture equips one).
+  - Attack skill (`Lightning Arrow`) does not craft unusable weapon types (sharp drop in `evals`: bc3/bc1 ratio 1.54 pre-fix -> 1.0 post-fix).
+  - Deliberate expectation change: the trigger-source / Spark tests now count non-item-granted groups (`not group.sourceItem`) instead of raw `#socketGroupList`, because restored base implicits let equipped skill-granting bases (Siphoning Wand, Absent Amulet) add engine-created `sourceItem` groups; the Midnight Zenith test counts the groups that are NOT the trigger source, since its main group is itself item-granted (`sourceItem`) — see D-045.
 
 ### [ ] Increment 1.2: Fix `craftAffixes` leaked rejected affix, duplicate `mod.group` combos, and `characterLevel` cap
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`affixCandidates` L1134, `try` L1200, `scoreWithExtra` L1216, `findCombo` L1247)

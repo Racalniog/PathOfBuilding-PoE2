@@ -2629,3 +2629,61 @@ Verification: TestSeals 10/0, TestOffence 29/0, TestAttacks 27/0; focused batch
 (Skills/Ailments/Thorns/Charges/BuffSkills/GroundEffect/SkillResource/Approx) 11 files
 0 failing; reload check FAILURES 0 after the re-baseline; full suite pending at commit
 time.
+
+
+## D-045 (2026-12-15, agent): buildOptimizerReviewPlan Increment 1.1 — makeRare base implicits, rankBases usability filter, pinned Weapon 1
+
+Increment 1.1 of docs/buildOptimizerReviewPlan.md (tasks #25). Three changes in
+src/Modules/BuildOptimizer.lua, one spec update, and a deliberate spec expectation change.
+
+**makeRare attaches base implicits (src/Modules/BuildOptimizer.lua:1109).** The optimizer
+crafted rares by dropping base.implicit entirely, so a crafted belt/ring/amulet had none of
+its base's implicit modifiers — notably the charm-slot implicit. makeRare now parses
+base.implicit via modLib.parseMod and populates item.implicitModLines (range =
+ctx.opts.affixRoll, following rollUnique's range pattern), copies base.variantList (item.variant
+= 1, item.baseLines = { }), before NormaliseQuality/BuildAndParseRaw. Effect: crafted rares now
+carry base implicits, so belts grant charm slots (Invoking Belt "Has 1 Charm Slot" ->
+charmLimit 1) and skill-granting bases (Siphoning Wand "Grants Skill: Mana Drain", Absent Amulet
+"Cast on Elemental Ailment") work.
+
+**rankBases filters unusable main-hand bases by weapon-usability, not score
+(src/Modules/BuildOptimizer.lua:1490).** The plan's original tie fix (keep only bases tied with
+the best score) was WRONG and regressed spell builds: because makeRare now attaches base
+implicits, bare-base evaluations of different weapon types are no longer identical, so a spell
+(Spark) no longer ties across types and only the first type was crafted (Spark score 93229 ->
+15378, weapon Twin Flail instead of Dark Staff). The real discriminator is weapon-usability: a
+weapon-restricted skill (Lightning Arrow = Bow) only accepts the weapon types its
+grantedEffect.weaponTypes lists; a spell has no weaponTypes (every type usable) and the bare
+evaluation cannot tell them apart. The skip is scoped to the main hand (Weapon 1) only — the off
+hand takes shields/quivers/foci regardless of the skill's weapon types. Edge cases fixed: (a) the
+unusable-type filter runs BEFORE keeping the first entry, so an unusable main-hand weapon that
+sorts first (e.g. a zero-score tie) is never inserted at index 1; (b) a fallback keeps picked[1]
+if the result would otherwise be empty (no nil slot); (c) the Weapon 2 (off-hand) branch drops
+zero-score bases instead of keeping them on a 0==0 tie.
+
+**Pinned Weapon 1 single off-hand search (src/Modules/BuildOptimizer.lua:1728).** When
+ctx.opts.pin.slotName == "Weapon 1", the main hand is fixed; optimizeWeapons now equips Weapon 2
+once (bestItemForSlot) instead of re-searching both hands. Verified trace-based, not by spec: no
+skill-granting weapon fixture exists headless (grep -rln "grantedEffect" src/Data/Uniques/ finds
+only src/Data/Uniques/Special/Generated.lua), so the pin path cannot be exercised by a spec.
+
+**Deliberate spec expectation change (TestBuildOptimizer_spec.lua).** Restoring base implicits
+means equipped skill-granting bases now add engine-created groups (group.sourceItem ~= nil, set by
+CalcSetup.lua:1951-2026 for items with item.grantedSkills). The trigger-source test previously
+asserted raw #socketGroupList; it now counts groups with not group.sourceItem (the optimizer's own
+groups): Elemental Storm = 2 (main sourceNode group + "Trigger source"), Spark = 1, Midnight Zenith
+(no approximations) = 1. Item-granted groups (e.g. Siphoning Wand's Mana Drain, Absent Amulet's
+Cast on Elemental Ailment) are legitimate and are not skill-source groups. The Midnight Zenith test
+locates "Trigger source" by scanning for group.label; its own part additionally counts the groups that
+are NOT the trigger source, because Midnight Zenith is granted by an item (its main group carries
+sourceItem) and the assertion is about the trigger-source group, not about item groups.
+
+Before/after evidence (calc_offence_fix/): Spark Belt Fine Belt (charmLimit 0, implines 0) ->
+Invoking Belt (charmLimit 1, implines 2), mainOutput.CharmLimit 0 -> 1; Spark score (baseCandidates
+1) 93229.79904 -> 94709.6 (Dark Staff); Lightning Arrow evals baseCandidates 1 vs 3 ratio 1.54 ->
+1.0. Probes: dbg_inc11.lua, dbg_inc11b.lua, dbg_inc11_trigsrc.lua, dbg_inc11_rounds.lua,
+dbg_inc11_log.lua; new specs in inc11_newspecs.lua (2 passed post-fix, 0 failed; 0 passed, 2 failed
+at pre-fix worktree 3f29c14bc).
+
+NOTE: makeRare attaching implicits is a deliberate, spec-covered behaviour change, not an
+approximation — base implicits are real game data that the optimizer was discarding.
