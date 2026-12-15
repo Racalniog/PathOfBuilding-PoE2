@@ -118,7 +118,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - Regression test: Round-1 rollback on a seeded/unique pass when Round 1 would score lower.
   - Regression test: Round-2 `optimizeTriggerSource` preserves a supported trigger source when aux skills are present.
 
-### [ ] Increment 1.5: `optimizer.Survivability` & `recoveryRate` fixes (CI, Zealot's Oath, flask recovery)
+### [x] Increment 1.5: `optimizer.Survivability` & `recoveryRate` fixes (CI, Zealot's Oath, flask recovery)
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`recoveryRate` L236, `Survivability` L316)
 - **Root causes:**
   - In `Survivability` (L319), when `ehp >= 1e12`, taking `m_max` across the 5 `MaximumHitTaken` types turns Chaos Inoculation (`ChaosMaximumHitTaken == math.huge`, [CalcDefence.lua](../src/Modules/CalcDefence.lua#L3926)) into `ehp = math.huge`, which `scoreOutput` (L395) converts into score `0`. Even for finite hits, `m_max` rewards stacking one resistance instead of raising the weakest link.

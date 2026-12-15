@@ -2801,3 +2801,45 @@ spec covers the search rollback.
 
 Verification: TestBuildOptimizer_spec.lua 32/0/0/0 (inc14_fullspec.log); reload check
 FAILURES 0 (reload_check_inc14.log).
+
+
+## D-049 (2026-12-15, agent): buildOptimizerReviewPlan Increment 1.5 — Survivability & recoveryRate fixes
+
+Increment 1.5 of docs/buildOptimizerReviewPlan.md (tasks #29). Changes in
+src/Modules/BuildOptimizer.lua: Survivability, recoveryRate.
+
+**Survivability (ehp >= 1e12 tie-break).** Endless hit pools are now ranked by the SMALLEST finite
+MaximumHitTaken (the weakest link -- the hit that kills the build first), not the largest. The old
+m_max rewarded stacking one resistance while leaving another type one hit away from death, and
+turned Chaos Inoculation (ChaosMaximumHitTaken == math.huge, CalcDefence.lua finalMaxHit = m_huge
+when partMin == m_huge) into ehp = math.huge, which scoreOutput maps to score 0. A missing damage
+type (nil -> tonumber(nil)) is absent, not a weak link, so it is skipped (the first cut used
+`or 0` and ranked every build with a missing type as weakest=0); when every hit is non-finite,
+fall back to the engine's SecondMinimalMaximumHitTaken. The endless-EHP spec
+("breaks the tie between endless hit pools ...") is DELIBERATELY updated from biggest-hit to
+weakest-link semantics, per the plan.
+
+**recoveryRate.**
+- Zealot's Oath zeroes LifeRegenRecovery (CalcDefence.lua:1794), so subtracting the Life Flask's
+  full LifeRecovery from the (zeroed) Life pool produced a large negative recovery rate and slashed
+  survivability. Skip that subtraction when Zealot's Oath is on and (output.LifeRegenRecovery or 0)
+  <= (output.LifeOnKillApproxRecovery or 0) -- on-kill recovery is the only other Life source the
+  engine keeps.
+- A Life flask that applies to Energy Shield / Ward (LifeFlaskAppliesToEnergyShield,
+  LifeFlaskRecoveryAppliesToWard) generates Life-flask charges, so its uptime share now comes from
+  the Life channel (derived.Life), not the absent EnergyShield channel.
+- Strip the flask's share of WardRecovery from WardRegenRecovery (the engine counts flask
+  WardRecovery in WardRegenRecovery via the resource loop), the same way Life / Energy Shield
+  recovery is stripped, so the ward term is not double-counted at full rate. WardRecoveryRateMod
+  does not exist as an output, so the engine's `or 1` fallback is used.
+- Scale flaskData.duration by (1 + FlaskDuration/100) / ((1 + FlaskRecoveryRate/100) *
+  (1 + FlaskLifeRecoveryRate/100)) and chargesUsed by max(1e-6, 1 + FlaskChargesUsed/100),
+  matching CalcPerform.lua:2672's flaskDur / chargesUsed, so the charge-economy uptime is
+  consistent with the engine's flask rate.
+
+optimizer.RecoveryRate is exposed for specs (like optimizer.CalcOutput). New spec "does not slash
+survivability under Zealot's Oath with a Life Flask active" (mock Life Flask + ZealotsOath flag:
+without the oath the flask recovery pushes the rate negative, with it the subtraction is skipped).
+
+Verification: TestBuildOptimizer_spec.lua 33/0/0/0 (inc15_fullspec.log); reload check FAILURES 0
+(reload_check_inc15.log).
