@@ -84,7 +84,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - `--level 40` run asserts every crafted item has `(item.requirements.level or 0) <= 40`.
   - Verify `findCombo` never crafts duplicate `mod.group` affixes and does not leak a trailing rejected `try()` affix into `scoreWithExtra`.
 
-### [ ] Increment 1.3: Cross-item augment limits in `optimizeRunes` & unique limit tracking in `uniquesForSlot` / `optimizeUniquePairs`
+### [x] Increment 1.3: Cross-item augment limits in `optimizeRunes` & unique limit tracking in `uniquesForSlot` / `optimizeUniquePairs`
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`optimizeRunes` L1346, `uniquesForSlot` L1597, `countUnique` L1667, `optimizeUniquePairs` L1837)
 - **Root causes:**
   - `optimizeRunes` counts copies of `rune.name` only within the single item being socketed, ignoring other equipped items and ignoring `dbMod.limitId` (e.g., `AncientAugment`, `AldursLegacyLimit1` in [ModRunes.lua](../src/Data/ModRunes.lua#L1182)). Since [CalcSetup.lua](../src/Modules/CalcSetup.lua#L1825) only logs `augmentLimitWarning` and still applies stats, the optimizer stacks illegal duplicate augments across gear.

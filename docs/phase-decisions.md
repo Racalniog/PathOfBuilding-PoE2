@@ -2723,3 +2723,43 @@ staying green rather than a dedicated spec.
 
 Verification: TestBuildOptimizer_spec.lua 31/0/0/0; reload check FAILURES 0 (Phase-1 gate is after
 Inc 1.6, but the per-increment gate is the targeted spec + full BuildOptimizer file).
+
+
+## D-047 (2026-12-15, agent): buildOptimizerReviewPlan Increment 1.3 — cross-item augment limits + unique limit tracking
+
+Increment 1.3 of docs/buildOptimizerReviewPlan.md (tasks #27). Changes in
+src/Modules/BuildOptimizer.lua: optimizeRunes, uniquesForSlot, countUnique,
+optimizeUniquePairs.
+
+**Cross-item augment limits (optimizeRunes).** optimizeRunes counted copies of a rune only
+within the single item being socketed, so the same limit-1 augment (the AldursLegacyLimit1
+soul cores, 63 runes share that limitId) was stacked across gear — a Warrior/Titan run
+socketed 4. Two new locals: augmentLimitInfo(ctx, name) reads dbMod.limit / dbMod.limitId
+from data.itemMods.Runes (runeModLines propagates limit but NOT limitId, so the data is read
+directly, as the plan specifies); equippedAugmentCounts(ctx, excludeSlotName) sums the
+augments already socketed in the other equipped items (gearSlots) plus the character rune
+slots under SocketRunesOnCharacter. The socket loop now enforces otherCounts[limitKey] +
+inItemCount < limit, and keeps the rune already in socket 1 as a candidate (a later pass may
+swap it). Result: AldursLegacyLimit1 socketed count 4 -> 2.
+
+**Unique limit tracking.** uniquesForSlot blocked re-evaluating a limit=1 unique already
+equipped in the slot (preventing a variant / rune upgrade in a later round); it now excludes
+the equipped item from the limit count. countUnique keys Timeless jewels under the shared
+"Historic" limit (uniqueLimitKey, matching CalcSetup.lua:1351) instead of item.title.
+optimizeUniquePairs no longer pairs the anchor with itself or with a partner whose limit is
+already used up.
+
+Spec (TestBuildOptimizer_spec.lua): "does not stack augments past their shared limit across
+equipped items" — a Warrior/Titan build with runes=true asserts at most 2 AldursLegacyLimit1
+augments are socketed. Discriminating: pre-fix stacks 4 (spec fails), post-fix 2 (passes).
+
+**Deliberate departure from the plan's test:** the plan asserts
+build.calcsTab.mainEnv.itemWarnings.augmentLimitWarning == nil after a full-gear run. That
+assertion is NOT met and cannot be: CalcSetup's augmentCounts (CalcSetup.lua:1587, over
+itemsTab.orderedSlots) double-counts the weapon-set Swap slots, so even a legal 2-augment
+build (one AldursLegacyLimit1 rune in the main hand, one in the helmet) still trips the
+warning. This is a pre-existing engine behavior, not something the optimizer controls. The
+optimizer-side stacking fix is therefore verified by the socketed-augment count instead.
+
+Verification: TestBuildOptimizer_spec.lua 31/0/0/0 (inc13_fullspec.log); reload check
+FAILURES 0 (reload_check_inc13.log).
