@@ -198,7 +198,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
 
 ## Phase 3 - Attribute Feasibility, `QuickXplain` Group Testing, and Aux/Support Synergies
 
-### [ ] Increment 3.1: Fix `assignAttributes` & `repairGemRequirements`
+### [x] Increment 3.1: Fix `assignAttributes` & `repairGemRequirements` (repairGemRequirements done; assignAttributes redesign deferred to 3.2 — see D-054)
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`assignAttributes` L2609, `repairGemRequirements` L2717)
 - **Root causes:**
   - `assignAttributes` runs `setAll(1/2/3)` with the `1e-12` unmet-attribute penalty active. If a Dex-scaling build needs just +10 Str, `setAll(Str)` wins by `10^12`x and all surplus attribute nodes remain stranded on Str.

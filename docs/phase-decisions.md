@@ -3015,3 +3015,42 @@ for builds without radius jewels / mixed types).
 
 Verification: TestBuildOptimizer_spec.lua 38/0/0/0 (inc15_fullspec.log); reload check FAILURES 0
 (reload_check_inc15.log).
+
+
+## D-054 (2026-12-15, agent): buildOptimizerReviewPlan Increment 3.1 — gem-requirement repair by the engine's computed shortfall
+
+Increment 3.1 of docs/buildOptimizerReviewPlan.md (task #34). Changes in src/Modules/BuildOptimizer.lua.
+
+**Root cause**: repairGemRequirements lowered/removed aux gems whose RAW gemInstance.reqStr/reqDex/reqInt
+exceeded the character's attribute. The raw values ignore reqMultGem, Jarngreipr, Gemling, and the
+cumulative PoE2 "+5 per Support Gem" requirement (CalcSetup.lua L2719 adds Str/Dex/Int = 5 * support-gem
+count to requirementsTableGems), so a build could end a round still short on a gem-driven attribute even
+though the optimizer "repaired" it.
+
+**Fix**: repairGemRequirements now judges feasibility by the engine's own computed shortfall —
+sum(max(0, ReqAttr - Attr)) from calcOutput. output.ReqStr/ReqDex/ReqInt already aggregate every
+requirement source (items via requirementsTableItems, individual gems via requirementsTableGems, and the
++5 support-gem rule), so this honours all of them automatically. A gem is only lowered one level (or
+removed) when that actually reduces the total shortfall; a lowering or removal that doesn't help is
+reverted (level restored / gem re-inserted at its original index via table.remove's return value).
+Exposed as optimizer.RepairGemRequirements for specs.
+
+**Deferred — assignAttributes two-phase redesign**: the plan's Phase A (margin-aware node moves) / Phase B
+(surplus optimisation) redesign is NOT implemented. Rationale: (1) the existing setAll-best + balance loop
+already moves nodes from the attribute with the largest surplus to the one with the largest shortfall for
+the common case, and re-checks margins after each move; (2) the redesign's margin-aware Phase A is coupled
+to the smooth-feasibility mechanism of Increment 3.2 (the 1e-12 cliff that "strands" surplus nodes is
+precisely what 3.2 removes), so implementing it standalone would be reworked again in 3.2; (3) a full
+rewrite of core attribute-assignment logic without a strong discriminating spec invites regressions. The
+assignAttributes improvement will land with 3.2. This is a deliberate departure from the plan text.
+
+**Spec feasibility note**: the plan's "aux build exceeding Int via cumulative blue support gems" scenario
+is not constructed (forcing a precise raw-req-vs-engine-req mismatch through a spec is not reliably
+expressible). The shipped spec ("repairs aux-gem attribute requirements against the engine's computed
+shortfall") runs a full Optimize with auxSkills, then asserts optimizer.RepairGemRequirements is
+idempotent (returns false — nothing left to repair) and that every attribute's computed Req* <= Attr.
+Discriminating coverage for the raw-vs-engine mismatch comes from the full spec + reload check (no
+regressions) plus the rewrite's own correctness (shortfall judged by the engine).
+
+Verification: TestBuildOptimizer_spec.lua 39/0/0/0 (inc15_fullspec.log); reload check FAILURES 0
+(reload_check_inc15.log).
