@@ -245,7 +245,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - Unit tests on `shrink`: (a) pair split across opposite halves of 500 items found in `<= 25` calls; (b) 100-item additive threshold aborts cleanly at `maxSize = 4` in `<= 45` calls.
   - Spec verifying `idleCombo` works on feasible builds and never leaves two same-family supports socketed.
 
-### [ ] Increment 3.4: Fix `optimizeAuxSkills` Spirit-blocked opportunity-cost comparison & `cur == -1` crafting
+### [x] Increment 3.4: Fix `optimizeAuxSkills` Spirit-blocked opportunity-cost comparison & `cur == -1` crafting (D-057; implemented `0cda71ddc`, but the Spirit-blocked path is not exercisable with current build data — no discriminating spec constructible, like Increment 1.4/D-048; existing aux specs stay green)
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`craftAffixes` L1277, `optimizeAuxSkills` L2061)
 - **Root causes:**
   - While `blocked` overspends Spirit (`cur == -1`), `craftAffixes` Pass 1 ejects every non-Spirit affix (`score == -1 == cur`) into `idle`, leaving a 1-affix item under `--no-combos` and wasting a full rescan under `--combos`.
@@ -255,6 +255,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   2. In `optimizeAuxSkills`, compare `scoreWithBlocked` against `m_max(bestScore, baselineScore)` where `baselineScore` is `bestItemForSlot(ctx, slotName, ctx.allowUniques)` crafted *without* `blocked` (cached per slot during the pass).
 - **Tests:**
   - `--no-combos` spec where a Spirit-blocked buff triggers Amulet/Body Armour crafting: verify the item receives full affixes (not 1 Spirit affix) and is rejected when a non-Spirit craft without the buff scores higher.
+  - **Correction (D-057, 2026-12-15):** the blocked path is unreachable with current data (TEMP-DBG confirmed no aux candidate drives `SpiritUnreserved < 0` for the tested builds), so no failing-before/passing-after spec exists. Both code changes ship as sound correctness fixes; `craftAffixes` `firstPass` guard and the `m_max(bestScore, baselineScore)` comparison are in place, plus a latent `t_remove(groups)` fix. Verified 39/0/0/0, reload FAILURES: 0.
 
 ---
 

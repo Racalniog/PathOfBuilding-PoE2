@@ -3170,3 +3170,62 @@ would be worse than leaving the capped `shrink` in place.
 - A decision on whether the idle Round-2+ ranking pass is worth its evals.
 
 No code changed; this entry records the investigation so the next window does not re-derive it.
+
+## D-057 — Increment 3.4: Spirit-blocked aux opportunity-cost comparison & cur < 0 crafting
+
+**Date:** 2026-12-15
+**Status:** Implemented
+**Files:** `src/Modules/BuildOptimizer.lua` (`craftAffixes` ~L1401, `optimizeAuxSkills` ~L2337)
+**Commit:** `0cda71ddc`
+
+### Change 1 — `craftAffixes` keeps `firstPass` while Spirit-blocked
+
+While the item overspends Spirit (`cur < 0`), every non-Spirit affix scores `score == -1 == cur`
+and the first pass would prune it into `idle` (`candidates = relevant`), leaving a 1-affix item
+under `--no-combos` and wasting a full rescan under `--combos`. Fix: only set `firstPass = false`
+(and narrow `candidates`) once `cur >= 0`, so the full candidate set stays in play while the item
+is Spirit-blocked.
+
+### Change 2 — `optimizeAuxSkills` opportunity-cost comparison
+
+The Spirit-blocked branch (`blocked` = an aux gem whose `eval` is `-1` because it reserves more
+Spirit than the build has, but which improves under `ctx.ignoreSpirit`) equipped a new Body Armour /
+Amulet for the Spirit and compared the result only against `bestScore` (the best non-Spirit aux).
+In Round 1 the slot is empty, so `bestScore` is trivially beaten even when `blocked` has negative
+opportunity cost against a DPS prefix.
+
+Fix: also compute `baselineScore` = `bestItemForSlot(ctx, slotName, ctx.allowUniques)` crafted
+*without* `blocked` socketed, and require `scoreWithBlocked > m_max(bestScore, baselineScore)`. The
+blocked gem + new item must now beat the best item achievable without the gem, not just an
+empty-slot baseline.
+
+Also fixed a latent bug the rewrite exposed: the old code did `t_insert(groups, group)` before the
+slot loop and `t_remove(groups)` in the not-kept branch. The new code inserts/removes `group` per
+slot inside the loop (for the baseline vs blocked craft), so the not-kept `t_remove(groups)` would
+have removed a wrong element; it is now just `rejected[blocked.id] = true`.
+
+### No discriminating spec — the blocked path is not exercisable with current data
+
+The plan asked for a `--no-combos` spec where a Spirit-blocked buff triggers Amulet/Body Armour
+crafting. TEMP-DBG instrumentation (`inc34_instrument.py`, removed before commit) confirmed the
+`blocked` path is **never entered** by the current build configs or spec data: no aux candidate
+drives `SpiritUnreserved` below 0 for the Warrior/Titan, Ranger/Deadeye, or Witch/Lich builds at
+`points = 8`, `maxSkills` up to 9. `auxCandidates` only offers `hasGlobalEffect` / remnant gems,
+and none of them overspend Spirit in these builds (the picked aux gems were Sniper's Mark,
+Remnants of Kalguur, Vulnerability, Despair, Barrage — curses reserve Mana, not Spirit; no aura is
+socketed). Forcing `SpiritUnreserved < 0` would need a deep engine setup (a high-level aura on a
+Spirit-starved build) that no spec constructs.
+
+This is the same situation as Increment 1.4's unreachable path (D-048): the change is a sound
+correctness fix per the plan's analysis, but no failing-before / passing-after spec is constructible
+with the available data. The two existing aux specs (`adds supporting skills without overspending
+Spirit`, `sockets a remnant buff gem as an aux skill`) stay green, and a standalone replication
+(`inc34_auxspecs.lua`) passes 2/0.
+
+### Verification
+
+- `TestBuildOptimizer_spec.lua`: **39 successes / 0 failures / 0 errors / 0 pending** (815.437 s,
+  exit=0).
+- Reload check: fixtures=8, **FAILURES: 0**, exit=0.
+- `inc34_auxspecs.lua`: 2 passed / 0 failed.
+- TEMP-DBG instrumentation (removed): `blocked path` log line never printed for any tested config.
