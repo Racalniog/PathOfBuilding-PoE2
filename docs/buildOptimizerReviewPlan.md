@@ -261,7 +261,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
 
 ## Phase 4 - Engine-Level Speedups (`fastEnv` / `accelerate` & Tree Caching)
 
-### [ ] Increment 4.1: Wire PoB's existing `fastEnv` / `accelerate` path into `calcOutput`
+### [~] Increment 4.1: Wire PoB's existing `fastEnv` / `accelerate` path into `calcOutput` (D-058: investigated, REVERTED — full infrastructure built and verified bit-identical, but A/B benchmarks across 3 builds show zero-to-negative speedup; the tables `accelerate` preserves are not the optimizer's bottleneck. No code lands.)
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`calcOutput` L171, `sync` L516, hot loops in `optimizeSupports`, `craftAffixes`, `optimizeRunes`, `growTree`, `refineTree`)
 - **Design (no engine modifications needed; reuses [Calcs.lua](../src/Modules/Calcs.lua#L119) & [CalcSetup.lua](../src/Modules/CalcSetup.lua#L523)):**
   - Add `withAccelerate(ctx, flags, fn)` managing `ctx.fast = { env = nil, flags = flags }`, clearing `ctx.fast` on exit and inside every mutator (`sync`, `equip`, `unequip`, `setSocketJewel`, `setConfig`, `RestoreUndoState`).

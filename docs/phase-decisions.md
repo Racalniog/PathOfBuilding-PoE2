@@ -3229,3 +3229,75 @@ Spirit`, `sockets a remnant buff gem as an aux skill`) stay green, and a standal
 - Reload check: fixtures=8, **FAILURES: 0**, exit=0.
 - `inc34_auxspecs.lua`: 2 passed / 0 failed.
 - TEMP-DBG instrumentation (removed): `blocked path` log line never printed for any tested config.
+
+## D-058 — Increment 4.1 investigated and rejected: `fastEnv`/`accelerate` gives no speedup in the optimizer
+
+**Date:** 2026-12-15
+**Status:** Investigated, REVERTED (no code change lands)
+**Files:** `src/Modules/BuildOptimizer.lua` (worked, then reverted to HEAD `6bff5e3b0`)
+**Plan:** `docs/buildOptimizerReviewPlan.md` Increment 4.1 (L264–276)
+
+### What was built and measured
+
+The plan asked to wire PoB's existing `fastEnv`/`accelerate` path (`Calcs.getMiscCalculator`,
+`CalcSetup.initEnv`/`wipeEnv`) into the optimizer's `calcOutput`, with `withAccelerate(ctx, flags, fn)`
+managing a `ctx.fast` env cache, `invalidateFast` in every mutator, and strict per-pass accelerate
+allow-lists (tree: `{requirementsItems, requirementsGems}`; supports: `{nodeAlloc, requirementsItems}`;
+affix/rune: `{nodeAlloc, requirementsGems}`).
+
+Full infrastructure was implemented and verified:
+- `calcOutput` gained an accelerated branch that reuses `ctx.fast.env` and passes `accelerate` flags to
+  `initEnv` (mirroring `Calcs.getMiscCalculator` L106–133), plus a fresh `env.override = copyTable(override, true)`
+  per call.
+- `withAccelerate(ctx, flags, fn)` arms `ctx.fast`, runs `fn` under `pcall`, clears `ctx.fast` on exit.
+- `invalidateFast(ctx)` added to `sync`, `equip`, `unequip`, `setSocketJewel`, `setConfig`.
+- `craftAffixes`'s greedy `while true` loop wrapped in `withAccelerate(ctx, { nodeAlloc = true, requirementsGems = true }, …)`
+  (the safest loop: the crafted item is a `repItem` override, the build's tree/items are never mutated).
+- Exposed `WithAccelerate`/`Eval`/`CraftAffixes`/`EvalItem`/`BestItemForSlot`/`MakeRare` for specs.
+
+### The result: bit-identical, but zero (to negative) speedup
+
+Equivalence probes (`inc41_equiv.lua`, `dbg_inc41_score.lua`) confirmed the accelerated path is
+**bit-identical** to the unaccelerated path. But wall-clock benchmarks (`dbg_inc41_time.lua`,
+`dbg_inc41_time2.lua`, `dbg_inc41_tree.lua`, stash/pop A-B against HEAD) show **no speedup**:
+
+| Build | Config | WITH accel | WITHOUT (HEAD) | Δ |
+|---|---|---|---|---|
+| Warrior/Titan, Hammer of the Gods | 8 pts, aux on | 36.872 s | 36.732 s | +0.4% (slower) |
+| Ranger/Deadeye, Lightning Arrow | 25 pts, width 2 | 77.962 s | 76.516 s | +1.9% (slower) |
+| Warrior/Titan, Hammer of the Gods | 50 pts, width 2 (tree-heavy) | 70.24 s | 67.93 s | +3.4% (slower) |
+
+Score was identical in all three (132378.528954 / 110777.095129 / 1782289.3083), `errors=0`,
+`evals` unchanged — so correctness holds, but the acceleration buys nothing and costs a little.
+
+### Why the plan's 2x–4x premise does not hold here
+
+`accelerate.nodeAlloc`/`requirementsGems` only tell `wipeEnv` to KEEP `env.allocNodes` and
+`env.requirementsTableGems`. But for the optimizer's hot loops the dominant per-eval cost is elsewhere:
+- **`craftAffixes`** substitutes the crafted item via the `repItem` override, which forces full item
+  processing every eval; `wipeEnv` still wipes `modDB.mods/conditions/multipliers`, `enemyDB`, and
+  (with `requirementsItems` false) the whole `itemList` + rebuilds it. Keeping the tree allocation saves
+  almost nothing because the tree is not the bottleneck for affix scoring.
+- **`optimizeSupports`** mutates `gemList` (support gems) directly — not via an override and not through
+  an `invalidateFast`-guarded mutator — so it cannot be wrapped without either adding invalidation to
+  every gem mutation or risking a stale env. The tree is stable there, but the same `wipeEnv` analysis
+  applies: skills/modDB/itemList are still rebuilt.
+- **Tree evals** (`growTree`/`refineTree`) change the allocation every step, so `nodeAlloc` cannot be
+  accelerated at all; only item/gem req tables could be reused, which (per the `craftAffixes` result)
+  is not the bottleneck.
+
+In short, the tables `accelerate` preserves are cheap relative to what `wipeEnv` always rebuilds, and
+keeping a live env across calls adds re-application overhead. The `getMiscCalculator` fast path wins in
+the UI because it re-evaluates ONE gem dropdown change against an otherwise frozen build many times; the
+optimizer's loops mutate the scored object every eval, so there is little to reuse.
+
+### Decision
+
+Revert to HEAD; land nothing. The infrastructure was correct (bit-identical) but does not earn its keep:
+it adds a stale-env corruption surface (the plan's own top Phase-4 risk) for a measured-negative
+performance change. This is the "deletion over addition / does it earn its keep" rung. If a future
+profile shows a loop that re-evaluates against a genuinely frozen build state in a tight loop (the only
+shape `accelerate` helps), the mechanism can be re-derived from `Calcs.getMiscCalculator` L106–133.
+
+Increment 4.2 (batch zero-`modKey` pruning) is a different mechanism (fewer tree evals, not faster evals)
+and is evaluated separately.
