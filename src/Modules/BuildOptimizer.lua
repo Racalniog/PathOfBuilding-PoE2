@@ -3114,26 +3114,32 @@ end
 -- Supporting skills are picked for their effect, not for what they demand. If the character can't
 -- meet the attribute requirement of one of them after the attribute nodes are assigned, its gem
 -- level is lowered until it can be used, and it is dropped if that isn't enough; the least
--- valuable skills (the ones added last) give way first
+-- valuable skills (the ones added last) give way first.
+-- D-054/3.1: feasibility is judged by the engine's own computed shortfall (sum of max(0, ReqAttr - Attr)
+-- from calcOutput), not by a gem's raw reqStr/reqDex/reqInt -- the raw values ignore reqMultGem, Jarngreipr,
+-- Gemling, and the cumulative PoE2 "+5 per Support Gem" requirement. A gem is only lowered/removed when
+-- doing so actually reduces the total shortfall.
 local function repairGemRequirements(ctx)
 	local skillsTab = ctx.build.skillsTab
 	local groups = skillsTab.socketGroupList
 	local changed = false
-	local function shortfall()
+	-- total attribute shortfall across the three attributes, from the engine's computed requirements
+	local function totalShortfall()
 		local output = calcOutput(ctx)
-		local short = { }
-		local any = false
+		local total = 0
 		for _, attr in ipairs(attributeNames) do
-			if (output["Req" .. attr] or 0) > (output[attr] or 0) then
-				short[attr] = output[attr] or 0
-				any = true
+			local deficit = (output["Req" .. attr] or 0) - (output[attr] or 0)
+			if deficit > 0 then
+				total = total + deficit
 			end
 		end
-		return any and short or nil
+		return total
 	end
-	local short = shortfall()
+	if totalShortfall() == 0 then
+		return false
+	end
 	for index = #groups, 1, -1 do
-		if not short then
+		if totalShortfall() == 0 then
 			break
 		end
 		local group = groups[index]
@@ -3141,27 +3147,40 @@ local function repairGemRequirements(ctx)
 			local touched = false
 			for gemIndex = #group.gemList, 1, -1 do
 				local gemInstance = group.gemList[gemIndex]
-				local function unmet()
-					for attr, have in pairs(short) do
-						if (gemInstance["req" .. attr] or 0) > have then
-							return true
-						end
-					end
-				end
-				while unmet() and (gemInstance.level or 1) > 1 do
+				local before = totalShortfall()
+				-- lower the gem one level at a time while that actually reduces the total shortfall
+				while (gemInstance.level or 1) > 1 do
 					gemInstance.level = gemInstance.level - 1
 					skillsTab:ProcessSocketGroup(group)
-					touched = true
-				end
-				if unmet() then
-					touched = true
-					if gemIndex == 1 then
-						log(ctx, "  %s removed: its attribute requirements can't be met", gemInstance.nameSpec or "skill")
-						t_remove(groups, index)
-						break
+					sync(ctx)
+					if totalShortfall() < before then
+						touched = true
+						before = totalShortfall()
 					else
-						t_remove(group.gemList, gemIndex)
+						-- lowering didn't help; put the level back and stop lowering this gem
+						gemInstance.level = gemInstance.level + 1
 						skillsTab:ProcessSocketGroup(group)
+						break
+					end
+				end
+				-- still short? removing this gem entirely must reduce the shortfall to be worth it
+				if totalShortfall() > 0 then
+					-- test removal: pull the gem out, and only commit the removal if it reduces the shortfall
+					local removed = t_remove(group.gemList, gemIndex)
+					skillsTab:ProcessSocketGroup(group)
+					sync(ctx)
+					if totalShortfall() < before then
+						touched = true
+						if gemIndex == 1 then
+							log(ctx, "  %s removed: its attribute requirements can't be met", gemInstance.nameSpec or "skill")
+							t_remove(groups, index)
+							break
+						end
+					else
+						-- removing didn't help; put the gem back
+						t_insert(group.gemList, gemIndex, removed)
+						skillsTab:ProcessSocketGroup(group)
+						sync(ctx)
 					end
 				elseif touched and gemIndex == 1 then
 					log(ctx, "  %s lowered to level %d to meet its attribute requirements", gemInstance.nameSpec or "skill", gemInstance.level)
@@ -3170,7 +3189,6 @@ local function repairGemRequirements(ctx)
 			if touched then
 				changed = true
 				sync(ctx)
-				short = shortfall()
 			end
 		end
 	end
@@ -4152,6 +4170,7 @@ optimizer.RecoveryRate = recoveryRate -- for specs: the recovery term Survivabil
 optimizer.EffectivePathAndBudgetCost = effectivePathAndBudgetCost -- for specs: the exact budget cost of a node
 optimizer.AttributeAssignments = attributeAssignments -- for specs: the attribute option index of each allocated attribute node
 optimizer.RadiusAffectedNodes = radiusAffectedNodes -- for specs: the node ids inside any equipped radius jewel's radius
+optimizer.RepairGemRequirements = repairGemRequirements -- for specs: lower/remove aux gems whose attribute requirements can't be met
 
 local function gearStep(ctx, round, allowUniques)
 	local score

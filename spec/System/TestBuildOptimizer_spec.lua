@@ -643,6 +643,28 @@ Item Level: 80
 		assert.is_true(expected > 0)
 	end)
 
+	it("repairs aux-gem attribute requirements against the engine's computed shortfall", function()
+		-- D-054/3.1: repairGemRequirements now judges feasibility by the engine's computed shortfall
+		-- (sum max(0, ReqAttr - Attr) from calcOutput), not a gem's raw reqStr/reqDex/reqInt -- so the cumulative
+		-- "+5 per Support Gem" requirement and reqMultGem/Jarngreipr/Gemling are all honoured. After a full Optimize
+		-- the build is already repaired, so a second repair call is a no-op (idempotent) and the gem-driven
+		-- shortfall is closed.
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark" }))
+		local options = copyTable(quickOptions)
+		options.points = 30
+		options.auxSkills = true
+		optimizer.Optimize(build, options)
+		-- build a context for the repaired build and confirm repairGemRequirements has nothing left to do
+		local ctx = optimizer.NewContext(build, options)
+		local changed = optimizer.RepairGemRequirements(ctx)
+		assert.is_false(changed)
+		-- the gem-driven attribute requirements are met (Str/Dex/Int each >= their required amount)
+		local output = optimizer.CalcOutput(ctx)
+		for _, attr in ipairs({ "Str", "Dex", "Int" }) do
+			assert.is_true((output["Req" .. attr] or 0) <= (output[attr] or 0) + 1e-9)
+		end
+	end)
+
 	it("seeds the search with a saved build, and refuses one that doesn't match", function()
 		local setup = { class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark" }
 		assert.is_true(optimizer.SetupCharacter(build, setup))
