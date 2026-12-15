@@ -68,11 +68,20 @@ Usage: OptimizeBuild.lua --class <name> --skill <gem name> [options]
 local args = { config = { } }
 do
 	local flags = { ["no-lineage"] = true, ["no-runes"] = true, ["no-uniques"] = true, ["no-aux"] = true, ["no-flasks"] = true, ["no-weapon-sets"] = true, ["no-combos"] = true, thorough = true, ["legacy-uniques"] = true, ["unique-variants"] = true, ["only-uniques"] = true, ["per-second"] = true, debug = true, quiet = true, help = true, coverage = true }
+	-- D-061/6.1: explicit allow-list of flags that take a value. Anything else that is not a boolean flag is a
+	-- typo (e.g. --no-combo for --no-combos) and must be rejected, not silently consume the next argument.
+	local valueOpts = { class = true, ascendancy = true, skill = true, level = true, points = true, rounds = true,
+		restarts = true, roll = true, supports = true, metric = true, survivability = true, recovery = true,
+		seed = true, jobs = true, out = true, name = true, assume = true, config = true, approx = true, worker = true }
 	local index = 1
 	while arg and arg[index] do
 		local key = arg[index]:match("^%-%-(.+)$")
 		if not key then
 			io.stderr:write("Unexpected argument '" .. arg[index] .. "'\n\n" .. usage)
+			os.exit(2)
+		end
+		if not flags[key] and key ~= "approx" and not valueOpts[key] then
+			io.stderr:write("Unknown option --" .. key .. "\n\n" .. usage)
 			os.exit(2)
 		end
 		if flags[key] then
@@ -121,6 +130,11 @@ if args.survivability and not tonumber(args.survivability) then
 end
 if args.recovery and not tonumber(args.recovery) then
 	io.stderr:write("--recovery expects a number of seconds\n")
+	os.exit(2)
+end
+-- D-061/6.1: --approx takes an optional kill rate; a negative rate is meaningless
+if args.approx ~= nil and args.approx ~= true and tonumber(args.approx) and tonumber(args.approx) < 0 then
+	io.stderr:write("--approx expects a kill rate >= 0\n")
 	os.exit(2)
 end
 
@@ -176,6 +190,11 @@ local function serialise(value, indent)
 	elseif kind == "string" then
 		return string.format("%q", value)
 	elseif kind == "number" or kind == "boolean" then
+		-- D-061/6.1: a bare inf/nan is not valid Lua source and dofile() would parse it as nil (or error);
+		-- serialise it as a string so the worker round-trips it losslessly.
+		if kind == "number" and (value ~= value or value == math.huge or value == -math.huge) then
+			return string.format("%q", tostring(value))
+		end
 		return tostring(value)
 	end
 end

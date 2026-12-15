@@ -247,7 +247,10 @@ def main():
         argv = sys.argv[1:]
 
         def option(name, default=None):
-            return argv[argv.index(name) + 1] if name in argv else default
+            # D-061/6.1: a flag with no trailing value (e.g. "--batch" as the last argument) used to raise IndexError;
+            # fall back to the default instead.
+            i = argv.index(name) if name in argv else -1
+            return argv[i + 1] if 0 <= i < len(argv) - 1 else default
         sys.exit(run_batch(option("--batch"), int(option("--parallel", 0)), option("--out", os.path.join(SRC, "..", "optimizer-batch"))))
     if "--gaps" in sys.argv[1:2]:
         if "--selftest" in sys.argv:

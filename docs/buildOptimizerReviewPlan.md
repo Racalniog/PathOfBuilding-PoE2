@@ -333,7 +333,7 @@ Phase 4's 2x-4x speedup pays for the richer search neighborhoods below while kee
 
 ## Phase 6 - CLI, SubScript, UI, and Documentation Polish
 
-### [ ] Increment 6.1: Harden `OptimizeBuild.lua`, `OptimizeBuild.py`, `OptimizerSubScript.lua`, and docs
+### [x] Increment 6.1: Harden `OptimizeBuild.lua`, `OptimizeBuild.py`, `OptimizerSubScript.lua`, and docs (D-061: implemented — strict `valueOpts` flag allow-list (unknown `--flag` exits 2), `--approx >= 0` validation, `serialise` NaN/inf guard, `OptimizeBuild.py` `option()` IndexError guard, `OptimizerSubScript` pin forwarding + rare-only-pass skip when pinned, docs CLI/UI-parity note. TestOptimizerTab_spec 5/0/0/0. Steiner-rewiring doc note omitted because 5.3 was deferred (D-060).)
 - **Target:** [OptimizeBuild.lua](../src/OptimizeBuild.lua), [OptimizeBuild.py](../src/OptimizeBuild.py), [OptimizerSubScript.lua](../src/OptimizerSubScript.lua), [buildOptimizer.md](./buildOptimizer.md)
 - **Changes:**
   1. In [OptimizeBuild.lua](../src/OptimizeBuild.lua#L68):

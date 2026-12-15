@@ -284,6 +284,12 @@ only exist on the command line:
 A full run takes roughly ten minutes. The script stops itself with a stack dump if its memory passes
 3 GB or it reports no progress for 15 minutes (`POB_OPTIMIZER_MEMORY_MB`, `POB_OPTIMIZER_SILENCE_S`).
 
+Unknown `--flags` are rejected with an error and exit code 2 rather than being silently consumed (a
+typo like `--no-combo` for `--no-combos` used to swallow the next argument); `--approx` rejects a
+negative kill rate. The Optimizer tab and the command line accept the same settings and behave the
+same way, including the skill-granting-item pin (a pinned unique is searched first, and the rare-only
+build is skipped when uniques are allowed).
+
 To try several variants at once, put one line of arguments per variant in a text file (optionally
 starting with `name=<text>`) and run `python OptimizeBuild.py --batch variants.txt --out <dir>`.
 The variants run in parallel, as many as the physical cores and free memory allow (about 1 GB each;

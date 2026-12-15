@@ -3422,3 +3422,57 @@ piece because the same verification gap applies and weapons are where a regressi
 
 Phases 1–4 remain complete and committed (Phases 1–3: 6 correctness fixes, full suite 1368/0/0/0;
 Phase 4: D-058/D-059). Phase 6 (Increment 6.1) is independent of Phase 5 and can proceed under (c).
+
+## D-061 — Increment 6.1: CLI / SubScript / docs hardening
+
+**Date:** 2026-12-15
+**Status:** Implemented
+**Files:** `src/OptimizeBuild.lua`, `src/OptimizeBuild.py`, `src/OptimizerSubScript.lua`, `docs/buildOptimizer.md`
+**Plan:** `docs/buildOptimizerReviewPlan.md` Increment 6.1 (L336–352)
+
+### Changes
+
+1. **`OptimizeBuild.lua` — strict flag parsing.** Added an explicit `valueOpts` allow-list
+   (`class, ascendancy, skill, level, points, rounds, restarts, roll, supports, metric, survivability,
+   recovery, seed, jobs, out, name, assume, config, approx, worker`). Any `--flag` that is neither a
+   boolean flag nor in `valueOpts` now exits `2` with `Unknown option --<flag>` instead of silently
+   consuming the next argument (the old behaviour turned a typo like `--no-combo` for `--no-combos`
+   into a swallowed value and a confusing downstream error). Also validate `--approx`: a negative kill
+   rate exits `2` (`--approx expects a kill rate >= 0`).
+2. **`OptimizeBuild.lua` — `serialise` NaN/inf guard.** A `number` that is `NaN`, `+inf` or `-inf` is
+   now serialised as a quoted string (`"nan"`, `"inf"`, `-inf`) instead of a bare token, so the worker
+   job file handed to `dofile` never contains a bare `inf`/`nan` that Lua parses as `nil` (or errors on).
+3. **`OptimizeBuild.py` — `option()` IndexError guard.** `option(name, default)` returned
+   `argv[argv.index(name) + 1]`, which raised `IndexError` when the flag was the last argument with no
+   trailing value (e.g. `--batch` alone, or `--parallel` with no count). Now bounds-checked: a trailing
+   flag with no value falls back to the default.
+4. **`OptimizerSubScript.lua` — pin forwarding.** `SetupCharacter` returns `(true, pin)` on success
+   (the pin of a skill an item/node grants); the subscript was discarding it. Now captured as `options.pin`
+   (matching `OptimizeBuild.lua` L290), and — like the CLI — the rare-only pass is skipped when a pin is
+   present and `options.uniques` is set (`options.allowUniques = true` set first, then a single uniques
+   `Optimize` + `finish("uniques", …)`), because the pinned unique is the start of the search.
+5. **`docs/buildOptimizer.md`** — Command-line section notes the strict-flag rejection, the `--approx`
+   validation, and CLI/UI parity including the skill-granting-item pin behaviour.
+
+### Verification
+
+- **Unknown-flag smoke test:** `--no-combo` → `Unknown option --no-combo` + usage, **exit 2**.
+  Valid flags (`--no-combos`, `--points`, `--rounds`, …) still parse and run (a real 4-point optimize
+  exited 0). Backward-compatible: only genuinely unknown flags are rejected.
+- **`--approx -5`** → `--approx expects a kill rate >= 0`, exit 2.
+- **`serialise` guard** (standalone `dbg_inc61_serialise.lua`): `nan`/`inf`/`-inf` serialise as quoted
+  strings; a normal number and a table still serialise unchanged; no bare `inf`/`nan` token in output.
+- **`option()` guard** (standalone): trailing `--parallel`/`--out` with no value return the default,
+  no `IndexError`.
+- **`TestOptimizerTab_spec.lua`: 5 passed / 0 failed / 0 skipped** (the SubScript path).
+- Syntax: `OptimizeBuild.lua` / `OptimizerSubScript.lua` loadfile OK; `OptimizeBuild.py` ast.parse OK.
+  Line endings balanced (OptimizeBuild.lua 419/419, OptimizerSubScript.lua 113/113, buildOptimizer.md 516/516).
+
+### Notes
+
+- The plan's change 4 also mentioned documenting "attribute feasibility, QuickXplain combo search,
+  Steiner rewiring". Steiner rewiring (Increment 5.3) was DEFERRED (D-060), so it is deliberately NOT
+  documented as implemented; the doc update covers only what actually landed (CLI hardening + parity).
+- These changes are entirely in the CLI/SubScript/docs layer; `src/Modules/BuildOptimizer.lua` (the
+  optimizer core, covered by `TestBuildOptimizer_spec.lua`) is untouched, so the optimizer's search
+  behaviour is unchanged.

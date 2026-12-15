@@ -53,9 +53,17 @@ local function run()
 
 	local optimizer = LoadModule("Modules/BuildOptimizer")
 	newBuild()
-	local ok, errMsg = optimizer.SetupCharacter(build, setup)
+	-- D-061/6.1: SetupCharacter returns (true, pin) on success — the pin of a skill that an item or node grants.
+	-- Forward it as options.pin (matching OptimizeBuild.lua) and, like the CLI, skip the rare-only pass when a
+	-- pin is present and uniques are allowed, because the pinned unique is the start of the search.
+	local errMsg
+	local ok, pinOrErr = optimizer.SetupCharacter(build, setup)
 	if not ok then
-		error(errMsg, 0)
+		error(pinOrErr, 0)
+	end
+	local pin = pinOrErr
+	if pin then
+		options.pin = pin
 	end
 	options.log = function(text)
 		OptimizerProgress("log", text)
@@ -74,6 +82,16 @@ local function run()
 
 	OptimizerProgress("log", "Optimising with rare items only")
 	local result
+	-- D-061/6.1: a pinned unique is the start of the search, so the rare-only pass is skipped when uniques run too
+	if pin and pin.slotName and options.uniques then
+		options.allowUniques = true
+		result, errMsg = optimizer.Optimize(build, options)
+		if not result then
+			error(errMsg, 0)
+		end
+		finish("uniques", result)
+		return
+	end
 	result, errMsg = optimizer.Optimize(build, options)
 	if not result then
 		error(errMsg, 0)
