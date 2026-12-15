@@ -2892,7 +2892,9 @@ local function searchTree(ctx)
 	ctx.treeExponent = nil
 	for _, entry in ipairs(handles) do
 		local ok, result = pcall(entry.handle.wait, entry.handle)
-		if ok and type(result) == "table" and result.nodes and result.score then
+		-- Review fix #3: a worker score must be a finite number before it is trusted or compared
+		if ok and type(result) == "table" and result.nodes and type(result.score) == "number"
+			and result.score == result.score and result.score < math.huge and result.score > -math.huge then
 			log(ctx, "  tree with exponent %.2f -> %.1f (worker)", entry.exponent, result.score)
 			if better(ctx, result.score, best.score) then
 				-- Check the worker's tree in this process before trusting its score

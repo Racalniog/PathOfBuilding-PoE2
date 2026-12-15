@@ -70,9 +70,12 @@ do
 	local flags = { ["no-lineage"] = true, ["no-runes"] = true, ["no-uniques"] = true, ["no-aux"] = true, ["no-flasks"] = true, ["no-weapon-sets"] = true, ["no-combos"] = true, thorough = true, ["legacy-uniques"] = true, ["unique-variants"] = true, ["only-uniques"] = true, ["per-second"] = true, debug = true, quiet = true, help = true, coverage = true }
 	-- D-061/6.1: explicit allow-list of flags that take a value. Anything else that is not a boolean flag is a
 	-- typo (e.g. --no-combo for --no-combos) and must be rejected, not silently consume the next argument.
+	-- Review fix #1: the four hyphenated value flags this script reads (skill-source/gem-level/item-level/
+	-- tree-width) must be listed here too, or a valid CLI run is rejected as an unknown option.
 	local valueOpts = { class = true, ascendancy = true, skill = true, level = true, points = true, rounds = true,
 		restarts = true, roll = true, supports = true, metric = true, survivability = true, recovery = true,
-		seed = true, jobs = true, out = true, name = true, assume = true, config = true, approx = true, worker = true }
+		seed = true, jobs = true, out = true, name = true, assume = true, config = true, approx = true, worker = true,
+		["skill-source"] = true, ["gem-level"] = true, ["item-level"] = true, ["tree-width"] = true }
 	local index = 1
 	while arg and arg[index] do
 		local key = arg[index]:match("^%-%-(.+)$")
@@ -190,10 +193,12 @@ local function serialise(value, indent)
 	elseif kind == "string" then
 		return string.format("%q", value)
 	elseif kind == "number" or kind == "boolean" then
-		-- D-061/6.1: a bare inf/nan is not valid Lua source and dofile() would parse it as nil (or error);
-		-- serialise it as a string so the worker round-trips it losslessly.
-		if kind == "number" and (value ~= value or value == math.huge or value == -math.huge) then
-			return string.format("%q", tostring(value))
+		-- Review fix #3: a bare inf/nan is not valid Lua source, and a quoted string would crash the parent's
+		-- numeric comparisons (e.g. better(ctx, result.score, best.score)). Emit numeric expressions instead.
+		if kind == "number" then
+			if value ~= value then return "0/0"
+			elseif value == math.huge then return "math.huge"
+			elseif value == -math.huge then return "-math.huge" end
 		end
 		return tostring(value)
 	end
@@ -321,18 +326,31 @@ if workerCommand and workerCommand ~= "" and jobs > 1 and io.popen then
 			-- cmd.exe strips the outermost pair of quotes
 			command = '"' .. command .. '"'
 		end
-		local pipe = assert(io.popen(command, "r"))
+		local pipe = io.popen(command, "r")
+		if not pipe then
+			-- Review fix #3: don't leak the job file when the worker process can't be started
+			os.remove(jobFile)
+			error("could not start the worker: " .. tostring(command))
+		end
 		return {
 			wait = function()
-				pipe:read("*a")
-				pipe:close()
-				local chunk = loadfile(jobFile .. ".result")
+				-- Review fix #3: always remove the temp .job/.result files, even when the worker's
+				-- output can't be read or its result chunk errors
+				local ok, resultOrErr = pcall(function()
+					pipe:read("*a")
+					pipe:close()
+					local chunk = loadfile(jobFile .. ".result")
+					if not chunk then
+						error("the worker produced no result", 0)
+					end
+					return chunk()
+				end)
 				os.remove(jobFile)
 				os.remove(jobFile .. ".result")
-				if not chunk then
-					error("the worker produced no result")
+				if not ok then
+					error(resultOrErr, 0)
 				end
-				return chunk()
+				return resultOrErr
 			end,
 		}
 	end

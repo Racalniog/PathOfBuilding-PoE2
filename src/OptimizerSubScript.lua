@@ -80,10 +80,11 @@ local function run()
 		OptimizerProgress("result", variant, result.score, build:SaveDB(build.buildName), summary)
 	end
 
-	OptimizerProgress("log", "Optimising with rare items only")
 	local result
 	-- D-061/6.1: a pinned unique is the start of the search, so the rare-only pass is skipped when uniques run too
 	if pin and pin.slotName and options.uniques then
+		-- Review fix #13: log what actually runs — the rare-only message must not print before this skip
+		OptimizerProgress("log", "Optimising with unique items allowed")
 		options.allowUniques = true
 		result, errMsg = optimizer.Optimize(build, options)
 		if not result then
@@ -92,6 +93,7 @@ local function run()
 		finish("uniques", result)
 		return
 	end
+	OptimizerProgress("log", "Optimising with rare items only")
 	result, errMsg = optimizer.Optimize(build, options)
 	if not result then
 		error(errMsg, 0)
