@@ -1125,6 +1125,22 @@ local function makeRare(ctx, baseName, title)
 	if not item.base then
 		return nil
 	end
+	-- Base implicits are not part of the raw text and Item():Item() does not add them from the base,
+	-- so crafted rares would lose them - a rare-only belt would have no charm slots at all. Roll them
+	-- like crafted affixes (the paste path in ItemsTab does the same, including the variant list).
+	if base.implicit then
+		local implicitIndex = 1
+		for line in base.implicit:gmatch("[^\n]+") do
+			local modList, extra = modLib.parseMod(line)
+			t_insert(item.implicitModLines, { line = line, range = ctx.opts.affixRoll, extra = extra, modList = modList or { }, modTags = base.implicitModTypes and base.implicitModTypes[implicitIndex] or { } })
+			implicitIndex = implicitIndex + 1
+		end
+	end
+	if base.variantList then
+		item.variantList = copyTable(base.variantList, true)
+		item.variant = 1
+		item.baseLines = { }
+	end
 	item:NormaliseQuality()
 	item:BuildAndParseRaw()
 	return item
@@ -1474,17 +1490,42 @@ local function rankBases(ctx, slotName, extra)
 	end
 	local result = { }
 	local isWeaponSlot = slotName:match("^Weapon") ~= nil
+	-- A weapon-restricted skill (Lightning Arrow = Bow) only accepts the weapon types it lists; a spell has no
+	-- weaponTypes, every type is usable, and the bare evaluation cannot tell them apart. Only the main hand is
+	-- restricted this way — the off hand takes shields/quivers/foci regardless of the skill's weapon types.
+	local weaponTypes
+	if slotName == "Weapon 1" then
+		local gemData = ctx.group.gemList[1] and ctx.group.gemList[1].gemData
+		weaponTypes = gemData and gemData.grantedEffect and gemData.grantedEffect.weaponTypes
+	end
 	for index, entry in ipairs(picked) do
-		if index == 1 then
+		if weaponTypes and not weaponTypes[entry.base.type] then
+			-- Unusable main-hand weapon for this skill (a sword for Lightning Arrow). The old tie check read
+			-- these as tied with each other (0 == 0) and fully crafted every one of them.
+		elseif index == 1 then
+			-- The first usable base is always kept
 			t_insert(result, entry)
-		elseif isWeaponSlot then
-			-- Different weapon types have different modifier pools, so when the bare bases can't be told
-			-- apart (e.g. for spells) every tied type has to be crafted to know which one is best
-			local tied = entry.score == result[#result].score
-			if #result < ctx.opts.baseCandidates or tied then
+		elseif slotName == "Weapon 1" then
+			-- Usable main-hand types. A spell cannot be told apart by the bare evaluation, so all of them are
+			-- crafted; otherwise ties count against the best score (the head) so an equally good type is never
+			-- dropped just because a weaker one was inserted first.
+			local tied = entry.score == result[1].score
+			if #result < ctx.opts.baseCandidates or tied or not weaponTypes then
 				t_insert(result, entry)
 			else
 				break
+			end
+		elseif isWeaponSlot then
+			-- Off hand (Weapon 2). Shields/quivers/foci are usable regardless of the skill's weapon types, but a
+			-- base that deals nothing (a zero-score tie, e.g. a shield for a Bow attack) is dropped like an
+			-- unusable main-hand weapon rather than kept just because every off-hand type scored 0.
+			if entry.score > 0 then
+				local tied = entry.score == result[1].score
+				if #result < ctx.opts.baseCandidates or tied then
+					t_insert(result, entry)
+				else
+					break
+				end
 			end
 		else
 			if entry.score == result[1].score or #result >= ctx.opts.baseCandidates then
@@ -1492,6 +1533,11 @@ local function rankBases(ctx, slotName, extra)
 			end
 			t_insert(result, entry)
 		end
+	end
+	-- Fallback: every base of this slot is unusable/zero-scoring (shouldn't happen for a real slot); keep the first so
+	-- the slot is never left empty and a downstream nil isn't created.
+	if #result == 0 and picked[1] then
+		t_insert(result, picked[1])
 	end
 	return result
 end
@@ -1728,6 +1774,27 @@ end
 local function optimizeWeapons(ctx, allowUniques)
 	local startMain, startOff = equippedItem(ctx, "Weapon 1"), equippedItem(ctx, "Weapon 2")
 	local startScore = eval(ctx)
+
+	if ctx.opts.pin and ctx.opts.pin.slotName == "Weapon 1" then
+		-- The pinned main hand can never be replaced (equip() vetoed it), so searching Weapon 1 would
+		-- craft candidates that are all rejected, and the pair loop below would run the same off-hand
+		-- search #shortlist times against the same pinned weapon. Evaluate the off hand once instead.
+		unequip(ctx, "Weapon 2")
+		sync(ctx)
+		local offHand, pairScore = bestItemForSlot(ctx, "Weapon 2", allowUniques, nil, "Optimised Off Hand")
+		if not offHand then
+			pairScore = eval(ctx)
+		end
+		log(ctx, "    %s -> %.1f", offHand and offHand.name or "no off hand", pairScore)
+		if offHand and better(ctx, pairScore, startScore) then
+			equip(ctx, "Weapon 2", offHand)
+			return pairScore
+		end
+		if startOff then
+			equip(ctx, "Weapon 2", startOff)
+		end
+		return startScore
+	end
 
 	-- Candidates for the main hand are scored without the current off hand, which may not fit them
 	unequip(ctx, "Weapon 2")

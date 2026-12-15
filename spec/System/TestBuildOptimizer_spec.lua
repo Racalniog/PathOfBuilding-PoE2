@@ -172,6 +172,61 @@ describe("BuildOptimizer", function()
 		assert.is_true(uniques.score >= rares.score)
 	end)
 
+	it("crafts base implicits onto rare gear so belts grant charm slots", function()
+		-- makeRare used to build the item from raw text only, which carries no implicit lines: a rare-only
+		-- belt had charmLimit 0 and charms never came online (Item.lua sums the parsed CharmLimit mods
+		-- into item.charmLimit, and CalcSetup only grants the slots when the implicit parsed).
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark" }))
+		local result = optimizer.Optimize(build, quickOptions)
+		assert.is_truthy(result)
+		local belt = build.itemsTab.items[build.itemsTab.slots["Belt"].selItemId]
+		assert.is_truthy(belt)
+		assert.are.equals("Belt", belt.base.type)
+		local charmLine
+		for _, modLine in ipairs(belt.implicitModLines or { }) do
+			if modLine.line:find("Charm Slot") then
+				charmLine = modLine
+			end
+		end
+		assert.is_truthy(charmLine)
+		assert.is_true(belt.charmLimit >= 1)
+		assert.is_true(build.calcsTab.mainOutput.CharmLimit >= 1)
+		-- Rings and amulets carry their base implicits too
+		for _, slotName in ipairs({ "Amulet", "Ring 1" }) do
+			local item = build.itemsTab.items[build.itemsTab.slots[slotName].selItemId]
+			assert.is_truthy(item)
+			assert.is_true(#(item.implicitModLines or { }) > 0, slotName .. " has no implicit lines")
+		end
+		-- The implicits are rolled like crafted affixes; a minimum roll still grants the slot
+		newBuild()
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark" }))
+		local options = copyTable(quickOptions)
+		options.affixRoll = 0
+		optimizer.Optimize(build, options)
+		local belt0 = build.itemsTab.items[build.itemsTab.slots["Belt"].selItemId]
+		assert.is_truthy(belt0)
+		assert.is_true(belt0.charmLimit >= 1)
+		assert.is_true(build.calcsTab.mainOutput.CharmLimit >= 1)
+	end)
+
+	it("does not fully craft unusable weapon bases for weapon-restricted skills", function()
+		-- rankBases kept every base tied with the TAIL of the result list; once the usable weapon types
+		-- ran out, the remaining zero-score types were all "tied" (0 == 0) and fully crafted.
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Ranger", ascendancy = "Deadeye", skill = "Lightning Arrow" }))
+		local one = optimizer.Optimize(build, quickOptions)
+		assert.is_true(one.score > 0)
+		newBuild()
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Ranger", ascendancy = "Deadeye", skill = "Lightning Arrow" }))
+		local options = copyTable(quickOptions)
+		options.baseCandidates = 3
+		local three = optimizer.Optimize(build, options)
+		assert.is_true(three.score > 0)
+		assert.are.equals("Bow", build.itemsTab.items[build.itemsTab.slots["Weapon 1"].selItemId].base.type)
+		-- One extra candidate may only add bases that are actually usable: pre-fix this ratio was ~1.54
+		-- for Lightning Arrow (every unusable weapon type fully crafted); post-fix it is 1.0.
+		assert.is_true(three.evals <= one.evals * 1.2)
+	end)
+
 	it("adds supporting skills without overspending Spirit, and at most one mark", function()
 		assert.is_true(optimizer.SetupCharacter(build, { class = "Ranger", ascendancy = "Deadeye", skill = "Lightning Arrow" }))
 		local options = copyTable(quickOptions)
@@ -624,8 +679,16 @@ describe("BuildOptimizer", function()
 		local result = optimizer.Optimize(build, options)
 		assert.is_true(result.score > 0)
 		local groups = build.skillsTab.socketGroupList
-		assert.are.equals(2, #groups)
-		local source = groups[2]
+		-- Item-granted groups (sourceItem) come from equipped bases that grant skills (e.g. Siphoning Wand's Mana
+		-- Drain) and are not skill-source groups; the trigger-source behaviour is about the optimizer's own groups
+		local skillGroups = {}
+		for _, group in ipairs(groups) do
+			if not group.sourceItem then
+				table.insert(skillGroups, group)
+			end
+		end
+		assert.are.equals(2, #skillGroups)
+		local source = skillGroups[2]
 		assert.are.equals("Trigger source", source.label)
 		assert.is_true(source.gemList[1].gemData.grantedEffect.skillTypes[SkillType.Spell])
 		-- (Elemental Storm needs Elemental damage on the Hit: the source has an elemental damage type)
@@ -642,7 +705,13 @@ describe("BuildOptimizer", function()
 		options.pin = nil
 		options.rounds = 1
 		optimizer.Optimize(build, options)
-		assert.are.equals(1, #build.skillsTab.socketGroupList)
+		local sparkGroups = 0
+		for _, group in ipairs(build.skillsTab.socketGroupList) do
+			if not group.sourceItem then
+				sparkGroups = sparkGroups + 1
+			end
+		end
+		assert.are.equals(1, sparkGroups)
 	end)
 
 	it("gives Midnight Zenith a source of Critical Hits and selects its Crystal stat set", function()
@@ -668,6 +737,14 @@ describe("BuildOptimizer", function()
 		assert.is_true(optimizer.SetupCharacter(build, { class = "Witch", skill = "Midnight Zenith", skillSource = "item", level = 95 }))
 		options.approximations = false
 		assert.is_truthy(optimizer.Optimize(build, options))
-		assert.are.equals(1, #build.skillsTab.socketGroupList)
+		-- Midnight Zenith is granted by an item, so its main group carries sourceItem; the assertion is
+		-- about the trigger-source group, so count the groups that are NOT the trigger source
+		local mzGroups = 0
+		for _, group in ipairs(build.skillsTab.socketGroupList) do
+			if group.label ~= "Trigger source" then
+				mzGroups = mzGroups + 1
+			end
+		end
+		assert.are.equals(1, mzGroups)
 	end)
 end)
