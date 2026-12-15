@@ -1150,7 +1150,8 @@ end
 local function affixCandidates(ctx, item)
 	local bestBySeries = { }
 	for modId, mod in pairs(item.affixes or { }) do
-		if (mod.type == "Prefix" or mod.type == "Suffix") and (mod.level or 1) <= ctx.opts.itemLevel and item:GetModSpawnWeight(mod) > 0 then
+		if (mod.type == "Prefix" or mod.type == "Suffix") and (mod.level or 1) <= ctx.opts.itemLevel
+			and m_floor((mod.level or 1) * 0.8) <= ctx.build.characterLevel and item:GetModSpawnWeight(mod) > 0 then
 			local key = mod.type .. "|" .. tostring(mod.group) .. "|" .. t_concat(mod.statOrder or { }, ",")
 			local cur = bestBySeries[key]
 			if not cur or (mod.level or 1) > (item.affixes[cur].level or 1) or ((mod.level or 1) == (item.affixes[cur].level or 1) and modId < cur) then
@@ -1243,6 +1244,9 @@ local function craftAffixes(ctx, item, slotName, extra)
 		return evalItem(ctx, slotName, testItem, extra)
 	end
 	local function findCombo()
+		-- A rejected try() leaves the last candidate in item.prefixes/suffixes without re-parsing; Craft() here
+		-- re-serializes so scoreWithExtra's BuildRaw below reflects the committed affixes, not a leaked one
+		item:Craft()
 		local pool = { }
 		for _, modId in ipairs(idle) do
 			local mod = item.affixes[modId]
@@ -1261,9 +1265,23 @@ local function craftAffixes(ctx, item, slotName, extra)
 		-- The responsible modifiers may not all fit, or may share a group; take the best pair that does
 		local best, bestScore = nil, cur
 		if #combo <= 4 then
-			local score = try(combo)
-			if score and better(ctx, score, bestScore) then
-				best, bestScore = combo, score
+			-- try() only works when the whole combo fits and no two affixes share a mod.group; otherwise the
+			-- pair loop below finds the best legal subset
+			local groupSeen = { }
+			local distinct = true
+			for _, modId in ipairs(combo) do
+				local group = item.affixes[modId].group or modId
+				if groupSeen[group] then
+					distinct = false
+					break
+				end
+				groupSeen[group] = true
+			end
+			if distinct then
+				local score = try(combo)
+				if score and better(ctx, score, bestScore) then
+					best, bestScore = combo, score
+				end
 			end
 		end
 		if not best and #combo <= 16 then

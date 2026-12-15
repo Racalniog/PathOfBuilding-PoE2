@@ -227,6 +227,20 @@ describe("BuildOptimizer", function()
 		assert.is_true(three.evals <= one.evals * 1.2)
 	end)
 
+	it("crafts affixes no higher tier than the character's level allows", function()
+		-- affixCandidates only checked the item level, so a level-40 build could craft a tier whose
+		-- m_floor(mod.level * 0.8) requirement the character has not reached (pre-fix maxReqLevel 65).
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark", level = 40 }))
+		local options = copyTable(quickOptions)
+		assert.is_truthy(optimizer.Optimize(build, options))
+		assert.are.equals(40, build.characterLevel)
+		for _, item in pairs(build.itemsTab.items) do
+			if item and item.requirements then
+				assert.is_true((item.requirements.level or 0) <= 40, "crafted item requires level " .. tostring(item.requirements.level))
+			end
+		end
+	end)
+
 	it("adds supporting skills without overspending Spirit, and at most one mark", function()
 		assert.is_true(optimizer.SetupCharacter(build, { class = "Ranger", ascendancy = "Deadeye", skill = "Lightning Arrow" }))
 		local options = copyTable(quickOptions)
