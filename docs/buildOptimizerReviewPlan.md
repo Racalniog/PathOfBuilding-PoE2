@@ -102,7 +102,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - Full-gear run with `runes = true` asserts `build.calcsTab.mainEnv.itemWarnings.augmentLimitWarning == nil`.
   - Verify `uniquesForSlot` allows re-evaluating a `limit = 1` unique in the same slot, blocks a duplicate in another slot, and shares `"Historic"` across Timeless jewels.
 
-### [ ] Increment 1.4: Monotonicity & cleanup safety (`removeDeadItems`, `search`, `optimizeTriggerSource`)
+### [x] Increment 1.4: Monotonicity & cleanup safety (`removeDeadItems`, `search`, `optimizeTriggerSource`)
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`removeDeadItems` L1816, `optimizeTriggerSource` L3864, `search` L4084)
 - **Root causes:**
   - `removeDeadItems` never updates `cur` after removing an item. If removing one item raises the score (e.g., removing an unmet-attribute Helmet jumps `cur` from `1e-6` to `9e5`), every subsequent slot scores `>= stale cur` and gets stripped off the character.

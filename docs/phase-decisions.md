@@ -2763,3 +2763,41 @@ optimizer-side stacking fix is therefore verified by the socketed-augment count 
 
 Verification: TestBuildOptimizer_spec.lua 31/0/0/0 (inc13_fullspec.log); reload check
 FAILURES 0 (reload_check_inc13.log).
+
+
+## D-048 (2026-12-15, agent): buildOptimizerReviewPlan Increment 1.4 — monotonicity & cleanup safety
+
+Increment 1.4 of docs/buildOptimizerReviewPlan.md (tasks #28). Changes in
+src/Modules/BuildOptimizer.lua: removeDeadItems, search, optimizeTriggerSource.
+
+**removeDeadItems.** Captured the per-slot score and refreshed `cur = eval(ctx)` after each
+removal, so the remaining slots are judged against the new score (removing an unmet-attribute
+item can lift the score; a stale `cur` then stripped every later slot). Also walked Flask 1/2,
+Charm 1/2/3 and the active Weapon 1/2 Swap slots. (This codebase's `t_insert` takes a single
+value, so the flask/charm names are inserted in a loop.)
+
+**search.** Seeded `best` with the pre-round build (`{ score, xml = build:SaveDB(...) }`) so a
+Round-1 regression (rares -> uniques, a --seed perturbation) is rolled back, not just a later
+round's. After the round loop, if assumptions were switched on (--assume), one bounded
+adaptation round runs so the build is built around the conditions instead of returned as-is.
+The existing "undoes a round that makes the build worse" spec still passes (the seed does not
+break the later-round rollback).
+
+**optimizeTriggerSource.** Snapshots the existing trigger-source group (its gem instances) and
+its score before the search, and restores it when no new source + supports beats it (both the
+best-found and no-candidate paths) — a Round-1 source whose supports are chosen later is no
+longer lost when an aux skill later gives curRate > 0. The plan's level-1-candidate-evaluation
+sub-point was NOT implemented: the trigger score depends on the source gem's level (support
+levels scale the trigger), so evaluating candidates at level 1 would mis-rank them; the
+snapshot/restore alone addresses the stated root cause (losing the source).
+
+**No new spec.** The plan's regression tests need an unmet-attribute item in the final build,
+which the optimizer's feasibility penalty (scoreOutput x1e-12 for unmet reqs) avoids by
+construction — the search always picks feasible gear, so the scenario is not reachable through
+the normal search. Forcing it would require overriding the equipped item inside removeDeadItems
+(no hook exists; evalItem's `extra` override is not plumbed through removeDeadItems' eval call).
+The changes are exercised by every spec (search -> removeDeadItems) and the "undoes a round"
+spec covers the search rollback.
+
+Verification: TestBuildOptimizer_spec.lua 32/0/0/0 (inc14_fullspec.log); reload check
+FAILURES 0 (reload_check_inc14.log).
