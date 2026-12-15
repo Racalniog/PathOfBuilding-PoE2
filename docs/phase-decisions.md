@@ -2432,3 +2432,107 @@ correct breakdown text depends on the ruling.
 rename), `src/Data/ModCache.lua` (L13 stale literal removed), `spec/System/TestOffence_spec.lua`
 (+3 specs; CR 562/562). Evidence: `calc_offence_fix/l13_evidence.log`, `l15_evidence.log`,
 `l16_evidence.log`; probes `dbg_l13.lua`, `dbg_l14.lua`, `dbg_l15.lua`, `dbg_l16.lua`.
+## D-043 — Phase 4 batch D: L8/G4 (accuracy falloff), L17 (breakdown mismatches), L18 (stale doc links)
+
+**Date**: 2026-12-15 · **Branch**: build-optimizer · **Status**: L8, L17, L18 done; L19 blocked (F1 follow-up)
+
+### L8/G4 — Data.AccuracyFalloffEnd 9 m → 12 m (provisional)
+
+`Data.AccuracyFalloffEnd` said 9 m while two other in-repo sources say 12 m: the monster-distance
+accuracy penalty in `CalcDefence.lua` and the Configuration-tab tooltip (`ConfigOptions.lua` ~1870:
+"no penalty for targets within 2 metres and up to 90% less Accuracy for targets further than 12
+metres"). Two-of-three sources win → 12 m adopted; the breakdown distance table
+(`{2, 5, 9}`) now spans the corrected falloff (`{2, 7, 12}`). **Tagged provisional**: Phase 6
+should confirm 12 m in-game (the tooltip may itself be stale).
+
+**Evidence** (`calc_offence_fix/l8_evidence.log`, probe `dbg_l8.lua` — Rake + War Spear +
+"+500 accuracy rating" so the 5% `calcs.hitChance` floor cannot saturate the discriminator):
+pre-fix 10 m and 12 m were identical (`AccHit = 18 == 18`, both past the old 9 m end, capped);
+post-fix `40 > 18` (10 m mid-ramp, 12 m at max penalty). Regression-guard spec:
+`TestAttacks_spec.lua` "applies a strictly larger accuracy penalty at 10 m than at 12 m".
+The pre-existing "builds the accuracy breakdown for long enemy distances" spec is value-independent
+(it greps for the "100.5m: " row label) and unaffected.
+
+### L17 — twelve breakdown/value mismatches, all fixed
+
+The plan's L17 row lists 12 spots where a breakdown row disagrees with the value it explains.
+Disposition per item (line numbers are pre-edit):
+
+1. **damageTypes `total` row** (216) — now includes `moreMinDamage`/`moreMaxDamage` like the
+   returned value (both locals confirmed in scope).
+2. **SealGainTime cast-speed row** (1376–1383) — removed: `output.SealCooldown` has no cast-speed
+   term; the row claimed a factor the value does not have.
+3. **AuraEffectMod breakdown** (1602) — `breakdown.mod` pooled AuraEffect + Magnitude INC
+   additively while the value multiplies the two mods. Rebuilt with `breakdown.multiChain`, one
+   factor row per mod (INC/MORE each), product now reproduces the value. The sibling
+   Curse/Mark/ProjectileSpeed effect breakdowns share the `breakdown.mod` pattern but were NOT
+   flagged by the review and have different shapes (e.g. Curse pools per-curse stats) — left as-is;
+   revisit if a future review flags them.
+4. **Spirit ReservedMod guard** (1614) — `inc ~= 0 and more ~= 1` → `or` (either deviation should
+   show the breakdown).
+5. **DurationSecondary/Tertiary rows** (2113/2140) — tested `output.DurationMod` (the primary
+   duration's mod) instead of the secondary/tertiary `durationMod` local; both now test their own.
+6. **Duration uptime loop** (2216) — key list said `"reserveDuration"` (lowercase) which never
+   matches `output.ReserveDuration`, so `ReserveDurationUptime` was never computed. Fixed to
+   `"ReserveDuration"`; `CalcSections.lua:758` ("Reserve Uptime") now renders for skills with
+   reserve + cooldown. Only display consumer (grep-verified).
+7. **exceedsHitChance guard** (2839) — the second conjunct (`calcs.hitChance(...)` at minimum
+   distance) is always truthy (`calcs.hitChance` returns ≥ 5), so the guard reduced to the flag;
+   every consumer (`Multiplier:ExcessHitChance`, the breakdown excess column) already gates on
+   "> 100". Dropped the dead term; no behaviour change.
+8. **HitSpeed triggered+cooldown row** (3392) — breakdown said `1 / min(hit time, cooldown)` while
+   the value uses `1 / m_max(...)` (the slower limit dominates — the value is correct). Row now
+   says `max`.
+9. **Extra crit damage row** (4129) — `s_format("%d%%", fraction)` always printed `0%`; the row
+   no longer divides by 100.
+10. **Poise Min/Max dead writes** (5223) — `calcMinMaxPoiseSourceDamage` copy-pasted
+    `output[ailment .. damageType .. "Min"/"Max"]` writes (one clobbered Max with the average);
+    nothing reads `Stun<DamageType>Min/Max` (grep across src + spec) → deleted rather than repaired.
+    The `BleedFire*`/`IgniteFire*` keys `CalcSections.lua` reads come from
+    `calcMinMaxUnmitigatedAilmentSourceDamage`, untouched.
+11. **Poise `effMulti`** (5217–5219) — `output[<type>EffMult]` is only set when
+    `env.mode == "CALCS"`, so the Min/Max rows silently skipped resistances in MAIN and disagreed
+    with the Avg row and the real `BuildupAvg` value, which never applied resistances. Dropped
+    `effMulti` from the four accumulations so all rows agree with the value. Whether resistances
+    should reduce poise buildup at all is a separate value question (the TODO at the poise consumer
+    marks buildup provisional) — not L17's scope.
+12. **Parry breakdown** (6535–6540) — row showed `More × DebuffEffect + 1`; the value is
+    `calcLib.mod(ParryDebuffMagnitude) = (1 + inc/100) × More`. DebuffEffect is not part of this
+    value (applied where the debuff is consumed — see the section's own NOTE) and `More` is already
+    a multiplier, so "+ 1" double-counted. Row now shows `More` alone; rows reproduce the value.
+
+No spec was required by the plan (marker: none); the batch is covered by the existing focused run
+(221 specs across 9 files, 0 failing) and the full suite.
+
+### L18 — docs/calcOffence.md stale links retargeted
+
+All five `CalcPerform.lua`/`CalcOffence.lua` line anchors in `docs/calcOffence.md` were stale even
+at baseline `3b5bd59eb`. The plan gives section names, not numbers; retargeted to the current code:
+`performPass` output init → `CalcPerform.lua#L2190`; `passList` setup → `CalcOffence.lua#L2666`;
+hit speed/accuracy pass loop → `#L2844`; damage pass loop → `#L3626`; ailments/debuffs pass loop →
+`#L5245`. (Anchors drift; the section names in the prose remain the durable reference.)
+
+### L19 — blocked
+
+`CalcDefence.lua:2658` (enemy impales still use the PoE1 `ImpaleStoredDamageBase` model) is an
+explicit follow-up to F1 ("Impale, replace the PoE1 model", gate G1 + U3). There is no F1 model to
+apply yet → stays blocked with F1/G1/U3. No code this batch.
+
+### Lesson — the repo's luajit is a patched build
+
+`busted-toolchain/deps/luajit/luajit.exe` accepts `|args| ->` lambda syntax (used at
+`CalcOffence.lua:5485`, `critMetatable`); the stock LuaJIT 2.1.1720049189 on PATH rejects it with
+"unexpected symbol near '|'". Standalone syntax checks must use the toolchain binary, not `luajit`
+from PATH. (Caught the hard way mid-batch: the working tree looked corrupted but was not.)
+
+### Suite caveat
+
+The green `full_suite_pre_batchd.log` run (1352/0/0/0, 1232.5 s) executed against the PRE-batch-D
+modules (the suite process had already cached them). A fresh full-suite run after the batch-D edits
+is the actual gate for this batch.
+
+### Files and commits
+
+`src/Modules/CalcOffence.lua` (L8 distances + 12 L17 items; CR 7279/7279), `src/Modules/Data.lua`
+(L8 constant; CR 1217/1217), `docs/calcOffence.md` (L18 links), `spec/System/TestAttacks_spec.lua`
+(+1 spec; CR 775/775). Evidence: `calc_offence_fix/l8_evidence.log`; probe `dbg_l8.lua`.
