@@ -3054,3 +3054,61 @@ regressions) plus the rewrite's own correctness (shortfall judged by the engine)
 
 Verification: TestBuildOptimizer_spec.lua 39/0/0/0 (inc15_fullspec.log); reload check FAILURES 0
 (reload_check_inc15.log).
+
+## D-055 — Increment 3.2: augment limitId count fix ships; smooth attribute feasibility investigated and reverted
+
+**Date:** 2026-12-15
+**Status:** Implemented (augment fix) / Deferred (smooth feasibility)
+**Files:** `src/Modules/BuildOptimizer.lua` (`optimizeRunes` in-item augment count)
+
+### Shipped: same-item augment count by limitId
+
+`optimizeRunes`'s in-item augment count compared `item.runes[other] == rune.name`, which only
+catches DUPLICATE rune names. The augment limit is per `limitId`, and two DIFFERENT runes can share
+a limitId — e.g. every `Legacy of …` soul core has `limit = 1, limitId = "AldursLegacyLimit1"`
+(`src/Data/ModRunes.lua`). Two such runes socketed in the SAME item bypassed the limit (the
+cross-item `equippedAugmentCounts` already counts by limitId, but the in-item loop did not).
+
+Fix: count by the shared limit key (`augmentLimitInfo`'s limitId, with the limit+name fallback)
+instead of the rune name, matching `equippedAugmentCounts`. Commit `8a6939a45`.
+
+This was a LATENT bug: at HEAD the search happened not to socket two same-limitId runes in one item
+(probe count = 2), so the existing `aldurs <= 2` spec stayed green. It was exposed — not caused — by
+the smooth-feasibility experiment below, which let the search socket three (count = 3, violating the
+spec). The fix is defensive: it makes the in-item count correct regardless of search outcomes.
+
+### Investigated and reverted: smooth / reassignable-budget attribute feasibility
+
+The plan's Increment 3.2 asked to replace the hard `1e-12` attribute-shortfall cliff in
+`scoreOutput` with a smooth penalty, treating a build as \`virtually feasible\` (no penalty) when an
+attribute deficit can be covered by reassigning the allocated `isAttribute` nodes
+(`neededNodes <= spareNodes`).
+
+Implemented and tested (`attributeRepairability(ctx, output)` + a `ctx.strictAttrs` flag set after
+`assignAttributes` + `repairGemRequirements`). It caused TWO regressions:
+
+1. **Augment limit exposure** (the latent bug above): virtual feasibility let the search socket
+   three AldursLegacyLimit1 augments (count = 3 vs the spec's `<= 2`).
+2. **Aux-skill selection regression**: the \`sockets a remnant buff gem as an aux skill\` spec failed —
+   \`Remnants of Kalguur\` was no longer socketed, and the build's score DROPPED from 132378 to
+   105789 even though the final build was attribute-feasible (Str 255/157, Dex 169/157). Virtual
+   feasibility (zero penalty for repairable deficits) distorted mid-round gear/aux comparisons and
+   the search converged to a worse local optimum.
+
+Root cause: `scoreOutput` is shared by the tree, gear, and aux passes. Applying virtual feasibility
+to all of them mid-round lets builds with temporary deficits score at full value, so the gear/aux
+passes pick wrong and the search mis-converges. The plan's premise (the cliff rejects good upgrades)
+is theoretical; the regressions are concrete.
+
+**Decision:** revert the smooth-feasibility model; keep the hard `1e-12` cliff. The margin-aware
+`assignAttributes` Phase A/B (the other half of 3.2) remains deferred (see D-054). A future attempt
+should scope virtual feasibility to the TREE-search eval only (not gear/aux), which requires
+threading a `treeSearch` flag through the eval context — too invasive for the current value.
+
+### Verification
+
+- `TestBuildOptimizer_spec.lua`: **39 successes / 0 failures / 0 errors / 0 pending** (876.828 s,
+  exit=0) with the augment fix alone.
+- Reload check: fixtures=8, **FAILURES: 0**, exit=0.
+- Probe: augment count = 2 (correct) after the fix; the smooth-feasibility probes
+  (`dbg_inc32*.lua`) documented the regressions before revert.

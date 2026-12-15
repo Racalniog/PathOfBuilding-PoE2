@@ -212,7 +212,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - Dex-scaling build with 15+ attribute nodes and a +10 Str requirement: `assignAttributes` puts only ~2 nodes on Str and all surplus on Dex.
   - Aux build exceeding Int via cumulative blue support gems: `repairGemRequirements` trims aux supports until feasible.
 
-### [ ] Increment 3.2: Smooth / reassignable-budget attribute feasibility in `scoreOutput`
+### [x] Increment 3.2: Smooth / reassignable-budget attribute feasibility in `scoreOutput` (investigated; smooth feasibility reverted — augment limitId count fix shipped instead, see D-055)
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`scoreOutput` L356, `runRound` L3998, `search` L4084), [phase-decisions.md](./phase-decisions.md)
 - **Design (refining `D-031`):**
   - Mid-search (before `assignAttributes` runs at the end of a round), a hard `1e-12` cliff rejects +50% DPS gear/unique/support upgrades that only need +10 of a secondary attribute even when 15-25 allocated `isAttribute` nodes can be reassigned for free.
