@@ -427,6 +427,35 @@ describe("TestOffence", function()
 		-- damage bonus (E_both > 1, more damage than ignoring 100%).
 		assert.is_true(dBoth < d100)
 		assert.is_true(math.abs((1 - dBoth / d100) - 0.4 * (1 - dPartial / d100)) < 1e-6 * d100)
+
+		-- L6 review: the partial sum is clamped to 100 like the chance-to-ignore sum; unclamped,
+		-- 150% made the factor negative (resist x -0.5) and turned over-ignore into a damage bonus.
+		local dOver = dpsWith("Hits have 150% chance to ignore enemy monster physical damage reduction")
+		assert.is_true(math.abs(dOver - d100) < 1e-6 * d100)
+	end)
+
+	it("L1 review: CostRageInsteadOfSouls keeps the per-minute rage cost", function()
+		-- Flame Breath is a Talman-only Shapeshift skill; without the weapon it is inactive
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nChangeling Talisman\nQuality: 0")
+		build.itemsTab:AddDisplayItem()
+		build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
+		build.skillsTab:PasteSocketGroup("Flame Breath 20/0  1")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		local base = build.calcsTab.mainOutput
+		-- Flame Breath's per-second rage cost (RagePerMinute 360 -> 6/s)
+		assert.are.equals(6, base.RagePerSecondCost)
+
+		build.configTab.input.customMods = "vaal attack skills cost rage instead of requiring souls to use"
+		build.configTab:BuildModList()
+		build.buildFlag = true
+		runCallback("OnFrame")
+		local output = build.calcsTab.mainOutput
+		-- L1 review: the Hateforge conversion ran for every type == "Rage" loop key, so the
+		-- "RagePerMinute" entry re-entered it and copied the zeroed costs.Soul over the
+		-- per-minute rage cost (RagePerSecondCost dropped to 0).
+		assert.are.equals(6, output.RagePerSecondCost)
+		assert.are.equals(0, output.SoulCost)
 	end)
 
 	it("L10: attack burst damage counts repeats", function()

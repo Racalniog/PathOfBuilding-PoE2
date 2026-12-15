@@ -706,7 +706,7 @@ describe("TestAttacks", function()
 		assert.truthy(accuracyBreakdown[#accuracyBreakdown]:find("100.5m: ", 1, true))
 	end)
 
-	it("applies a strictly larger accuracy penalty at 10 m than at 12 m", function()
+	it("applies a strictly smaller accuracy penalty at 10 m than at 12 m", function()
 		-- L8/G4: Data.AccuracyFalloffEnd was 9 m while CalcDefence's monster-distance penalty and the
 		-- Configuration tooltip both say 12 m, so 10 m and 12 m were both fully penalised and identical.
 		-- Rake's own accuracy is tiny; +500 accuracy rating lands mid-range so the 5% hitChance floor

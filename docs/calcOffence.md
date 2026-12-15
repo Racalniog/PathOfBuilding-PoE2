@@ -2,15 +2,15 @@ This document is intended to help contributors understand what's going on in the
 
 At the most basic level, an output is a collection of values that belong to an actor. The very first [lines](../src/Modules/CalcPerform.lua#L2190) of the calcs.perform function shows this.
 
-In CalcOffence a number of [passes](../src/Modules/CalcOffence.lua#L2666) are made. For attacks, it's a pass for main hand and one for off hand if it exists. For non-attacks, it's just the one pass. For attacks this means that the output is set to the output of the weapon, so `output.MainHand` rather than output. The consequence of this is that any value added to output inside of a damage pass may not be added onto the main or global output.
+In CalcOffence a number of [passes](../src/Modules/CalcOffence.lua#L2706) are made. For attacks, it's a pass for main hand and one for off hand if it exists. For non-attacks, it's just the one pass. For attacks this means that the output is set to the output of the weapon, so `output.MainHand` rather than output. The consequence of this is that any value added to output inside of a damage pass may not be added onto the main or global output.
 
 The places passes are iterated through are:
 
-[hit speed and accuracy](../src/Modules/CalcOffence.lua#L2844)
+[hit speed and accuracy](../src/Modules/CalcOffence.lua#L2884)
 
-[damage](../src/Modules/CalcOffence.lua#L3626)
+[damage](../src/Modules/CalcOffence.lua#L3672)
 
-[ailments and debuffs](../src/Modules/CalcOffence.lua#L5245)
+[ailments and debuffs](../src/Modules/CalcOffence.lua#L5297)
 
 
 As a concrete example, let's say the active skill is an attack. You want to add the variable `VeryCoolVar` to the main output, and you want to do it inside of one of the damage pass. As you can see on the first few lines of each of the for loops iterating over the passes, the first thing that happens is that `globalOutput` is defined to be output, and a local `output` is set to `pass.output`. In other words:

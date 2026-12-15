@@ -1370,10 +1370,22 @@ function calcs.offence(env, actor, activeSkill)
 		-- is env.approxPrev.Speed in the approximations second pass.
 		local useRate = totalCastSpeed
 		if activeSkill.skillTypes[SkillType.Attack] then
+			-- F4 review: the attack branch must carry the skill's attack-speed mods like the spell branch
+			-- (totalCastSpeed already includes "Speed"); otherwise +100% Attack Speed doubles output.Speed
+			-- without halving SealsPerUse, letting broken seals per second exceed the 1/SealCooldown cap.
 			useRate = (actor.weaponData1.AttackRate or 1) / m_max(calcLib.mod(skillModList, skillCfg, "SkillAttackTime"), 0.01)
+				* (1 + (skillData.attackSpeedMultiplier or 0) / 100)
+				* calcLib.mod(skillModList, activeSkill.weapon1Cfg or skillCfg, "Speed")
 		end
-		if output.SealCooldown then
+		if output.SealCooldown and useRate > 0 then
 			output.SealsPerUse = skillModList:Flag(nil, "UseMaxUnleash") and output.SealMax or m_min(output.SealMax, 1 / (useRate * output.SealCooldown))
+		end
+		-- Salvo family (F4 review): UseMaxUnleash spends SealMax seals (extra projectiles on every shot)
+		-- but has no repeats branch to time-cost the wait — charge the full seal-up time here, same model
+		-- as the DamageSeal branch.
+		if skillModList:Flag(nil, "UseMaxUnleash") and output.SealsPerUse and skillModList:Sum("BASE", skillCfg, "AdditionalProjectilesPerBrokenSeal") > 0
+			and output.TimeMaxSeals and not skillData.hitTimeOverride then
+			skillData.hitTimeOverride = m_max(output.TimeMaxSeals, 1.1 / useRate)
 		end
 
 		if canRepeat and not skillModList:Flag(nil, "DamageSeal") and skillModList:Sum("BASE", skillCfg, "RapidFireRepeatsPerBrokenSeal") > 0 then
@@ -1389,12 +1401,17 @@ function calcs.offence(env, actor, activeSkill)
 			local rapidFireSkillData = rapidFireSource and env.data.skills[rapidFireSource:gsub("Skill:", "")]
 			local skillName = rapidFireSkillData and rapidFireSkillData.name or "Support"
 			local rapidFireRepeats = skillModList:Sum("BASE", skillCfg, "RapidFireRepeatsPerBrokenSeal")
-			env.player.mainSkill.skillModList:NewMod("DPS", "MORE", (output.SealsPerUse or 0) * rapidFireRepeats * calcLib.mod(skillModList, skillCfg, "SealRepeatPenalty") * 100, skillName)
-			output.AverageBurstHits = 1 + output.SealMax * rapidFireRepeats
-			if skillModList:Flag(nil, "UseMaxUnleash") and not skillData.hitTimeOverride then
+			-- F4 review: seal repeats are ADDITIVE on top of the skill's own Repeats (Freezing Salvo:
+			-- "Repeating for each of them, and for each additional projectile"), so the DPS MORE is the
+			-- extra repeats relative to output.Repeats, not a multiplier on all of them.
+			skillModList:NewMod("DPS", "MORE", ((output.SealsPerUse or 0) * rapidFireRepeats / m_max(output.Repeats or 1, 1)) * calcLib.mod(skillModList, skillCfg, "SealRepeatPenalty") * 100, skillName)
+			-- F4 review: keep the skill's own repeats in the burst view (was 1 + SealMax x repeats).
+			output.AverageBurstHits = (output.Repeats or 1) + output.SealMax * rapidFireRepeats
+			-- F4 review: block-gained seals (Tul's Avalanche) have no TimeMaxSeals — guard the m_max.
+			if skillModList:Flag(nil, "UseMaxUnleash") and output.TimeMaxSeals and not skillData.hitTimeOverride then
 				-- Waiting for the max volley: every cast spends SealMax seals, so the cast is
 				-- time-costed at the full seal-up time (same model as the DamageSeal branch).
-				env.player.mainSkill.skillData.hitTimeOverride = m_max(output.TimeMaxSeals, 1.1 / useRate)
+				skillData.hitTimeOverride = m_max(output.TimeMaxSeals, 1.1 / useRate)
 			end
 			if breakdown and not output.SealsPerUse then
 				breakdown.SealPacing = { "Block-gained seals: no interval to pace against — echoes are not scored per use" }
@@ -1411,20 +1428,27 @@ function calcs.offence(env, actor, activeSkill)
 					local mod = value.mod
 					skillModList:NewMod("CritChance", "INC", mod.value, mod.source, mod.flags, mod.keywordFlags, unpack(mod))
 				end
-				env.player.mainSkill.skillModList:NewMod("DPS", "MORE", (output.SealsPerUse or 0) * calcLib.mod(skillModList, skillCfg, "SealRepeatPenalty") * 100, skillName)
-				env.player.mainSkill.skillData.hitTimeOverride = m_max(output.TimeMaxSeals, 1.1 / useRate)
+				skillModList:NewMod("DPS", "MORE", (output.SealsPerUse or 0) * calcLib.mod(skillModList, skillCfg, "SealRepeatPenalty") * 100, skillName)
+				if output.TimeMaxSeals then
+					skillData.hitTimeOverride = m_max(output.TimeMaxSeals, 1.1 / useRate)
+				end
 			else
-				env.player.mainSkill.skillModList:NewMod("DPS", "MORE", round((output.SealsPerUse or 0) * calcLib.mod(skillModList, skillCfg, "SealRepeatPenalty") * 100, 2), skillName)
+				skillModList:NewMod("DPS", "MORE", round((output.SealsPerUse or 0) * calcLib.mod(skillModList, skillCfg, "SealRepeatPenalty") * 100, 2), skillName)
 			end
 		end
-		if skillModList:Flag(nil, "AreaSeal") and not skillData.hitTimeOverride then
+		if skillModList:Flag(nil, "AreaSeal") then
+			-- F4 review: only the hitTimeOverride write needs the guard — gating the whole block on
+			-- `not skillData.hitTimeOverride` made Expand grant 0% AoE on hitTimeOverride skills
+			-- (Firestorm: hitTimeOverride = 0.2 skipped the AreaOfEffect mod entirely).
 			local skillName = getSkillNameFromFlag(skillModList, "AreaSeal") or "Support"
 			local sealArea = (calcLib.mod(skillModList, skillCfg, "SealRepeatPenalty") - 1) * 100
 			if skillModList:Flag(nil, "UseMaxUnleash") then
-				env.player.mainSkill.skillModList:NewMod("AreaOfEffect", "INC", output.SealMax * sealArea, skillName)
-				env.player.mainSkill.skillData.hitTimeOverride = m_max(output.TimeMaxSeals, 1.1 / useRate)
+				skillModList:NewMod("AreaOfEffect", "INC", output.SealMax * sealArea, skillName)
+				if output.TimeMaxSeals and not skillData.hitTimeOverride then
+					skillData.hitTimeOverride = m_max(output.TimeMaxSeals, 1.1 / useRate)
+				end
 			else
-				env.player.mainSkill.skillModList:NewMod("AreaOfEffect", "INC", round((output.SealsPerUse or 0) * sealArea, 2), skillName)
+				skillModList:NewMod("AreaOfEffect", "INC", round((output.SealsPerUse or 0) * sealArea, 2), skillName)
 			end
 		end
 
@@ -2439,7 +2463,7 @@ function calcs.offence(env, actor, activeSkill)
 					val.baseCost = val.baseCost + wardCostFromOtherCosts
 					val.finalBaseCost = val.finalBaseCost + wardCostFromOtherCosts
 				end
-			elseif val.type == "Rage" then
+			elseif val.type == "Rage" and resource == "Rage" then -- L1 review: guard the loop key — "RagePerMinute" also has type "Rage" and used to re-enter this branch, copying the zeroed costs.Soul over costs.RagePerMinute
 				if skillModList:Flag(skillCfg, "CostRageInsteadOfSouls") then -- Hateforge
 					val.baseCost = costs.Soul.baseCost
 					val.baseCostNoMult = val.baseCostNoMult + costs.Soul.baseCostNoMult
@@ -2867,14 +2891,17 @@ function calcs.offence(env, actor, activeSkill)
 
 		if skillData.averageBurstHits then
 			output.AverageBurstHits = skillData.averageBurstHits
+		elseif globalOutput.AverageBurstHits then
+			-- F4: the seal block sets AverageBurstHits at skill level (all-seals burst view); without
+			-- this fallback the per-pass value squashes it back to 1 at the burst-damage line below.
+			-- F4 review: check this BEFORE Repeats — a skill with both a seal volley and bonus repeats
+			-- (Freezing Salvo + additional arrows, Repeats = 3) would otherwise clobber the burst
+			-- volley back down to Repeats.
+			output.AverageBurstHits = globalOutput.AverageBurstHits
 		elseif globalOutput.Repeats and globalOutput.Repeats > 1 then
 			-- L10: the pass table's Repeats is only copied in at the Speed block below, so read the
 			-- skill-level value (set before the pass loop) instead — burst damage ignored repeats
 			output.AverageBurstHits = globalOutput.Repeats
-		elseif globalOutput.AverageBurstHits then
-			-- F4: the seal block sets AverageBurstHits at skill level (all-seals burst view); without
-			-- this fallback the per-pass value squashes it back to 1 at the burst-damage line below.
-			output.AverageBurstHits = globalOutput.AverageBurstHits
 		end
 
 		-- Calculate hit chance
@@ -4266,10 +4293,13 @@ function calcs.offence(env, actor, activeSkill)
 				if env.mode_effective then
 					local enemyInc = 1 + enemyDB:Sum("INC", nil, "SelfCritMultiplier") / 100
 					extraDamage = extraDamage + enemyDB:Sum("BASE", nil, "SelfCritMultiplier") / 100
+					-- L17 review: snapshot before the enemy scaling — the raw CritMultiplier BASE sum the
+					-- first row used to print omits INC/MORE/BifurcateCrit and failed to reproduce the total.
+					local preEnemyExtraDamage = extraDamage
 					extraDamage = round(extraDamage * enemyInc, 2)
 					if breakdown and enemyInc ~= 1 then
 						breakdown.CritMultiplier = {
-							s_format("%d%% ^8(additional extra damage)", enemyDB:Sum("BASE", nil, "SelfCritMultiplier") + skillModList:Sum("BASE", cfg, "CritMultiplier")), -- L17: %d of the /100 fraction always printed 0%; format the percentage sum directly
+							s_format("%d%% ^8(additional extra damage)", preEnemyExtraDamage * 100), -- L17: %d of the /100 fraction always printed 0%; format the percentage directly
 							s_format("x %.2f ^8(increased/reduced extra crit damage taken by enemy)", enemyInc),
 							s_format("= %d%% ^8(extra crit damage)", extraDamage * 100),
 						}
@@ -4602,8 +4632,11 @@ function calcs.offence(env, actor, activeSkill)
 								resist = m_min(m_max(-data.misc.NegArmourDmgBonusCap, enemyDB:Sum("BASE", nil, "PhysicalDamageReduction") + skillModList:Sum("BASE", cfg, "EnemyPhysicalDamageReduction") + armourReduction * (1 - chanceIgnoreEnemyArmour)), data.misc.EnemyPhysicalDamageReductionCap)
 								-- L6: partial ignore and chance-to-ignore are independent events; multiply the
 								-- factors instead of adding the chances (60% + 60% used to give a 1.2 factor and
-								-- turn the armour damage reduction into a bonus)
-								resist = resist > 0 and resist * (1 - skillModList:Sum("BASE", nil, "PartialIgnoreEnemyPhysicalDamageReduction") / 100) * (1 - ChanceToIgnoreEnemyPhysicalDamageReduction / 100) or resist
+								-- turn the armour damage reduction into a bonus). L6 review: clamp the partial
+								-- sum like the chance-to-ignore sum above; past 100% the factor went negative
+								-- and turned positive enemy PDR into a damage bonus.
+								local partialIgnorePdr = m_min(skillModList:Sum("BASE", nil, "PartialIgnoreEnemyPhysicalDamageReduction"), 100)
+								resist = resist > 0 and resist * (1 - partialIgnorePdr / 100) * (1 - ChanceToIgnoreEnemyPhysicalDamageReduction / 100) or resist
 							end
 						else
 							resist = calcResistForType(damageType, cfg)
@@ -5682,9 +5715,11 @@ function calcs.offence(env, actor, activeSkill)
 				and not enemyDB:GetCondition("Moving") and not enemyDB:GetCondition("BleedAggravated") then
 				-- L13: only in effective mode does CritChance include the crit confirmation accuracy roll
 				-- (the x AccuracyHitChance/100 in the crit calc); outside effective mode CritChance is
-				-- already the per-landed-hit share and must not be divided by accuracy again
-				local accuracy = output.AccuracyHitChance or 100
-				local critShare = accuracy > 0 and m_min(output.CritChance / (env.mode_effective and accuracy or 100), 1) or 0
+				-- already the per-landed-hit share and must not be divided by accuracy again.
+				-- L13 review (ThornsOnHit pattern): consult AccuracyHitChance only in effective mode, so
+				-- AccuracyHitChance == 0 outside effective mode cannot zero the crit share.
+				local accuracy = env.mode_effective and (output.AccuracyHitChance or 100) or 100
+				local critShare = accuracy > 0 and m_min(output.CritChance / accuracy, 1) or 0
 				local perHit = 1 - (1 - m_min(skillModList:Sum("BASE", cfg, "AggravateBleedOnHitChance"), 100) / 100) * (1 - m_min(skillModList:Sum("BASE", cfg, "AggravateBleedOnCritChance"), 100) / 100 * critShare)
 				local age = m_huge
 				for _, value in ipairs(skillModList:Tabulate("BASE", cfg, "AggravateBleedAge")) do
