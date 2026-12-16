@@ -2139,36 +2139,38 @@ local function equip(ctx, slotName, item)
 end
 
 -- Main hand and off hand are searched together: the best main hand on its own isn't necessarily
--- part of the best pair (two-hander vs. one-hander with quiver/focus/shield/second weapon)
-local function optimizeWeapons(ctx, allowUniques)
-	local startMain, startOff = equippedItem(ctx, "Weapon 1"), equippedItem(ctx, "Weapon 2")
+-- part of the best pair (two-hander vs. one-hander with quiver/focus/shield/second weapon).
+-- Inc 5.2: the pair search takes its slots as parameters so the second weapon set's swap slots
+-- share it (a Wand + Focus combination can then compete against a two-hander there too).
+local function optimizeWeaponPair(ctx, mainSlot, offSlot, allowUniques)
+	local startMain, startOff = equippedItem(ctx, mainSlot), equippedItem(ctx, offSlot)
 	local startScore = eval(ctx)
 
-	if ctx.opts.pin and ctx.opts.pin.slotName == "Weapon 1" then
-		-- The pinned main hand can never be replaced (equip() vetoed it), so searching Weapon 1 would
+	if ctx.opts.pin and ctx.opts.pin.slotName == mainSlot then
+		-- The pinned main hand can never be replaced (equip() vetoed it), so searching the main slot would
 		-- craft candidates that are all rejected, and the pair loop below would run the same off-hand
 		-- search #shortlist times against the same pinned weapon. Evaluate the off hand once instead.
-		unequip(ctx, "Weapon 2")
+		unequip(ctx, offSlot)
 		sync(ctx)
-		local offHand, pairScore = bestItemForSlot(ctx, "Weapon 2", allowUniques, nil, "Optimised Off Hand")
+		local offHand, pairScore = bestItemForSlot(ctx, offSlot, allowUniques, nil, "Optimised Off Hand")
 		if not offHand then
 			pairScore = eval(ctx)
 		end
 		log(ctx, "    %s -> %.1f", offHand and offHand.name or "no off hand", pairScore)
 		if offHand and better(ctx, pairScore, startScore) then
-			equip(ctx, "Weapon 2", offHand)
+			equip(ctx, offSlot, offHand)
 			return pairScore
 		end
 		if startOff then
-			equip(ctx, "Weapon 2", startOff)
+			equip(ctx, offSlot, startOff)
 		end
 		return startScore
 	end
 
 	-- Candidates for the main hand are scored without the current off hand, which may not fit them
-	unequip(ctx, "Weapon 2")
+	unequip(ctx, offSlot)
 	sync(ctx)
-	local bestMain, bestMainScore, crafted, topUniques = bestItemForSlot(ctx, "Weapon 1", allowUniques, nil, "Optimised Weapon")
+	local bestMain, bestMainScore, crafted, topUniques = bestItemForSlot(ctx, mainSlot, allowUniques, nil, "Optimised Weapon")
 	local candidates = { }
 	for _, entry in ipairs(crafted or { }) do
 		t_insert(candidates, entry)
@@ -2194,8 +2196,8 @@ local function optimizeWeapons(ctx, allowUniques)
 
 	local bestPair, bestPairScore
 	for _, entry in ipairs(shortlist) do
-		equip(ctx, "Weapon 1", entry.item)
-		local offHand, pairScore = bestItemForSlot(ctx, "Weapon 2", allowUniques, nil, "Optimised Off Hand")
+		equip(ctx, mainSlot, entry.item)
+		local offHand, pairScore = bestItemForSlot(ctx, offSlot, allowUniques, nil, "Optimised Off Hand")
 		if not offHand then
 			pairScore = eval(ctx)
 		end
@@ -2203,24 +2205,28 @@ local function optimizeWeapons(ctx, allowUniques)
 		if not bestPair or better(ctx, pairScore, bestPairScore) then
 			bestPair, bestPairScore = { entry.item, offHand }, pairScore
 		end
-		unequip(ctx, "Weapon 1")
+		unequip(ctx, mainSlot)
 	end
 
 	if bestPair and (not startMain or better(ctx, bestPairScore, startScore)) then
-		equip(ctx, "Weapon 1", bestPair[1])
+		equip(ctx, mainSlot, bestPair[1])
 		if bestPair[2] then
-			equip(ctx, "Weapon 2", bestPair[2])
+			equip(ctx, offSlot, bestPair[2])
 		end
 		return bestPairScore
 	end
 	-- Nothing better than what was equipped before
 	if startMain then
-		equip(ctx, "Weapon 1", startMain)
+		equip(ctx, mainSlot, startMain)
 	end
 	if startOff then
-		equip(ctx, "Weapon 2", startOff)
+		equip(ctx, offSlot, startOff)
 	end
 	return startScore
+end
+
+local function optimizeWeapons(ctx, allowUniques)
+	return optimizeWeaponPair(ctx, "Weapon 1", "Weapon 2", allowUniques)
 end
 
 local function slotAvailable(ctx, slotName)
@@ -3667,15 +3673,10 @@ local function optimizeWeaponSets(ctx, allowUniques)
 	end
 	if anyInSet2 then
 		sync(ctx)
-		for _, slotName in ipairs({ "Weapon 1 Swap", "Weapon 2 Swap" }) do
-			if slotFor(ctx, slotName) then
-				local item, score = bestItemForSlot(ctx, slotName, allowUniques, nil, "Optimised Swap Weapon")
-				if item and better(ctx, score, cur) then
-					equip(ctx, slotName, item)
-					cur = score
-					log(ctx, "  %s: %s -> %.1f", slotName, item.name, cur)
-				end
-			end
+		if slotFor(ctx, "Weapon 1 Swap") then
+			-- Inc 5.2: the swap weapons are searched as a pair too, so a Wand + Focus combination
+			-- competes against a two-hander (the main hand's reasoning applies to the swap set)
+			cur = optimizeWeaponPair(ctx, "Weapon 1 Swap", "Weapon 2 Swap", allowUniques)
 		end
 		-- Skills that needed a weapon to be worth moving
 		moveGroups(true)
