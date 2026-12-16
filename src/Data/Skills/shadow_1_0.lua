@@ -14,6 +14,7 @@
 		color = 4,
 		description = "",
 		skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
+		weaponTypes = { ["TrapTool"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cooldown = 8, storedUses = 1, cost = { Mana = 15, }, },
@@ -255,6 +256,7 @@
 		color = 4,
 		description = "",
 		skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Duration] = true, [SkillType.Triggers] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
+		weaponTypes = { ["TrapTool"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cooldown = 6, storedUses = 3, cost = { Mana = 8, }, },
@@ -555,6 +557,7 @@
 		color = 4,
 		description = "",
 		skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Lightning] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
+		weaponTypes = { ["TrapTool"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cooldown = 5, storedUses = 2, cost = { Mana = 9, }, },
@@ -724,6 +727,7 @@
 		color = 4,
 		description = "",
 		skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Fire] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
+		weaponTypes = { ["TrapTool"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cooldown = 6, storedUses = 2, cost = { Mana = 7, }, },
@@ -892,6 +896,7 @@
 		color = 4,
 		description = "",
 		skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Cold] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
+		weaponTypes = { ["TrapTool"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cooldown = 6, storedUses = 2, cost = { Mana = 7, }, },
@@ -1240,6 +1245,7 @@
 		color = 4,
 		description = "",
 		skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Chaos] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true },
+		weaponTypes = { ["TrapTool"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cooldown = 5, storedUses = 1, cost = { Mana = 7, }, },
@@ -1406,6 +1412,7 @@
 		color = 4,
 		description = "",
 		skillTypes = { [SkillType.Triggerable] = true, [SkillType.Triggered] = true, [SkillType.InbuiltTrigger] = true, [SkillType.Area] = true, [SkillType.Duration] = true, [SkillType.Attack] = true, [SkillType.GeneratesRemnants] = true },
+		weaponTypes = { ["One Hand Sword"] = true, ["Two Hand Sword"] = true, ["One Hand Axe"] = true, ["Two Hand Axe"] = true, ["One Hand Mace"] = true, ["Two Hand Mace"] = true, ["Staff"] = true, ["Claw"] = true, ["Dagger"] = true, ["Spear"] = true, ["Bow"] = true, ["Flail"] = true, ["Crossbow"] = true, ["Talisman"] = true, ["TrapTool"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, },
@@ -1518,6 +1525,7 @@
 		color = 4,
 		description = "",
 		skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true, [SkillType.Chaos] = true, [SkillType.Fire] = true },
+		weaponTypes = { ["TrapTool"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cooldown = 3, storedUses = 3, cost = { Mana = 6, }, },
@@ -1748,6 +1756,7 @@
 		color = 4,
 		description = "",
 		skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Triggers] = true, [SkillType.Meta] = true },
+		weaponTypes = { ["TrapTool"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, },
@@ -1887,6 +1896,7 @@
 		color = 4,
 		description = "",
 		skillTypes = { [SkillType.Attack] = true, [SkillType.Melee] = true, [SkillType.Area] = true, [SkillType.AttackInPlace] = true },
+		weaponTypes = { ["Dagger"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cost = { Mana = 6, }, },
@@ -2115,6 +2125,7 @@
 		color = 4,
 		description = "",
 		skillTypes = { [SkillType.Triggerable] = true, [SkillType.Triggered] = true, [SkillType.InbuiltTrigger] = true, [SkillType.Area] = true, [SkillType.Duration] = true, [SkillType.Attack] = true, [SkillType.GeneratesRemnants] = true },
+		weaponTypes = { ["One Hand Sword"] = true, ["Two Hand Sword"] = true, ["One Hand Axe"] = true, ["Two Hand Axe"] = true, ["One Hand Mace"] = true, ["Two Hand Mace"] = true, ["Staff"] = true, ["Claw"] = true, ["Dagger"] = true, ["Spear"] = true, ["Bow"] = true, ["Flail"] = true, ["Crossbow"] = true, ["Talisman"] = true, ["TrapTool"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, },
@@ -2334,6 +2345,7 @@
 		color = 4,
 		description = "Chains +4 times when Ambushing",
 		skillTypes = { [SkillType.Attack] = true, [SkillType.RangedAttack] = true, [SkillType.Projectile] = true, [SkillType.ProjectilesFromUser] = true, [SkillType.UsableWhileMoving] = true, [SkillType.Chaos] = true },
+		weaponTypes = { ["Dagger"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cost = { Mana = 6, }, },
@@ -2453,6 +2465,7 @@
 		color = 4,
 		description = "36% reduced Trap Cooldown Recovery Rate during",
 		skillTypes = { [SkillType.Cooldown] = true, [SkillType.Buff] = true, [SkillType.Duration] = true },
+		weaponTypes = { ["TrapTool"] = true },
 		castTime = 0.5,
 		levels = {
 			[1] = { levelRequirement = 1, cooldown = 50, storedUses = 1, cost = { Mana = 15, }, },
@@ -2568,6 +2581,7 @@
 		color = 4,
 		description = "Attacks count as being used from Stealth and",
 		skillTypes = { [SkillType.Buff] = true, [SkillType.Spell] = true, [SkillType.HasUsageCondition] = true, [SkillType.UsableWhileMoving] = true, [SkillType.CanGainGlory] = true },
+		weaponTypes = { ["One Hand Sword"] = true, ["Two Hand Sword"] = true, ["One Hand Axe"] = true, ["Two Hand Axe"] = true, ["One Hand Mace"] = true, ["Two Hand Mace"] = true, ["Staff"] = true, ["Claw"] = true, ["Dagger"] = true, ["Spear"] = true, ["Bow"] = true, ["Flail"] = true, ["Crossbow"] = true, ["Talisman"] = true, ["TrapTool"] = true },
 		grantsStealth = true,
 		hasGlobalEffect = true,
 		castTime = 0.75,
@@ -2686,6 +2700,7 @@
 		color = 4,
 		description = "Fires 10 Projectiles",
 		skillTypes = { [SkillType.Attack] = true, [SkillType.RangedAttack] = true, [SkillType.Projectile] = true, [SkillType.ProjectilesFromUser] = true, [SkillType.UsableWhileMoving] = true, [SkillType.Physical] = true, [SkillType.Chaos] = true, [SkillType.AttackInPlace] = true },
+		weaponTypes = { ["Dagger"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cost = { Mana = 5, }, },
@@ -2991,6 +3006,7 @@
 		color = 4,
 		description = "",
 		skillTypes = { [SkillType.Attack] = true, [SkillType.RangedAttack] = true, [SkillType.Projectile] = true, [SkillType.ProjectilesFromUser] = true, [SkillType.UsableWhileMoving] = true, [SkillType.Chaos] = true, [SkillType.DetonatesAfterTime] = true, [SkillType.Duration] = true, [SkillType.CreatesGroundEffect] = true, [SkillType.Limit] = true, [SkillType.Area] = true, [SkillType.AttackInPlace] = true },
+		weaponTypes = { ["Dagger"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cost = { Mana = 10, }, },
@@ -3425,6 +3441,7 @@
 		color = 4,
 		description = "Shades have 20 maximum Life",
 		skillTypes = { [SkillType.Attack] = true, [SkillType.Melee] = true, [SkillType.Area] = true, [SkillType.AttackInPlace] = true, [SkillType.CreatesShades] = true, [SkillType.PerformsFinalStrike] = true, [SkillType.Limit] = true, [SkillType.Duration] = true },
+		weaponTypes = { ["Dagger"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cost = { Mana = 4, }, },
@@ -3598,6 +3615,7 @@
 		color = 4,
 		description = "",
 		skillTypes = { [SkillType.Attack] = true, [SkillType.Melee] = true, [SkillType.Area] = true, [SkillType.AttackInPlace] = true, [SkillType.PerformsFinalStrike] = true },
+		weaponTypes = { ["Dagger"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, },
@@ -3710,6 +3728,7 @@
 		color = 4,
 		description = "Shades have 20 maximum Life",
 		skillTypes = { [SkillType.Attack] = true, [SkillType.Melee] = true, [SkillType.Area] = true, [SkillType.CreatesShades] = true, [SkillType.Limit] = true, [SkillType.Duration] = true, [SkillType.AttackInPlace] = true },
+		weaponTypes = { ["Dagger"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cost = { Mana = 12, }, },
@@ -3929,6 +3948,7 @@
 		color = 4,
 		description = "Shades have 25 maximum Life",
 		skillTypes = { [SkillType.Attack] = true, [SkillType.Area] = true, [SkillType.Duration] = true, [SkillType.Stealth] = true, [SkillType.Cooldown] = true, [SkillType.CanCancelActions] = true, [SkillType.Travel] = true, [SkillType.Melee] = true, [SkillType.CreatesShades] = true },
+		weaponTypes = { ["Dagger"] = true },
 		grantsStealth = true,
 		castTime = 1,
 		levels = {
@@ -4049,6 +4069,7 @@
 		color = 4,
 		description = "Ambushing an enemy Empowers your next 3 Melee Attacks to Trigger Virulent Burst on Hit",
 		skillTypes = { [SkillType.Attack] = true, [SkillType.Area] = true, [SkillType.Melee] = true, [SkillType.Chaos] = true, [SkillType.AttackInPlace] = true, [SkillType.EmpowersOtherSkill] = true },
+		weaponTypes = { ["Dagger"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cost = { Mana = 5, }, },
@@ -4341,6 +4362,7 @@
 		color = 4,
 		description = "",
 		skillTypes = { [SkillType.Attack] = true, [SkillType.Projectile] = true, [SkillType.RangedAttack] = true, [SkillType.Physical] = true, [SkillType.AttackInPlace] = true },
+		weaponTypes = { ["Dagger"] = true },
 		castTime = 1,
 		levels = {
 			[1] = { levelRequirement = 1, cost = { Mana = 10, }, },

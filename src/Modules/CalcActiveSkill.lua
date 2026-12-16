@@ -355,7 +355,7 @@ local function checkAsThoughWeaponTypes(weaponData, weaponTypes)
 end
 
 -- Get weapon flags and info for given weapon
-local function getWeaponFlags(env, weaponData, weaponTypes, gemTags)
+local function getWeaponFlags(env, weaponData, weaponTypes, gemTags, slotItem)
 	local info = env.data.weaponTypeInfo[weaponData.type]
 	if not info then
 		return
@@ -364,8 +364,12 @@ local function getWeaponFlags(env, weaponData, weaponTypes, gemTags)
 		return nil, info
 	end
 	if weaponTypes then
+		-- The unarmed fallback (weaponData.type == "None") carries no information about the
+		-- equipped item; tool restrictions (TrapTool bases have no weapon table, so equipping one
+		-- still falls back to unarmed weaponData) can only be checked against the slot item type.
+		local checkType = (weaponData.type == "None" and slotItem and slotItem.type) or weaponData.type
 		for _, types in ipairs(weaponTypes) do
-			if not types[weaponData.type] and
+			if not types[checkType] and
 			(not weaponData.countsAsAll1H or not (types["Claw"] or types["Dagger"] or types["One Hand Axe"] or types["One Hand Mace"] or types["One Hand Sword"]
 			or types["Spear"])) and not (weaponData.asThoughUsing and checkAsThoughWeaponTypes(weaponData, weaponTypes)) then
 				return nil, info
@@ -563,7 +567,7 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 				t_insert(weaponTypes, skillEffect.grantedEffect.weaponTypes)
 			end
 		end
-		local weapon1Flags, weapon1Info = getWeaponFlags(env, activeSkill.actor.weaponData1, weaponTypes, gemTags)
+		local weapon1Flags, weapon1Info = getWeaponFlags(env, activeSkill.actor.weaponData1, weaponTypes, gemTags, env.player.itemList and env.player.itemList["Weapon 1"])
 		if not weapon1Flags and activeSkill.summonSkill then
 			-- Minion skills seem to ignore weapon types
 			weapon1Flags, weapon1Info = ModFlag[env.data.weaponTypeInfo["None"].flag], env.data.weaponTypeInfo["None"]
@@ -585,7 +589,7 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 			activeSkill.disableReason = "Main Hand weapon is not usable with this skill"
 		end
 		if not skillTypes[SkillType.MainHandOnly] and not skillFlags.forceMainHand then
-			local weapon2Flags, weapon2Info = getWeaponFlags(env, activeSkill.actor.weaponData2, weaponTypes, gemTags)
+			local weapon2Flags, weapon2Info = getWeaponFlags(env, activeSkill.actor.weaponData2, weaponTypes, gemTags, env.player.itemList and env.player.itemList["Weapon 2"])
 			if weapon2Flags then
 				if skillTypes[SkillType.DualWieldRequiresDifferentTypes] and (activeSkill.actor.weaponData1.type == activeSkill.actor.weaponData2.type) then
 					-- Skill requires a different compatible off hand weapon to main hand weapon
@@ -595,8 +599,10 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 					activeSkill.weapon2Flags = (skillFlags.unarmed and ModFlag.Unarmed) or weapon2Flags
 					skillFlags.weapon2Attack = true
 				end
-			elseif (skillTypes[SkillType.DualWieldOnly] or weapon2Info) and not activeSkill.summonSkill then
-				-- Skill requires a compatible off hand weapon
+			elseif skillTypes[SkillType.DualWieldOnly] and not activeSkill.summonSkill then
+				-- Only dual-wield skills require a compatible off hand weapon; a weaponTypes skill
+				-- that doesn't dual-wield (e.g. a trap throw = TrapTool) is not disabled by an
+				-- empty or mismatched off hand, since the off hand carries no part of the skill.
 				skillFlags.disable = true
 				activeSkill.disableReason = activeSkill.disableReason or "Off Hand weapon is not usable with this skill"
 			elseif skillFlags.disable then

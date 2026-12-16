@@ -1979,6 +1979,14 @@ local function uniquesForSlot(ctx, slotName)
 	if not (main.uniqueDB and main.uniqueDB.list) then
 		return list
 	end
+	-- Same weapon-type restriction rankBases applies to rares (Weapon 1 only — the swap set runs
+	-- its own skills): baseCouldFitSlot only checks the hand count, so without this a Dagger-only
+	-- skill's main hand would be offered unique quarterstaves/trap tools.
+	local weaponTypes
+	if slotName == "Weapon 1" then
+		local gemData = ctx.group and ctx.group.gemList and ctx.group.gemList[1] and ctx.group.gemList[1].gemData
+		weaponTypes = gemData and gemData.grantedEffect and gemData.grantedEffect.weaponTypes
+	end
 	local itemsTab = ctx.build.itemsTab
 	local names = { }
 	for name in pairs(main.uniqueDB.list) do
@@ -2001,7 +2009,7 @@ local function uniquesForSlot(ctx, slotName)
 			inUse = inUse - 1
 		end
 		local limitReached = source.limit and inUse >= source.limit
-		if source.base and not limitReached and baseCouldFitSlot(source.base, slotName) and itemsTab:IsItemValidForSlot(source, slotName)
+		if source.base and not limitReached and (not weaponTypes or weaponTypes[source.base.type]) and baseCouldFitSlot(source.base, slotName) and itemsTab:IsItemValidForSlot(source, slotName)
 		and (source.requirements.level or 0) <= ctx.build.characterLevel then
 			for _, variant in ipairs(optimizer.UniqueVariants(source, ctx.opts)) do
 				local item = rollUnique(ctx, source, variant)

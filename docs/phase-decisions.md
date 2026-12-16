@@ -3733,3 +3733,123 @@ The harness gate forced isolation experiments (logs in
   bit-identical (zero changed/removed fields); the sole diff is one unbaselined local
   fixture, "Viper Strike Infiltrator (rares).xml" (created 12-16 13:38, gitignored
   `src/Builds/`) — not a regression.
+
+## D-066 — Weapon-type alignment: shadow_1_0 skills were missing weaponTypes (converter dropped GGG weapon_restrictions)
+
+**Report (user, 2026-12-16):** the viper100 Viper Strike builds equip weapons that are
+not aligned with the skill — Weapon 1 "Mechanised Trap" (TrapTool), Weapon 1 Swap
+"Aegis Quarterstaff" (Staff, bare: Prefix/Suffix None ×6). Viper Strike is a melee
+Dagger skill (GGG `skills.min.json`: `weapon_restrictions = ["Dagger"]`; poe2db/poecaddy
+"Used with: Dagger"). A trap tool is a utility weapon with no base damage table
+(`src/Data/Bases/traptool.lua` has no `weapon = {...}`), so it contributes only affixes —
+literally "no weapon stats" for a melee skill.
+
+**Root cause:** `src/Data/Skills/shadow_1_0.lua` is converter-generated
+(`shadow_1_0/exiledata_to_pob2.py`) and the converter never emitted `weaponTypes`.
+`rankBases` only restricts the main-hand candidate pool when
+`gemData.grantedEffect.weaponTypes` is present (Inc 5.1, built for Lightning Arrow = Bow,
+which lives in `act_dex.lua` and does carry it). With no weaponTypes, *every* one/two-hand
+base is a Viper Strike candidate, and a trap tool with generic physical affixes + 2 sockets
+outranks daggers on bare score. `uniquesForSlot` had the same gap: it filters by
+`baseCouldFitSlot` (hand count only), so a Dagger-only skill's main hand would also be
+offered unique quarterstaves/trap tools.
+
+**Fix (four parts):**
+1. **Converter** (`exiledata_to_pob2.py`, job dir): emit `weaponTypes` from
+   `active_skill.weapon_restrictions`, mapped to pob2 `base.type` names
+   (`CalcActiveSkill.getWeaponFlags:368` and `rankBases` both key on `base.type`).
+   `Warstaff` → `Staff` (every pob2 staff base is the Warstaff subtype under type
+   "Staff"); `Unarmed` skipped (no pob2 base); unmapped names (shields/thrown variants)
+   → gaps note. Regenerated `shadow_1_0.lua`: **22 insertions only** — 10 Dagger skills
+   (Viper Strike, Shadow Assault, Cobra Lash, Blade of Night, Shroud, Shadow Extraction,
+   Whirling Blades, Ethereal Knives, Pestilent Volley, Shadow Assault Shade Stab),
+   9 TrapTool throws, 3 broad-list (EngulfedInDarkness, Eclipse ×2 entries). `Gems.lua`
+   and `Data.lua` byte-identical (converter idempotent there).
+2. **Optimizer** (`BuildOptimizer.lua` `uniquesForSlot`): apply the same `weaponTypes`
+   filter to the Weapon 1 uniques scan (mirror of `rankBases`; Weapon 1 only — the swap
+   set runs its own skills, so `rankBases` doesn't restrict "Weapon 1 Swap" either).
+3. **Engine** (`CalcActiveSkill.lua`): restrict the off-hand disable to `DualWieldOnly`.
+   The off-hand branch `elseif (skillTypes[DualWieldOnly] or weapon2Info)` disabled **any**
+   skill whose off hand didn't match `weaponTypes` — including non-dual-wield skills where
+   the off hand carries no part of the skill. Populating weaponTypes for trap skills (9
+   shadow_1_0 trap throws) made that latent branch live: a TrapTool throw with an empty or
+   mismatched off hand was disabled "Off Hand weapon is not usable". Pre-data the branch was
+   dead code — `weapon2Flags` was always truthy for any weapon — so off-hand restrictions
+   were never enforced. Only `DualWieldOnly` skills genuinely require a compatible off hand;
+   every other skill's off hand is irrelevant to its own use.
+   - **Reverted attempt:** exempting empty slots (`weaponData.type == "None"`) from the
+     mismatch check in `getWeaponFlags` was **too broad**: `getWeaponFlags` serves both
+     hands, so the exemption also re-enabled weaponTypes skills on an **empty main hand** —
+     unarmed Lightning Arrow scored 4.912 DPS instead of 0, and an imported bow skill with
+     only one valid weapon set was assigned to its empty second set. The main-hand
+     mismatch → disable path is correct as-is (a Dagger-only skill with no dagger must not
+     fire); the fix belongs in the off-hand branch only.
+   - **Trap-tool weaponData gap (found by TestShadowTrapUmbrellaMerge, fixed same day):**
+     TrapTool bases carry no `weapon = {...}` table, so `Item.lua:2502` never builds
+     `weaponData` for them — an equipped trap tool still yields the **unarmed fallback**
+     (`CalcSetup:2197`, `weaponData1.type == "None"`). The weaponTypes check keyed on
+     `weaponData.type`, so it could not tell "trap tool equipped" from "empty hand": every
+     trap throw was disabled the moment weaponTypes landed (merged trap damage → 0; the
+     umbrella-merge spec went 400 → 0). Fix: `getWeaponFlags` takes the equipped slot item
+     (`env.player.itemList["Weapon 1"/"Weapon 2"]`) and, when `weaponData.type == "None"`,
+     checks the restriction against the **slot item's type** (an empty hand still checks
+     "None" → stays disabled; real weapons keep their own type). Trap-tool throws re-enable
+     with unarmed flags exactly as pre-data.
+4. **Test** (`TestOffence_spec.lua` F3 poison tests; `TestShadowTrapUmbrellaMerge_spec.lua`):
+   the Viper Strike vehicle was War Spear + Viper
+   Strike — invalid under Dagger-only data (the engine now correctly disables the pair, so
+   the poison terms are nil). Vehicle → **Kris Knife** (Dagger; probe-verified
+   PoisonStackPotential 5.35 > 1 keeps the stack-cap scenario, Pu falls 37.2 → 19.3 with
+   +150% speed, `Pu == PoisonDPS/Speed` exact both ways). The umbrella-merge spec now
+   equips a Mechanised Trap in Weapon 1 (an empty hand correctly disables the throw; the
+   merge is only observable when the skill is enabled).
+
+**Evidence:**
+- Probe (`optimizer-inc52/probe_weapontypes.lua`, tree 1_0): `RankBases("Weapon 1")`
+  returns single-type pools — Viper Strike → Dagger (2 bases), Cluster Trap → TrapTool
+  (4 bases), Lightning Arrow → Bow (4 bases, unchanged). Pre-fix the Viper Strike pool
+  mixed trap tools/staves.
+- **Per-fixture reload check** (`run_perfix.sh`, the 8 baselined fixtures only):
+  None-exemption variant **rc=0, 0 diff lines**. Restructured variant first run
+  **FAILURES: 810** — all six trap fixtures (5 Cluster Trap + Unnamed build), 100%
+  disable pattern (123 output fields gone, CombinedDPS→0, GemLevel/Quality→defaults);
+  both Lightning Arrow fixtures bit-identical. Root cause: the saved trap fixtures'
+  Weapon 1 (Mechanised Trap) parses into itemsTab but never lands in `weaponData1`
+  (stays "None" — pre-existing slot round-trip issue; manual slot assignment does not
+  repair it either; present in the baseline era too, unrelated to D-066). Pre-data the
+  empty hand ran the trap throw unarmed (baseline non-zero); with weaponTypes the empty
+  hand correctly disables the skill ("Main Hand weapon is not usable"). Baseline updated
+  deliberately (driver contract: intended output change) — the stale fixtures now record
+  the correct disabled state; the round-trip issue is tracked separately. (The global
+  reload diff also shows the two *unbaselined* `Viper Strike Infiltrator` fixtures
+  recalc to `CombinedDPS=0` — the engine correctly disabling a Dagger-only skill on the
+  saved Runeforged Forge Maul. Stale optimizer artifacts; re-run advisable.)
+- **First gate run** (None-exemption variant): harness 5/0/0/0, full suite **1372/3/0/0** —
+  the exemption regressed exactly the three specs it should not have touched (empty-main-hand
+  Lightning Arrow scored 4.912 ≠ 0; imported Mirage Archer assigned to its empty second weapon
+  set; F3 poison tests on the now-invalid War Spear vehicle). Restructured fix (this entry):
+  3 specs + harness + full suite re-run — see daily log.
+- **Final gates** (after the trap-tool fix): specs4 chain 5 specs rc=0 (UmbrellaMerge
+  1/0/0/0, Offence 29/0/0/0, ShadowCompanions 12/0/0/0, Attacks 27/0/0/0,
+  BuildOptimizer 41/0/0/0), harness 5/0/0/0, reload per-fix rc=0, full suite
+  **1375/0/0/0 exit=0** (2512s). Minimal optimizer probe (Cluster Trap, rounds 1,
+  `probe_trap_out/`): Mechanised Trap equipped via the filtered pool, throw enabled,
+  Combined DPS 47516 — the wiring path is reached end-to-end.
+- D-066 drafted (optimizer-inc52/D-066-draft.md).
+
+**Notes / follow-ups (not in this fix):**
+- The bare swap weapon is *rational*, not a bug: the viper100 swap set only casts marks
+  (Temporal Chains, Sniper's Mark); weapon affixes don't help cast skills, so
+  `craftAffixes` commits nothing (greedy, score-gated). Runes still socket.
+- The viper100 batch results themselves are tainted by this bug (weapon selection); a
+  re-run on the fixed data is advisable before treating them as reference builds.
+- **Slot round-trip issue (found during the D-066 reload gate, pre-existing, out of
+  scope):** saved builds whose Weapon 1 is a TrapTool parse the item into `itemsTab`
+  but the weapon never lands in `weaponData1` (stays "None") — manual slot assignment
+  does not repair it. Affects all six trap fixtures. Trap builds saved/reloaded this way
+  lose their weapon. Needs its own investigation.
+- GGG's `recommended_supports` field (15 supports on the Viper Strike gem) is present in
+  the game data but unused by the optimizer's support selection — candidate for a future
+  prior. The optimizer picked Bleed I / Zerphi's Infamy / Runic Infusion / Heft /
+  Concentrated Area (only Heft overlaps GGG's list; community poison builds lean on
+  Deadly Poison / Bursting Plague / Swift Affliction / Magnified Effect / Heavy Swing).

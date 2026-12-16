@@ -259,10 +259,10 @@ describe("TestOffence", function()
 		-- active stack x duration (and for dual wield only the off hand's value survived).
 		local optimizer = LoadModule("Modules/BuildOptimizer")
 		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike" }))
-		build.itemsTab:CreateDisplayItemFromRaw("New Item\nWar Spear\nQuality: 0")
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nKris Knife\nQuality: 0")
 		build.itemsTab:AddDisplayItem()
 		build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
-		build.itemsTab:CreateDisplayItemFromRaw("New Item\nWar Spear\nQuality: 0")
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nKris Knife\nQuality: 0")
 		build.itemsTab:AddDisplayItem()
 		build.itemsTab.slots["Weapon 2"]:SetSelItemId(build.itemsTab.items[2].id)
 		build.configTab:BuildModList()
@@ -290,15 +290,15 @@ describe("TestOffence", function()
 	end)
 
 	it("F3: single-wield per-use poison term equals PoisonDPS / Speed and falls with attack speed", function()
-		-- The stack-cap regression guard: a War Spear gives PoisonStackPotential > 1, so a single
-		-- instance's duration is never fully banked. The flawed first F3 draft (one instance x
-		-- applications, no stack-cap share) gave 93.7 base / 115.5 at +150% speed — attack speed
-		-- RAISED the term. Correct values are 18.1 / 8.9 (PoisonDPS / Speed).
+		-- The stack-cap regression guard: a Kris Knife (Viper Strike is Dagger-only) gives
+		-- PoisonStackPotential > 1, so a single instance's duration is never fully banked. The
+		-- flawed first F3 draft (one instance x applications, no stack-cap share) let attack speed
+		-- RAISE the term. Correct values with this vehicle are 37.2 / 19.3 (PoisonDPS / Speed).
 		local optimizer = LoadModule("Modules/BuildOptimizer")
 		local function viperPerUse(extraMods)
 			newBuild()
 			assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike" }))
-			build.itemsTab:CreateDisplayItemFromRaw("New Item\nWar Spear\nQuality: 0\n" .. (extraMods or ""))
+			build.itemsTab:CreateDisplayItemFromRaw("New Item\nKris Knife\nQuality: 0\n" .. (extraMods or ""))
 			build.itemsTab:AddDisplayItem()
 			build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
 			build.configTab:BuildModList()
