@@ -4517,6 +4517,8 @@ local function optimizeMetaSpell(ctx)
 			build.skillsTab:ProcessSocketGroup(group)
 			build.buildFlag = true
 			runCallback("OnFrame")
+			-- reset before select so a skill that is no longer in the list cannot leave a stale index
+			group.mainActiveSkill, group.mainActiveSkillCalcs = 1, 1
 			select(gemList[2].skillId)
 		end
 		if metaSpellCount(group) >= ctx.opts.maxMetaSpells then
@@ -4553,6 +4555,55 @@ local function optimizeMetaSpell(ctx)
 		show()
 	end
 	if metaSpellCount(group) > 0 then
+		-- Inc 5.2: round 2+ — a secondary Spell that lifted the group's Full DPS when it was added can
+		-- drag it now (its Energy cost is summed against the others). Try removing each one (only while
+		-- more than one is socketed; the last Spell is replaced, not removed) and replacing each one with
+		-- every candidate, keeping whatever lifts the score.
+		local cur = eval(ctx)
+		while metaSpellCount(group) > 1 do
+			local removed = false
+			for at = 2, metaSpellCount(group) + 1 do
+				local old = gemList[at]
+				t_remove(gemList, at)
+				local score = eval(ctx)
+				if better(ctx, score, cur) then
+					log(ctx, "  - %s removed from %s: group Full DPS %.1f", old.nameSpec, gemList[1].nameSpec or "the meta skill", score)
+					cur, removed = score, true
+					break -- the indices shifted; restart the scan
+				else
+					t_insert(gemList, at, old)
+				end
+			end
+			if not removed then
+				break
+			end
+		end
+		for at = 2, metaSpellCount(group) + 1 do
+			local old = gemList[at]
+			local taken = { }
+			for index = 2, metaSpellCount(group) + 1 do
+				if index ~= at then
+					taken[gemList[index].gemData] = true
+				end
+			end
+			local bestSwap, bestScore = nil, cur
+			for _, gemData in ipairs(candidates) do
+				if not taken[gemData] then
+					gemList[at] = makeGemInstance(ctx, gemData)
+					local score = eval(ctx)
+					gemList[at] = old
+					if better(ctx, score, bestScore) then
+						bestSwap, bestScore = gemData, score
+					end
+				end
+			end
+			if bestSwap then
+				gemList[at] = makeGemInstance(ctx, bestSwap)
+				cur = bestScore
+				log(ctx, "  ~ %s replaces %s as a Spell of %s: group Full DPS %.1f", bestSwap.name, old.nameSpec, gemList[1].nameSpec or "the meta skill", cur)
+			end
+		end
+		group.mainActiveSkill, group.mainActiveSkillCalcs = 1, 1
 		select(gemList[2].skillId)
 		addSpells()
 		sync(ctx)
