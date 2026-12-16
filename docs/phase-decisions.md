@@ -3597,3 +3597,39 @@ Defects #5 and #12 each needed two complementary fixes: Group B landed the first
   cleanup holds). The trailing coverage scan is pre-existing (`OptimizeBuild.lua:392`, always runs).
 - **Verification:** `TestBuildOptimizer_spec.lua` 41/0/0/0 + `TestOptimizerTab_spec.lua` 5/0/0/0;
   `reload_check_driver.py` `FAILURES: 0`; `full_suite_review.sh` `1370/0/0/0` (1185.922 s, exit=0).
+
+## D-063 — Increment 5.0: multi-fixture proof harness landed (D-060 option a)
+
+### Decision
+
+Phase 5 search-quality upgrades (5.1-5.4) are gated by a new spec,
+`spec/System/TestBuildOptimizerHarness_spec.lua`, that runs five deterministic
+optimizer fixtures — attack (Ranger/Deadeye Lightning Arrow), spell
+(Sorceress/Stormweaver Spark, `restarts = 2`), minion (Raging Spirits), EHP
+(Spark with `survivability = 0.5`, `recoveryHorizon = 4`), and uniques
+(Lightning Arrow with `allowUniques`, `baseCandidates = 2`) — and asserts each
+fixture keeps `score >= baseline`, `evals <= baseline * 3 + 50`, and wall
+`<= baseline * 5 + 30 s`. Baselines (score / evals / os.clock CPU seconds) were
+recorded at HEAD `908685d0a` and are constants in the spec; re-recording
+requires `POB_HARNESS_RECORD=1` plus a phase-decisions entry.
+
+### Why
+
+- `D-060` blocked 5.1-5.4 on the lack of a verification strategy: search-quality
+  changes land blind otherwise, risking silent score regressions (the
+  jewellery-implicit dedup of 5.1 trial had no observable effect at
+  `baseCandidates = 1`). Option (a) of `D-060` was chosen.
+- The uniques fixture runs `baseCandidates = 2` specifically so 5.1's
+  rankBases diversity and 5.2's unique pairing are actually exercised; the
+  spell fixture's `restarts = 2` covers 5.4's restart-diversity path.
+- Search config is minimal (`rounds = 2`, `points = 40`, `maxSupports = 2`,
+  `treeWidth = 1`, combos/runes/aux/flasks/weapon-sets off) to keep the whole
+  harness around 200 s while still hitting the paths 5.1-5.4 modify.
+
+### Verification
+
+- `run-spec.sh spec/System/TestBuildOptimizerHarness_spec.lua`: 5/0/0/0
+  (203.9 s) against HEAD `908685d0a` with the baked baselines.
+- Baselines recorded: attack 167763.28 / 20821 evals / 44.5 s; spell 193805.03
+  / 37786 / 48.7; minion 11673.94 / 10986 / 24.2; ehp 55436.73 / 18626 / 26.7;
+  uniques 265642.54 / 28132 / 44.3.

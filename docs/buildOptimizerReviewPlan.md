@@ -13,7 +13,7 @@ See [buildOptimizer.md](./buildOptimizer.md) for current architecture and [phase
   2. **Phase 2 (Inc 2.1-2.3):** Passive tree and parallel worker correctness.
   3. **Phase 3 (Inc 3.1-3.4):** Attribute feasibility, `QuickXplain` group testing, and aux/support synergies.
   4. **Phase 4 (Inc 4.1-4.2):** Engine-level speedups (`fastEnv` / `accelerate` and tree zero-key batching).
-  5. **Phase 5 (Inc 5.1-5.4):** Algorithmic search-quality upgrades (swap polish, base/unique coverage, Steiner tree rewiring, real restart diversity).
+  5. **Phase 5 (Inc 5.0-5.4):** Multi-fixture proof harness (`D-060` option a), followed by algorithmic search-quality upgrades (swap polish, base/unique coverage, Steiner tree rewiring, real restart diversity).
   6. **Phase 6 (Inc 6.1):** CLI, SubScript, UI, and documentation polish.
 - Preserve each file's existing line endings; keep commits local on `build-optimizer`.
 - Record deliberate behavioral or spec-assertion updates in [phase-decisions.md](./phase-decisions.md).
@@ -285,49 +285,70 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
 
 ---
 
-## Phase 5 - Algorithmic Search-Quality Upgrades
+## Phase 5 - Algorithmic Search-Quality Upgrades (`D-060` option a)
 
-Phase 4's 2x-4x speedup pays for the richer search neighborhoods below while keeping total wall-clock time faster than baseline.
+Because Phase 4's engine speedup candidates were rejected (`D-058`, `D-059`), there is no automatic speedup budget to absorb extra evaluations. Every Phase 5 change (`5.1`-`5.4`) is gated by the Increment `5.0` proof harness: it must achieve `newScore >= baseline` across all recorded fixtures, pass any diversity assertions, and stay within the harness wall-clock / eval budget.
+
+### [x] Increment 5.0: Multi-fixture proof harness (`D-060` option a; implemented, see D-063)
+- **Target:** [TestBuildOptimizer_spec.lua](../spec/System/TestBuildOptimizer_spec.lua) (or a dedicated `spec/System/TestBuildOptimizerHarness_spec.lua` + fixture helper)
+- **Changes:**
+  1. Add a compact suite of deterministic build fixtures covering:
+     - **Attack** (weapon/crit/attack-speed sensitive)
+     - **Spell** (caster / wand+focus vs staff / trigger or meta-spell)
+     - **Minion** (minion DPS + spirit/gem requirements)
+     - **Survivability / EHP** (`--survivability` / `--recovery` enabled)
+     - **Uniques + `baseCandidates > 1`** (so implicit diversity in `5.1` and unique pairing in `5.2` are actually exercised, avoiding `D-060`'s `baseCandidates = 1` no-op)
+  2. Record each fixture's baseline score (and eval count / wall-clock baseline) at current `HEAD` (`659b5ad86` / `908685d0a`).
+  3. Assert `newScore >= baseline` (within float tolerance) and enforce a wall-clock / eval ceiling so search-quality changes cannot silently regress builds or blow up runtime.
+- **Tests:**
+  - Harness spec passes cleanly against current `HEAD` before any `5.1`-`5.4` changes land.
+  - **Done (D-063):** `spec/System/TestBuildOptimizerHarness_spec.lua` 5/0/0/0 at HEAD `908685d0a` (203.9 s); baselines baked in, `POB_HARNESS_RECORD=1` re-records.
 
 ### [ ] Increment 5.1: Better base diversity in `rankBases` + 1-for-1 swap polishing in `craftAffixes`
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`rankBases` L1428, `craftAffixes` L1330)
+- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`craftAffixes` L1287, `rankBases` L1673)
 - **Changes:**
   1. In `rankBases`:
      - **Weapons:** Within viable weapon types (`score > 0` or tied with `result[1].score`), include the top bare-score base plus the highest `CritChanceBase`, highest `AttackRateBase`, and top distinct non-empty `base.implicit` base (bounded by `m_max(baseCandidates, 4)`).
-     - **Armour slots (`Helmet`, `Body Armour`, `Gloves`, `Boots`):** Remove the `entry.score == result[1].score` early break (L1489); deduplicate by `subType` (distinct affix pools) and craft up to `baseCandidates` subtypes.
-     - **Jewellery / Quivers / Belts / Charms:** Key `seenType` by `base.type .. "/" .. tostring(base.subType) .. "/" .. tostring(base.implicit or "")` so distinct implicits (`Solar Amulet`, `Visceral Quiver`, `Breach Ring`, etc.) compete individually.
+     - **Armour slots (`Helmet`, `Body Armour`, `Gloves`, `Boots`):** Remove the `entry.score == result[1].score` early break (L1762); deduplicate by `subType` (distinct affix pools) and craft up to `baseCandidates` subtypes.
+     - **Jewellery / Quivers / Belts / Charms (`D-060` note):** Key `seenType` by `base.type .. "/" .. tostring(base.subType) .. "/" .. tostring(base.implicit or "")` so distinct implicits (`Solar Amulet`, `Visceral Quiver`, `Breach Ring`, etc.) compete individually. Note: `D-060` showed this has no effect when `baseCandidates = 1` if `rankBases` breaks on `entry.score == result[1].score`; either test with `baseCandidates > 1` or relax the tie break when distinct implicits remain.
   2. In `craftAffixes`: after greedy fill, run up to `2` swap-polish passes over `relevant` affixes only (replacing each occupied prefix/suffix slot with the best unused same-type affix in `relevant` whose `group` is free; stop when a pass makes no swap).
 - **Tests:**
   - Verify swap polish improves or matches greedy-only crafting with minimal `eval` overhead.
+  - Proof harness (`5.0`) `baseCandidates > 1` fixture shows distinct-implicit / weapon diversity and `newScore >= baseline`.
 
 ### [ ] Increment 5.2: Complete unique weapon & pair coverage + meta-spell Round-2 swap
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`bestItemForSlot` L1626, `optimizeWeapons` L1728, `optimizeUniquePairs` L1837, `optimizeWeaponSets` L2969, `optimizeMetaSpell` L3751)
+- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`bestItemForSlot` L1925, `optimizeWeapons` L2027, `optimizeUniquePairs` L2172, `optimizeWeaponSets` L3474, `optimizeMetaSpell` L4347)
 - **Changes:**
   1. Return `topUniques` (leading rune-optimized 1H unique and leading 2H unique for `Weapon 1`) from `bestItemForSlot` and include both in `optimizeWeapons`'s `candidates`, so 1H uniques + off-hands compete fairly against 2H weapons.
   2. In `optimizeUniquePairs`:
      - Include `"Weapon 1"` in `anchorSlots` (respecting `pinBlocks` and clearing incompatible `Weapon 2` for 2H anchors).
      - Add a jewel-pair pass over allocated jewel sockets when `>= 2` sockets are allocated (finding pairs like `Forbidden Flame` + `Forbidden Flesh`).
-  3. In `optimizeWeaponSets` (L2969): factor `optimizeWeapons` into a slot-pair helper shared by `("Weapon 1", "Weapon 2")` and `("Weapon 1 Swap", "Weapon 2 Swap")` so `Wand + Focus` competes against `2H Staff`.
-  4. In `optimizeMetaSpell` (L3751): in Round 2+, allow swapping or removing an existing secondary Spell if `FullDPS` improves, and reset `group.mainActiveSkill = 1` before calling `select(skillId)`.
+  3. In `optimizeWeaponSets` (L3474; note `D-062` `#8` root-only `blockedForSet1`): factor `optimizeWeapons` into a slot-pair helper shared by `("Weapon 1", "Weapon 2")` and `("Weapon 1 Swap", "Weapon 2 Swap")` so `Wand + Focus` competes against `2H Staff`.
+  4. In `optimizeMetaSpell` (L4347): in Round 2+, allow swapping or removing an existing secondary Spell if `FullDPS` improves, and reset `group.mainActiveSkill = 1` before calling `select(skillId)`.
+- **Tests:**
+  - Proof harness (`5.0`) stays `newScore >= baseline` across all fixtures, plus targeted specs for 1H+offhand unique vs 2H unique and jewel-pair allocation.
 
 ### [ ] Increment 5.3: Passive tree search upgrades (`isAttribute` valuation, incremental cluster pathing + sub-clusters, Steiner rewiring)
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`growTree` L2184, `refineTree` L2388)
+- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`growTree` L2598, `refineTree` L2840)
 - **Changes:**
   1. **`isAttribute` single-node valuation:** Once per `growTree` step (3 evals), evaluate a representative unallocated `isAttribute` node's 3 options (`Str`, `Dex`, `Int` via `node.options[i]`), assign `value[attrNode] = m_max(0, gainStr, gainDex, gainInt)`, and set `spec.attributeIndex` to the winning attribute (or largest attribute shortfall when unmet) before `AllocNode`.
-  2. **Incremental cluster pathing + prefix sub-clusters:** Replace `union(node.path)` in `growTree` (L2251) with a greedy Prim/Steiner BFS from `spec.allocNodes U chosenSet`, eliminating double-counted entry arms on multi-entry wheels and offering the highest-rate prefix sub-cluster alongside the full cluster.
+  2. **Incremental cluster pathing + prefix sub-clusters:** Replace `union(node.path)` in `growTree` with a greedy Prim/Steiner BFS from `spec.allocNodes U chosenSet`, eliminating double-counted entry arms on multi-entry wheels and offering the highest-rate prefix sub-cluster alongside the full cluster (preserve `D-062` `#14.2` `verifiedGain` reuse).
   3. **Pure-graph Steiner highway rewiring in `refineTree`:** Over allocated `allocMode == 0` terminals (`ClassStart`, `Keystone`, `Notable`, `Socket`, `pinned`, and weapon-set roots), compute weighted shortest paths (preferring positive-value small passives on equal-length ties), build an MST on the metric closure (Kou-Markowsky-Berman 2-approx), expand and prune non-terminal leaves; if strictly fewer points are used, regrow freed points with `growTree` and commit if `better(ctx, newScore, cur)`.
 - **Tests:**
   - Verify incremental cluster cost never exceeds actual points spent by sequential `AllocNode`.
   - Synthetic tree with an intentional redundant travel loop: Steiner rewire frees the wasted points and improves/matches score.
+  - Proof harness (`5.0`) confirms no allocation regression (`newScore >= baseline`).
 
 ### [ ] Increment 5.4: Real restart diversity & unique-pass fresh-tree fork
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`treeStep` L3722, `startContext` L4052)
+- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`treeStep` L4318, `startContext` L4680)
 - **Changes:**
-  1. Clamp `ctx.treeScale = m_max(0.4, 1 - 0.05 * perturb)` in `startContext` (L4059).
+  1. Clamp `ctx.treeScale = m_max(0.4, 1 - 0.05 * perturb)` in `startContext`.
   2. When `used > 0` and `perturb > 0`:
      - Set `ctx.treeExponent` from `treeExponents` scaled by `ctx.treeScale` instead of leaving it `nil` (`1.0`).
      - Rotate `gearSlots` crafting order across restarts (`perturb >= 2`).
      - On `perturb >= 2` (or when `allowUniques` equipped a new unique in a major slot), evaluate a fresh `searchTree` (keeping ascendancy + pinned node) alongside the refined rare tree and keep the higher-scoring tree.
+- **Tests:**
+  - Proof harness (`5.0`) confirms `newScore >= baseline` and multi-restart diversity within wall-clock budget.
 
 ---
 
@@ -358,5 +379,5 @@ Phase 4's 2x-4x speedup pays for the richer search neighborhoods below while kee
 | **Phase 2** (Inc 2.1-2.3) | None | Weapon-set promotion cost must match [PassiveSpec.lua](../src/Classes/PassiveSpec.lua#L961) exactly | Hard invariant check `remainingPoints(ctx, false) >= 0` after `AllocNode` |
 | **Phase 3** (Inc 3.1-3.4) | Inc 1.2 & Inc 1.4 | Virtual/smooth attribute budget must not regress `D-031` feasibility | Enforce `ctx.strictAttrs = true` at end-of-round and restart ranking |
 | **Phase 4** (Inc 4.1-4.2) | Inc 2.3 | Stale `fastEnv` leak across mutations or missed side-effect flag | Conservative allow-list (`_fastTreeSafe`), invalidate `ctx.fast` in every mutator, bit-identical equivalence spec |
-| **Phase 5** (Inc 5.1-5.4) | Phases 1-4 | Extra candidates increasing wall-clock time | Phase 4 speedups (2x-4x) + Inc 1.1 zero-score fix offset Phase 5; enforce benchmark budget |
+| **Phase 5** (Inc 5.0-5.4) | Phases 1-3, 6 (`D-060` a) | Extra candidates regressing local optima or wall-clock time without Phase 4 speedup (`D-058`) | Gate every `5.x` increment on Increment `5.0`'s multi-fixture proof harness (`newScore >= baseline` + eval/wall-clock budget) |
 | **Phase 6** (Inc 6.1) | Inc 2.2 | Breaking existing CLI/batch scripts | Keep all existing flags backward-compatible; reject only genuinely unknown flags |
