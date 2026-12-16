@@ -2030,22 +2030,44 @@ local function bestItemForSlot(ctx, slotName, allowUniques, extra, label)
 			end
 		end
 	end
+	local topUniques
 	if allowUniques then
 		local uniques = { }
 		for _, item in ipairs(uniquesForSlot(ctx, slotName)) do
 			t_insert(uniques, { item = item, score = evalItem(ctx, slotName, item, extra) })
 		end
 		t_sort(uniques, function(a, b) return a.score > b.score end)
-		-- Runes can change the ranking, so the leading uniques are socketed before comparing
-		for index = 1, m_min(#uniques, 3) do
+		-- Runes can change the ranking, so the leading uniques are socketed before comparing. The scan is
+		-- widened (Inc 5.2) so the leading ONE-handed and TWO-handed Weapon 1 uniques are both captured: a
+		-- 2H unique can top the bare ranking and crowd out the 1H+off-hand pair that would beat it.
+		local isWeapon1 = slotName == "Weapon 1"
+		local bestOneHand, bestTwoHand
+		for index = 1, m_min(#uniques, isWeapon1 and 6 or 3) do
 			local entry = uniques[index]
 			entry.score = optimizeRunes(ctx, entry.item, slotName, extra, entry.score)
 			if not best or better(ctx, entry.score, bestScore) then
 				best, bestScore = entry.item, entry.score
 			end
+			if isWeapon1 then
+				local tags = entry.item.base and entry.item.base.tags or { }
+				if tags.onehand then
+					if not bestOneHand or better(ctx, entry.score, bestOneHand.score) then
+						bestOneHand = { item = entry.item, score = entry.score }
+					end
+				elseif tags.twohand then
+					if not bestTwoHand or better(ctx, entry.score, bestTwoHand.score) then
+						bestTwoHand = { item = entry.item, score = entry.score }
+					end
+				end
+			end
+		end
+		if bestOneHand or bestTwoHand then
+			topUniques = { }
+			if bestOneHand then t_insert(topUniques, bestOneHand) end
+			if bestTwoHand then t_insert(topUniques, bestTwoHand) end
 		end
 	end
-	return best, bestScore, crafted
+	return best, bestScore, crafted, topUniques
 end
 
 local function slotFor(ctx, slotName)
@@ -2146,13 +2168,17 @@ local function optimizeWeapons(ctx, allowUniques)
 	-- Candidates for the main hand are scored without the current off hand, which may not fit them
 	unequip(ctx, "Weapon 2")
 	sync(ctx)
-	local bestMain, bestMainScore, crafted = bestItemForSlot(ctx, "Weapon 1", allowUniques, nil, "Optimised Weapon")
+	local bestMain, bestMainScore, crafted, topUniques = bestItemForSlot(ctx, "Weapon 1", allowUniques, nil, "Optimised Weapon")
 	local candidates = { }
 	for _, entry in ipairs(crafted or { }) do
 		t_insert(candidates, entry)
 	end
 	if bestMain and (bestMain.rarity == "UNIQUE" or bestMain.rarity == "RELIC") then
 		t_insert(candidates, { item = bestMain, score = bestMainScore })
+	end
+	-- Inc 5.2: also seed the leading 1H and 2H uniques so the 1H+off-hand pair competes against a 2H unique
+	for _, entry in ipairs(topUniques or { }) do
+		t_insert(candidates, entry)
 	end
 	t_sort(candidates, function(a, b) return a.score > b.score end)
 	-- Take the leading candidates, but make sure both one-handed and two-handed options are represented
