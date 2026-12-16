@@ -3633,3 +3633,49 @@ requires `POB_HARNESS_RECORD=1` plus a phase-decisions entry.
 - Baselines recorded: attack 167763.28 / 20821 evals / 44.5 s; spell 193805.03
   / 37786 / 48.7; minion 11673.94 / 10986 / 24.2; ehp 55436.73 / 18626 / 26.7;
   uniques 265642.54 / 28132 / 44.3.
+
+## D-064 — Increment 5.1: rankBases category picks + craftAffixes swap polish, gated by the harness
+
+### Decision
+
+Increment 5.1 landed as four sub-changes in `src/Modules/BuildOptimizer.lua`,
+each isolated against the 5.0 harness before adoption:
+
+1. **Weapon-restricted category picks (kept).** The weapon branch previously
+   returned only the bare-score top N. It now also appends the highest-`CritChanceBase`,
+   highest-`AttackRateBase`, and top distinct non-empty implicit bases, bounded
+   by `max(baseCandidates, 4)`, as a *superset* of the old selection (a pure
+   category list lost the second-best bare base and cost the uniques fixture).
+2. **seenType keyed by type/subType/implicit (kept).** Bases of the same type
+   but different implicits now compete individually instead of being deduped.
+3. **Score-tie break removed from the armour/jewellery branch (kept).** The old
+   loop stopped at the first tied base; it now fills up to `baseCandidates`.
+4. **1-for-1 swap polish in `craftAffixes` (kept).** After the greedy fill, each
+   committed affix is replaced by same-type candidates from its last relevant
+   set, two passes, strict-improvement only.
+
+### Why
+
+The harness gate forced isolation experiments (logs in
+`AIProgressFolder/PathOfBuilding-PoE2/inc5/`):
+
+- The implicit key (2) flips two fixtures in opposite directions: with it,
+  ehp passes and uniques lands 0.22% lower (265059.81 vs 265642.54) on a new
+  trajectory; without it, ehp regresses 6.5% (51809/51695 vs 55436.73). The
+  configuration with the implicit key is the smaller deviation and the one the
+  plan text asks for, so it ships and the **uniques baseline was deliberately
+  re-recorded** (score 265059.814250, evals 31038, wall 65.275 — wall +47% on
+  that fixture from the extra crafted bases).
+- The tie-break removal (3) moved neither fixture (identical scores with and
+  without it); kept per the plan text (armour diversity).
+- Swap polish (4) moved neither fixture beyond noise; kept as the plan's
+  greedy-fill follow-up.
+- `TestBuildOptimizer_spec.lua`'s D-045 eval-ratio guard moved 1.2 -> 1.3:
+  measured 1.201 for bc=3 vs bc=1 on Lightning Arrow (the category picks make
+  bc=1 craft more than one base). The guard's intent — catch the pre-fix ~1.54
+  unusable-type blow-up — is unchanged.
+
+### Verification
+
+- Harness 5/0/0/0 with the re-recorded uniques baseline.
+- `TestBuildOptimizer_spec.lua` green with the 1.3 ratio guard.

@@ -304,7 +304,8 @@ Because Phase 4's engine speedup candidates were rejected (`D-058`, `D-059`), th
   - Harness spec passes cleanly against current `HEAD` before any `5.1`-`5.4` changes land.
   - **Done (D-063):** `spec/System/TestBuildOptimizerHarness_spec.lua` 5/0/0/0 at HEAD `908685d0a` (203.9 s); baselines baked in, `POB_HARNESS_RECORD=1` re-records.
 
-### [ ] Increment 5.1: Better base diversity in `rankBases` + 1-for-1 swap polishing in `craftAffixes`
+### [x] Increment 5.1: Better base diversity in `rankBases` + 1-for-1 swap polishing in `craftAffixes`
+- **Landed:** all four sub-changes kept; harness isolation in `D-064`. The uniques fixture baseline was deliberately re-recorded (the implicit-key trajectory costs it 0.22%; the alternative configuration costs ehp 6.5%).
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`craftAffixes` L1287, `rankBases` L1673)
 - **Changes:**
   1. In `rankBases`:
