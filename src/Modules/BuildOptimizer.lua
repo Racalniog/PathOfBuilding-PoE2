@@ -2297,6 +2297,11 @@ local function optimizeUniquePairs(ctx)
 			t_insert(partnerSlots, slotName)
 		end
 	end
+	-- Inc 5.2: the main hand anchors pairs too, so a unique weapon + unique off hand / unique gear
+	-- combination competes. A pinned main hand can never be replaced, so it never anchors.
+	if not (ctx.opts.pin and ctx.opts.pin.slotName == "Weapon 1") then
+		t_insert(anchorSlots, "Weapon 1")
+	end
 	local cur = eval(ctx)
 	for _ = 1, 3 do
 		local cache = { }
@@ -2320,6 +2325,12 @@ local function optimizeUniquePairs(ctx)
 				local anchor = ranked[index]
 				if anchor.score > 0 then
 					equip(ctx, anchorSlot, anchor.item)
+					-- A two-handed anchor leaves no room for an off hand: clear Weapon 2 for the pair
+					-- evaluations and put it back afterwards (a pinned Weapon 2 stays, unequip() vetoed)
+					local savedOff
+					if anchorSlot == "Weapon 1" and anchor.item.base and anchor.item.base.tags.twohand then
+						savedOff = unequip(ctx, "Weapon 2")
+					end
 					for _, partnerSlot in ipairs(partnerSlots) do
 						if partnerSlot ~= anchorSlot then
 							for _, partner in ipairs(uniques(partnerSlot)) do
@@ -2344,12 +2355,20 @@ local function optimizeUniquePairs(ctx)
 							end
 						end
 					end
+					if savedOff then
+						equip(ctx, "Weapon 2", savedOff)
+					end
 					equip(ctx, anchorSlot, old)
 				end
 			end
 		end
 		if not best then
 			break
+		end
+		-- The committed pair was evaluated with a cleared Weapon 2 when the anchor is two-handed;
+		-- committing the anchor without clearing it again would leave an invalid 2H + off hand combination
+		if best.anchorSlot == "Weapon 1" and best.anchor.base and best.anchor.base.tags.twohand then
+			unequip(ctx, "Weapon 2")
 		end
 		equip(ctx, best.anchorSlot, best.anchor)
 		equip(ctx, best.partnerSlot, best.partner)
