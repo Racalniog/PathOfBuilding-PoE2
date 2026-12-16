@@ -3679,3 +3679,57 @@ The harness gate forced isolation experiments (logs in
 
 - Harness 5/0/0/0 with the re-recorded uniques baseline.
 - `TestBuildOptimizer_spec.lua` green with the 1.3 ratio guard.
+
+## D-065 — Increment 5.2: unique weapon pair coverage, swap-set pair search, meta-spell Round-2 swap
+
+### What
+
+- **5.2a (`de829422f`)**: `bestItemForSlot` returns `topUniques` — the leading rune-optimized
+  one-handed and two-handed Weapon 1 uniques (scan widened 3 → 6 for that slot) — and
+  `optimizeWeapons` seeds both into the pair shortlist, so a 1H unique + off-hand pair can
+  compete against a 2H unique that tops the bare ranking.
+- **5.2b (`dddd887b6`)**: `optimizeUniquePairs` gained `"Weapon 1"` as an anchor slot (skipped
+  when the main hand is pinned) so unique weapon + unique off hand / unique gear combinations
+  compete. A two-handed anchor unequips Weapon 2 for the pair evaluations (a pinned Weapon 2
+  stays, `unequip()` vetoed) and the commit path clears it again, so no invalid 2H + off hand
+  combination is left equipped.
+- **Jewel-pair pass DEFERRED (plan item 5.2.2b)**: the current `uniqueDB` has four unique
+  jewels — The Adorned, Grand Spectrum, Heroic Tragedy, Undying Hate. The two Timeless share
+  the Historic limit-1 (mutually exclusive; `uniqueLimitKey` buckets them together), and
+  Adorned/Spectrum carry no pair synergy. The plan's example jewels (Forbidden Flame /
+  Forbidden Flesh) are not in the data at all. The pass would be structurally zero on current
+  data — A7 Haemocrystals precedent: skip and document. Upgrade path: revisit when pair-mechanic
+  unique jewels ship in the item data.
+- **5.2c (`12e7e9b59`)**: `optimizeWeapons` became `optimizeWeaponPair(ctx, mainSlot, offSlot,
+  allowUniques)` — the pair search (pinned-main special case, best-main-without-off-hand
+  ranking, 1H/2H-represented shortlist, pair loop, restore-on-no-gain) with the slots as
+  parameters; `optimizeWeapons` is now the Weapon 1/Weapon 2 wrapper. `optimizeWeaponSets`
+  fills the swap slots through the same pair search, so a Wand + Focus combination competes
+  against a two-hander there too instead of each swap slot being scored alone.
+- **5.2d (`8b9e82b2e`)**: `optimizeMetaSpell` Round 2+ no longer only adds Spells — a removal pass
+  (only while more than one Spell is socketed; the last Spell is replaced, not removed) and a
+  replacement pass over every candidate keep whatever lifts the group's Full DPS, since a
+  secondary Spell added in an earlier round can drag the score now (its Energy cost is summed
+  against the others). `group.mainActiveSkill` resets to 1 before `select(skillId)` (in `show()`
+  and in the Round-2+ branch) so a removed Spell cannot leave a stale selected index.
+
+### Why
+
+- The harness `uniques` fixture runs with `combos = false`, so `optimizeUniquePairs` is not
+  exercised there; the path gate is `TestBuildOptimizer_spec.lua`'s "finds a weapon for an
+  attack skill and never gets worse when uniques are allowed" (`allowUniques = true`,
+  `combos` default true). The harness stays the no-regression gate for everything else.
+- The plan's targeted specs (1H+offhand unique vs 2H unique; jewel-pair allocation) are
+  skipped as non-deterministic/data-dependent: no unique pair in the current data produces the
+  scenario on demand, and the jewel pass has no candidates at all. The no-regression
+  assertions plus the harness cover the change; the decisions log carries the gap forward.
+
+### Verification
+
+- Proof harness: 5/0/0/0 (308s) at 5.2a; 5/0/0/0 (302s) at 5.2b.
+- `TestBuildOptimizer_spec.lua`: 41/0/0/0 (1508s) at 5.2b; 41/0/0/0 (1522s) at 5.2c;
+  41/0/0/0 (1541s) at 5.2d.
+- Full suite: 1375/0/0/0 (2610s, exit=0). Reload check: every baselined fixture
+  bit-identical (zero changed/removed fields); the sole diff is one unbaselined local
+  fixture, "Viper Strike Infiltrator (rares).xml" (created 12-16 13:38, gitignored
+  `src/Builds/`) — not a regression.

@@ -317,7 +317,8 @@ Because Phase 4's engine speedup candidates were rejected (`D-058`, `D-059`), th
   - Verify swap polish improves or matches greedy-only crafting with minimal `eval` overhead.
   - Proof harness (`5.0`) `baseCandidates > 1` fixture shows distinct-implicit / weapon diversity and `newScore >= baseline`.
 
-### [ ] Increment 5.2: Complete unique weapon & pair coverage + meta-spell Round-2 swap
+### [x] Increment 5.2: Complete unique weapon & pair coverage + meta-spell Round-2 swap (D-065: 5.2a–d landed; jewel-pair pass deferred — no pair jewels in current data)
+- **Landed:** topUniques 1H/2H seeding (`de829422f`); Weapon 1 unique-pair anchor with 2H off-hand clearing (`dddd887b6`); `optimizeWeaponPair` shared by main + swap slots (`12e7e9b59`); meta-spell Round-2 swap/removal + mainActiveSkill reset (`8b9e82b2e`). Jewel-pair pass deferred: the uniqueDB has four unique jewels (two Timeless sharing the Historic limit-1, no pair synergy in the others; Forbidden Flame/Flesh not in data) — structurally zero, A7 precedent. Targeted 1H-vs-2H/jewel-pair specs skipped as data-dependent; harness + the uniques-allowed spec are the gate.
 - **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`bestItemForSlot` L1925, `optimizeWeapons` L2027, `optimizeUniquePairs` L2172, `optimizeWeaponSets` L3474, `optimizeMetaSpell` L4347)
 - **Changes:**
   1. Return `topUniques` (leading rune-optimized 1H unique and leading 2H unique for `Weapon 1`) from `bestItemForSlot` and include both in `optimizeWeapons`'s `candidates`, so 1H uniques + off-hands compete fairly against 2H weapons.
