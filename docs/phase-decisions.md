@@ -3476,3 +3476,124 @@ Phase 4: D-058/D-059). Phase 6 (Increment 6.1) is independent of Phase 5 and can
 - These changes are entirely in the CLI/SubScript/docs layer; `src/Modules/BuildOptimizer.lua` (the
   optimizer core, covered by `TestBuildOptimizer_spec.lua`) is untouched, so the optimizer's search
   behaviour is unchanged.
+
+## D-062 — Build optimizer code review: 14 defects fixed across CLI/worker, item/eval, and search/tree groups
+
+A code review of the implemented Increments 1.1–6.1 work (`fff89c22c..deeecbe9b`) verified **14 defects**
+in `BuildOptimizer.lua` and its front ends. They are fixed in three local commits on `build-optimizer`
+(never pushed), grouped by subsystem:
+
+- **Group A — CLI / worker** (`898784968`): #1, #3, #13
+- **Group B — item / eval** (`c7026d741`): #2, #4, #5, #6, #10, #12
+- **Group C — search / tree / item** (`659b5ad86`): #5, #7, #8, #9, #11, #12, #14
+
+`src/Modules/BuildOptimizer.lua` does not exist upstream, so every fix is original (no upstream port).
+Defects #5 and #12 each needed two complementary fixes: Group B landed the first half, Group C the second.
+
+### Group A — CLI / worker (`898784968`)
+
+- **#1 (CRITICAL)** `OptimizeBuild.lua` `valueOpts` allow-list was missing four real flags
+  (`skill-source`, `gem-level`, `item-level`, `tree-width`), so a valid `--tree-width 3` was rejected as
+  unknown (exit 2). Added them; unknown-flag rejection and `--help` re-verified.
+- **#3** `serialise` now emits numeric expressions (`0/0`, `math.huge`, `-math.huge`) instead of bare
+  `inf`/`nan` tokens a `dofile` would parse as `nil`; `searchTree` only trusts a worker score when
+  `type(result.score) == "number"` and finite. `spawnWorker` removes the `.job` file when `io.popen`
+  fails, and `wait()` wraps read/load/chunk in `pcall` and always removes `.job` / `.job.result`.
+- **#13** `OptimizerSubScript.lua`: the "Optimising with rare items only" message moved after the
+  pinned-unique fast path (which now logs "unique items allowed"), so the message matches the pass.
+
+### Group B — item / eval (`c7026d741`)
+
+- **#2 (CRITICAL)** `rankBases` indexed `result[1]` when the top base was unusable, crashing for
+  Talisman-only skills. Natural trigger: **Feral Invocation** (Warrior/Titan). Fix: `elseif index == 1`
+  → `elseif #result == 0`. Pre-fix crash reproduced by temporary revert
+  (`attempt to index a nil value`, 5 passed / 1 failed); post-fix probe 6/0. Discriminating spec added
+  ("ranks a weapon slot whose top base is unusable for the skill"): every ranked base is a Talisman.
+- **#4** Augment limits were not enforced across weapons. `equippedAugmentCounts` now also scans the
+  weapon set the crafted slot belongs to (`Swap` → set 2, else sets 1/2, skipping the crafted slot), and
+  `optimizeRunes`'s inner count only increments for a real shared `limitKey` (`limit and
+  otherLimitKey == limitKey`). Probe: Warrior/Titan Hammer of the Gods with `runes = true` goes from
+  `aldurs = 2` + `augmentLimitWarning` (pre-fix) to `aldurs = 1`, no warning. Spec tightened from
+  `aldurs <= 2` to `aldurs == 1` + no warning (deliberate expectation change).
+- **#5** (first half) Unique limit keys: `uniquesForSlot` keys by `uniqueLimitKey(source)` (Timeless
+  jewels share the `"Historic"` bucket) instead of per-title, and `optimizeUniquePairs` subtracts an
+  already-equipped UNIQUE/RELIC partner under the same limit key (it is replaced, not added). Probe:
+  `Undying Hate` / `Heroic Tragedy` both `limitKey = Historic`. The companion second half (the
+  same-title guard) landed in Group C — see below.
+- **#6** `optimizeTriggerSource`'s `oldScore` now snapshots `groups[index]` (gems copied) **before** the
+  `t_remove`, matching `better(ctx, oldScore, score)` semantics.
+- **#10** `craftAffixes` idle retry guarded with `firstPass and cur >= 0` (D-057): a `cur == -1`
+  Spirit-blocked pass no longer ejects every non-Spirit affix into `idle`.
+- **#12** (first half) `recoveryRate`: the two `rateInc` sites are wrapped in `m_max(1e-6, …)` so a flask
+  recovery-rate product can never divide by zero / go negative. The proposed addition of
+  `LifeOnKillApproxRecovery` / `LifeOnMinionReviveApproxRecovery` to the **return sum** was deliberately
+  **not** made — those terms already flow through `LifeRegenRecovery` (`CalcDefence.lua:1807` / `:1831`,
+  never reassigned afterwards), so adding them there would **double-count**. The related `zealotsOath`
+  guard (a different site, not the return sum) was fixed in Group C — see below.
+
+### Group C — search / tree / item (`659b5ad86`)
+
+- **#5** (second half) `optimizeUniquePairs`: removed the unconditional
+  `not (anchor.item.title and anchor.item.title == partner.title)` guard, which wrongly blocked a **legal
+  dual non-limited unique** (e.g. two identical no-limit rings) from being a valid pair. The remaining
+  `not (partner.limit and partnerInUse >= partner.limit)` check is the correct guard — a non-limited
+  unique has `limit = nil`, so the pair is allowed, while a limited unique already equipped by the anchor
+  is still excluded. Complements Group B's limit-key subtraction.
+- **#7** `search` adaptation round: now tracks `assumedOnLastRound` and runs the extra adaptation round
+  only when the last round that ran switched the assumed conditions on (a later round would already have
+  adapted the build). Before the round, the pre-adaptation build is snapshotted into `best` (the assuming
+  round cleared it), and the adaptation round's score is adopted **unconditionally** so the rollback
+  (`better(best.score, score)`) compares like with like and can undo a worse round.
+- **#8** `optimizeWeaponSets` `blockedForSet1`: reduced to the path **root** only
+  (`(root and (root.allocMode or 0) == 0) and { [root.id] = true } or nil`). The previous
+  `root.depends` ancestor walk was redundant — ancestors are already allocated in set 1 and
+  `convertToSet1` only touches `allocMode == 0` nodes — and could over-block an unshared ancestor.
+- **#9** `repairGemRequirements`: **rewritten** (the earlier "assessed but not rewritten" scoping is
+  superseded). Feasibility is now judged **per gem**, not by the engine's aggregate shortfall: a new
+  `gemUnmet(env, output, gemInstance)` mirrors `CalcPerform.lua:2995-3007`'s "Gem" branch (early-out on
+  `IgnoreAttributeRequirements`; `req = floor(reqSource[attr] * reqMultGem)`; `have = gemling and highest
+  or output[attr]`; `Str` boosted by `StrengthSatisfiesMeleeWeaponsAndSkills` for melee-tagged gems) and
+  keys off `env.requirementsTableGems` (per-gem), because the aggregate `output.Req*` is a running **max**
+  that two gems tied at the max cannot break apart (the tie bug). A non-support gem is lowered one level
+  at a time while `gemUnmet` holds (removed outright if still unmet at level 1); support gems get a
+  separate removal path keyed on the `Support Gems`-sourced requirement, committed only if
+  `totalShortfall()` actually drops. `touched = true` is set on the **lower** path too (not just removal),
+  so a lowered-not-removed gem still marks the build changed. The existing level-restore path also calls
+  `sync(ctx)` (kept from the earlier partial fix). **Discriminating spec** added ("repairs two aux gems
+  tied at the same unmet attribute requirement (review fix #9)"): it fails pre-fix (`changed = false`, the
+  tie bug — the premise `ReqInt > Int` assert passes, proving the tied-unmet state is real) and passes
+  post-fix.
+- **#11** `scoreOutput` `--per-second` parity with `CalcOffence`'s `CombinedDPS` assembly: the
+  `showAverage` rebuild now **drops the `(AverageDamage or 0) > 0` and `output.TotalDPS` gates** so a pure
+  DoT `showAverage` skill (no hit damage, `TotalDPS` nil) still rebuilds; folds `output.MirageDPS` and
+  `skillData.otherStatSetDps` into `extra`; and uses `bestCull = m_max(output.CullMultiplier or 1,
+  mirage CullMultiplier or 1)`, matching `CalcOffence.lua:7288`/`:7307`.
+- **#12** (second half) `recoveryRate`: the `zealotsOath` guard now reads
+  `(output.LifeRegenRecovery or 0) <= (output.LifeOnKillApproxRecovery or 0) +
+  (output.LifeOnMinionReviveApproxRecovery or 0) + 1e-6`, so a build whose Life recovery comes from
+  minion-revive is also recognised as "covered" and the Life-flask subtraction is skipped; the `1e-6`
+  epsilon avoids a float-equality edge. **The return sum is unchanged** (the terms still flow through
+  `LifeRegenRecovery`; adding them there would double-count — Group B's #12). This is a guard fix, not the
+  double-counting change Group B declined.
+- **#14** `optimizeSupports` `idleCombo`: saves/restores `ctx.ignoreSpirit` and `ctx.reportRaw` (both set
+  true around the search, so a combo needing unavailable Spirit is re-judged with constraints when added),
+  and dedupes the result by `sharesFamily` (same-family supports conflict and can never both be equipped),
+  returning it only when `#deduped <= ctx.opts.maxSupports`. `growTree` combo candidates now carry
+  `verifiedGain = gain` (the `gainOf(list)` already computed at insertion) and the `treeVerify` loop
+  reuses `candidate.verifiedGain` instead of recomputing it.
+
+### Notes
+
+- **Specs:** #2 and #4 carry discriminating specs (Group B); #9 carries one (Group C). The Group C
+  search/metric/weapon-set/tree paths are not unit-reachable without a full `search()` run; they are
+  covered by the existing `TestBuildOptimizer_spec.lua` regression suite plus the new #9 spec and syntax
+  verification, not new specs.
+- **Worker smoke test (#14.3):** ran the CLI with `POB_OPTIMIZER_WORKER` and `--jobs 2`
+  (`--class Sorceress --skill Spark --points 8 --rounds 1 --no-uniques`). The worker spawned,
+  `loadBuildFromXML(job.xml, "job")` **succeeded** (no fix needed), `RunTreeVariant` returned a valid
+  score (`tree with exponent 0.65 -> 0.0 (worker)`), and the parent verified the tree. The #9 repair fired
+  live in the same run (`Voltaic Mark lowered to level 9 to meet its attribute requirements`) and the run
+  completed (`Rare-only build: 459249`). No orphan processes and no stray `.job`/`.result` files (fix #3
+  cleanup holds). The trailing coverage scan is pre-existing (`OptimizeBuild.lua:392`, always runs).
+- **Verification:** `TestBuildOptimizer_spec.lua` 41/0/0/0 + `TestOptimizerTab_spec.lua` 5/0/0/0;
+  `reload_check_driver.py` `FAILURES: 0`; `full_suite_review.sh` `1370/0/0/0` (1185.922 s, exit=0).
