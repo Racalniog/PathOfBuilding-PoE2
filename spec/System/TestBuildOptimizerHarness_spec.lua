@@ -58,7 +58,10 @@ describe("BuildOptimizer proof harness", function()
 		spell = { score = 193805.031853, evals = 37786, wall = 48.712 },
 		minion = { score = 11673.939419, evals = 10986, wall = 24.228 },
 		ehp = { score = 55436.730624, evals = 18626, wall = 26.672 },
-		uniques = { score = 265642.537480, evals = 28132, wall = 44.282 },
+		-- Re-recorded 2026-12-16 (D-064): Inc 5.1's seenType implicit key shifts the jewellery
+		-- candidate order; this fixture lands 0.22% lower on a new trajectory (the alternative
+		-- configuration costs ehp 6.5%, so 5.1 ships and this baseline moves).
+		uniques = { score = 265059.814250, evals = 31038, wall = 65.275 },
 	}
 
 	local fixtures = {

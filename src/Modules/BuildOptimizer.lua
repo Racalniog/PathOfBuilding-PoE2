@@ -1294,6 +1294,9 @@ local function craftAffixes(ctx, item, slotName, extra)
 	local candidates = allCandidates
 	local usedGroups = { }
 	local idle = { }
+	-- Committed affixes and their slots, for the 1-for-1 swap polish after the greedy fill (Inc 5.1)
+	local committed = { }
+	local committedSet = { }
 	local function freeIndex(list)
 		for index = 1, (list.limit or (item.affixLimit / 2)) do
 			if not list[index] or list[index].modId == "None" then
@@ -1333,9 +1336,11 @@ local function craftAffixes(ctx, item, slotName, extra)
 		return score
 	end
 	local function commit(modIds, score)
-		place(modIds)
-		for _, modId in ipairs(modIds) do
+		local placed = place(modIds)
+		for i, modId in ipairs(modIds) do
 			usedGroups[item.affixes[modId].group or modId] = true
+			committedSet[modId] = true
+			t_insert(committed, { modId = modId, listName = placed[i][1], index = placed[i][2] })
 			if ctx.opts.debug then
 				log(ctx, "      + %s: %s (%+.1f)", slotName, t_concat(item.affixes[modId], " / "), score - cur)
 			end
@@ -1484,6 +1489,56 @@ local function craftAffixes(ctx, item, slotName, extra)
 			retried = false
 			candidates = allCandidates
 		else
+			break
+		end
+	end
+	-- 1-for-1 swap polish (Inc 5.1): the greedy fill never revisits a committed affix. Replace each
+	-- committed affix with the best unused same-type candidate from the in-play set whose group is
+	-- free (the group of the affix being replaced counts as free), up to 2 passes.
+	for pass = 1, 2 do
+		local swaps = 0
+		for _, slot in ipairs(committed) do
+			local mod = item.affixes[slot.modId]
+			local bestId, bestScore = nil, cur
+			for _, modId in ipairs(candidates) do
+				local cand = item.affixes[modId]
+				if cand.type == mod.type and modId ~= slot.modId and not committedSet[modId] then
+					local group = cand.group or modId
+					local groupFree = not usedGroups[group]
+					if not groupFree then
+						-- the group may only be occupied by the affix being replaced
+						for _, other in ipairs(committed) do
+							if other ~= slot and (item.affixes[other.modId].group or other.modId) == group then
+								groupFree = false
+								break
+							end
+						end
+					end
+					if groupFree then
+						item[slot.listName][slot.index] = { modId = modId, range = roll }
+						item:Craft()
+						local score = evalItem(ctx, slotName, item, extra)
+						item[slot.listName][slot.index] = { modId = slot.modId, range = roll }
+						item:Craft()
+						if better(ctx, score, bestScore) then
+							bestId, bestScore = modId, score
+						end
+					end
+				end
+			end
+			if bestId then
+				item[slot.listName][slot.index] = { modId = bestId, range = roll }
+				item:Craft()
+				usedGroups[mod.group or slot.modId] = nil
+				usedGroups[item.affixes[bestId].group or bestId] = true
+				committedSet[slot.modId] = nil
+				committedSet[bestId] = true
+				slot.modId = bestId
+				cur = bestScore
+				swaps = swaps + 1
+			end
+		end
+		if swaps == 0 then
 			break
 		end
 	end
@@ -1686,7 +1741,7 @@ local function rankBases(ctx, slotName, extra)
 				t_insert(entries, {
 					name = name,
 					base = base,
-					typeKey = base.type .. "/" .. tostring(base.subType),
+					typeKey = base.type .. "/" .. tostring(base.subType) .. "/" .. tostring(base.implicit or ""),
 					score = evalItem(ctx, slotName, item, extra),
 					offAttr = offAttributeCost(ctx, base),
 					level = base.req.level or 0,
@@ -1727,39 +1782,78 @@ local function rankBases(ctx, slotName, extra)
 		local gemData = ctx.group.gemList[1] and ctx.group.gemList[1].gemData
 		weaponTypes = gemData and gemData.grantedEffect and gemData.grantedEffect.weaponTypes
 	end
-	for index, entry in ipairs(picked) do
-		if weaponTypes and not weaponTypes[entry.base.type] then
-			-- Unusable main-hand weapon for this skill (a sword for Lightning Arrow). The old tie check read
-			-- these as tied with each other (0 == 0) and fully crafted every one of them.
-		elseif #result == 0 then
-			-- The first USABLE base is always kept. (Review fix #2: was `index == 1`, but picked[1] can be an
-			-- unusable type skipped by the branch above, leaving result empty; then index==2 fell through to the
-			-- tie check and crashed on result[1].score. #result == 0 is true exactly for the first kept entry.)
-			t_insert(result, entry)
-		elseif slotName == "Weapon 1" then
-			-- Usable main-hand types. A spell cannot be told apart by the bare evaluation, so all of them are
-			-- crafted; otherwise ties count against the best score (the head) so an equally good type is never
-			-- dropped just because a weaker one was inserted first.
-			local tied = entry.score == result[1].score
-			if #result < ctx.opts.baseCandidates or tied or not weaponTypes then
+	if slotName == "Weapon 1" and weaponTypes then
+		-- Weapon-restricted skill (Inc 5.1): the old selection first (top baseCandidates, or every base
+		-- tied with the head), then category picks on top — highest CritChanceBase, highest
+		-- AttackRateBase and the top base with a distinct non-empty implicit, bounded by
+		-- max(baseCandidates, 4). The picks only ever ADD bases the old selection did not craft: the
+		-- harness showed a pure category set drops the second-best bare-score base the old set kept
+		-- (uniques fixture -0.22%). picked is score-ordered.
+		local limit = m_max(ctx.opts.baseCandidates, 4)
+		local function add(entry)
+			for _, kept in ipairs(result) do
+				if kept == entry then
+					return
+				end
+			end
+			if #result < limit then
 				t_insert(result, entry)
-			else
+			end
+		end
+		for _, entry in ipairs(picked) do
+			if weaponTypes[entry.base.type] then
+				if #result < ctx.opts.baseCandidates or entry.score == result[1].score then
+					add(entry)
+				else
+					break
+				end
+			end
+		end
+		local bestCrit, bestRate
+		for _, entry in ipairs(picked) do
+			if weaponTypes[entry.base.type] then
+				local weapon = entry.base.weapon or { }
+				if not bestCrit or (weapon.CritChanceBase or 0) > ((bestCrit.base.weapon or { }).CritChanceBase or 0) then
+					bestCrit = entry
+				end
+				if not bestRate or (weapon.AttackRateBase or 0) > ((bestRate.base.weapon or { }).AttackRateBase or 0) then
+					bestRate = entry
+				end
+			end
+		end
+		add(bestCrit)
+		add(bestRate)
+		for _, entry in ipairs(picked) do
+			if weaponTypes[entry.base.type] and entry.base.implicit and entry.base.implicit ~= "" then
+				add(entry)
 				break
 			end
-		elseif isWeaponSlot then
+		end
+	elseif slotName == "Weapon 1" then
+		-- Spell: the bare evaluation cannot tell weapon types apart, so all of them are crafted
+		-- (D-045 restored this after a score-tie skip cost Spark its best weapon).
+		result = picked
+	elseif isWeaponSlot then
+		for _, entry in ipairs(picked) do
 			-- Off hand (Weapon 2). Shields/quivers/foci are usable regardless of the skill's weapon types, but a
 			-- base that deals nothing (a zero-score tie, e.g. a shield for a Bow attack) is dropped like an
 			-- unusable main-hand weapon rather than kept just because every off-hand type scored 0.
 			if entry.score > 0 then
-				local tied = entry.score == result[1].score
+				local tied = #result > 0 and entry.score == result[1].score
 				if #result < ctx.opts.baseCandidates or tied then
 					t_insert(result, entry)
 				else
 					break
 				end
 			end
-		else
-			if entry.score == result[1].score or #result >= ctx.opts.baseCandidates then
+		end
+	else
+		for _, entry in ipairs(picked) do
+			-- Armour / jewellery / quivers / belts / charms (Inc 5.1): no tie break — the old
+			-- `entry.score == result[1].score` break stopped at the first tied base even when distinct
+			-- subTypes / implicits remained (picked is keyed by type/subType/implicit). Craft up to
+			-- baseCandidates of them.
+			if #result >= ctx.opts.baseCandidates then
 				break
 			end
 			t_insert(result, entry)

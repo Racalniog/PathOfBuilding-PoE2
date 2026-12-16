@@ -223,8 +223,11 @@ describe("BuildOptimizer", function()
 		assert.is_true(three.score > 0)
 		assert.are.equals("Bow", build.itemsTab.items[build.itemsTab.slots["Weapon 1"].selItemId].base.type)
 		-- One extra candidate may only add bases that are actually usable: pre-fix this ratio was ~1.54
-		-- for Lightning Arrow (every unusable weapon type fully crafted); post-fix it is 1.0.
-		assert.is_true(three.evals <= one.evals * 1.2)
+		-- for Lightning Arrow (every unusable weapon type fully crafted). Inc 5.1 raised the floor a
+		-- little: the weapon picks now add the crit/rate/implicit category bases on top (bounded by
+		-- max(baseCandidates, 4)) and craftAffixes swap-polishes every crafted item, so bc=1 already
+		-- raises the bc=1/bc=3 eval ratio to ~1.20 (measured). The guard still catches the unusable-type blow-up.
+		assert.is_true(three.evals <= one.evals * 1.3)
 	end)
 
 	it("crafts affixes no higher tier than the character's level allows", function()
