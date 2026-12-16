@@ -3598,16 +3598,16 @@ Defects #5 and #12 each needed two complementary fixes: Group B landed the first
 - **Verification:** `TestBuildOptimizer_spec.lua` 41/0/0/0 + `TestOptimizerTab_spec.lua` 5/0/0/0;
   `reload_check_driver.py` `FAILURES: 0`; `full_suite_review.sh` `1370/0/0/0` (1185.922 s, exit=0).
 
-## D-063 — Increment 5.0: multi-fixture proof harness landed (D-060 option a)
+## D-063 ï¿½ Increment 5.0: multi-fixture proof harness landed (D-060 option a)
 
 ### Decision
 
 Phase 5 search-quality upgrades (5.1-5.4) are gated by a new spec,
 `spec/System/TestBuildOptimizerHarness_spec.lua`, that runs five deterministic
-optimizer fixtures — attack (Ranger/Deadeye Lightning Arrow), spell
+optimizer fixtures ï¿½ attack (Ranger/Deadeye Lightning Arrow), spell
 (Sorceress/Stormweaver Spark, `restarts = 2`), minion (Raging Spirits), EHP
 (Spark with `survivability = 0.5`, `recoveryHorizon = 4`), and uniques
-(Lightning Arrow with `allowUniques`, `baseCandidates = 2`) — and asserts each
+(Lightning Arrow with `allowUniques`, `baseCandidates = 2`) ï¿½ and asserts each
 fixture keeps `score >= baseline`, `evals <= baseline * 3 + 50`, and wall
 `<= baseline * 5 + 30 s`. Baselines (score / evals / os.clock CPU seconds) were
 recorded at HEAD `908685d0a` and are constants in the spec; re-recording
