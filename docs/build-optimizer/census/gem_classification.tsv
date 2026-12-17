@@ -1,0 +1,1266 @@
+scope	stat	gems	class	reason	example_gem
+active	channel_end_duration_as_%_of_use_time	40	CALC-HIGH	phase duration of channelled use time (close call)	Siege Of Sands
+active	channel_start_duration_as_%_of_use_time	16	CALC-HIGH	phase duration of channelled use time (close call)	Siege Of Sands
+active	cooldown_recovery_modifiers_also_apply_to_repeat_interval	13	CALC-HIGH	attack time / cooldown / DoT rule	Ghost Dance
+active	sand_disk_base_number_of_disks_to_create	12	CALC-HIGH	hit rate / stage scaling	Sand Scour
+active	sand_disk_hit_frequency_ms	12	CALC-HIGH	hit rate / stage scaling	Sand Scour
+active	sand_disk_final_area_of_effect_+%_final	11	CALC-HIGH	area	Sand Scour
+active	main_channelling_action_sustains_every_%_of_attack_time	9	CALC-HIGH	channelled hit cadence: hits every X% of attack/cast/use time	Cyclone
+active	twister_gain_%_elemental_damage_of_corresponding_type	8	CALC-HIGH	modifies the skill damage	Cyclone
+active	attack_speed_cannot_be_modified	7	CALC-HIGH	overrides base attack time / locks attack speed	Stampede
+active	blood_slash_number_of_waves	7	CALC-HIGH	hit rate / stage scaling	Cyclone
+active	crossbow_barrage_uses_manual_cooldown_each_time	7	CALC-HIGH	speed / cooldown	Explosive Grenade
+active	inflict_impale_X_times_on_hit	7	CALC-HIGH	ailment / debuff	Bonestorm
+active	cannot_impale	6	CALC-HIGH	removes/alters a damage, cost, projectile or area mechanic	Maligaros Perfection
+active	base_additional_damage_from_distance_+%_final	5	CALC-HIGH	damage / added damage / speed modifier	Rake
+active	global_maim_on_hit	5	CALC-HIGH	ailment / debuff	Spearfield
+active	active_skill_ground_effect_radius_+%_final_per_second	4	CALC-HIGH	area	Toxic Grenade
+active	active_skill_ground_effect_radius_+%_final_per_second_max	4	CALC-HIGH	area	Toxic Grenade
+active	bear_skills_additional_base_attack_time_when_performing_from_default_stance	4	CALC-HIGH	attack time / cooldown / DoT rule	Walking Calamity
+active	main_channelling_action_sustains_every_%_of_cast_time	4	CALC-HIGH	channelled hit cadence: hits every X% of attack/cast/use time	Incinerate
+active	overcharged_spear_detonate_number_of_beams	4	CALC-HIGH	hit rate / stage scaling	Storm Lance
+active	primal_strikes_number_of_stags	4	CALC-HIGH	hit rate / stage scaling	Primal Strikes
+active	action_attack_or_cast_time_uses_animation_length	3	CALC-HIGH	attack/cast time taken from animation length (close call)	Fangs Of Agnar
+active	active_skill_aftershock_damage_+%_final	3	CALC-HIGH	modifies the skill damage	Bear Fury Of The Mountain
+active	active_skill_base_attack_time_override	3	CALC-HIGH	overrides base attack time / locks attack speed	Stampede
+active	active_skill_consume_wind_blade_with_magnitude_+%_final_on_hit	3	CALC-HIGH	wind blade stack damage (close call)	Siege Of Sands
+active	active_skill_projectile_count_+%_final_while_dual_wielding	3	CALC-HIGH	projectile / chain / pierce / fork	Ethereal Knives
+active	blade_vortex_damage_+%_final_per_additional_impale_extracted	3	CALC-HIGH	modifies the skill damage	Maligaros Perfection
+active	blade_vortex_electified_blades_gain_damage_%_as_lightning	3	CALC-HIGH	modifies the skill damage	Maligaros Perfection
+active	blade_vortex_poisoned_blades_have_poison_effect_+%_final	3	CALC-HIGH	ailment / debuff	Maligaros Perfection
+active	blade_vortex_spectral_blades_gain_damage_%_as_chaos	3	CALC-HIGH	modifies the skill damage	Maligaros Perfection
+active	cannot_extract_impale	3	CALC-HIGH	ailment / debuff	Maligaros Perfection
+active	ember_fusillade_damage_+%_final_per_ember_fired	3	CALC-HIGH	modifies the skill damage	Ember Fusillade
+active	firestorm_bolt_frequency_+%_if_consumed_fire_infusion	3	CALC-HIGH	hit rate / stage scaling	Firestorm
+active	inflict_decay_as_dot_child_buff	3	CALC-HIGH	ailment / debuff	Profane Ritual
+active	pestilent_volley_explosion_radius_+_if_target_poisoned	3	CALC-HIGH	ailment / debuff	Pestilent Volley
+active	plant_skill_damage_+%_final_when_wet	3	CALC-HIGH	modifies the skill damage	Vine Arrow
+active	primal_strikes_stag_is_scaled_with_area_of_effect	3	CALC-HIGH	area	Primal Strikes
+active	primal_strikes_stag_stampede_damage_+%_final	3	CALC-HIGH	modifies the skill damage	Primal Strikes
+active	pustules_grow_as_though_taking_X_additional_poison_damage_per_minute_when_overgrown	3	CALC-HIGH	modifies the skill damage	Toxic Growth
+active	secondary_skill_triggered_by_primary_skill_of_gem	3	CALC-HIGH	trigger	Byrnabas Tornado Cold
+active	toxic_pustule_max_burst_damage_+%_final_from_stored_poison	3	CALC-HIGH	modifies the skill damage	Toxic Growth
+active	world_cutter_damage_+%_final_per_additional_stage	3	CALC-HIGH	modifies the skill damage	Worldcutter
+active	active_skill_compounding_ignites	2	CALC-HIGH	attack time / cooldown / DoT rule	Wyvern Flame Breath
+active	active_skill_fire_tornado_cooldown_ms	2	CALC-HIGH	speed / cooldown	Blazing Vortex
+active	active_skill_sustains_every_%_of_use_time	2	CALC-HIGH	channelled hit cadence: hits every X% of attack/cast/use time	Volcano
+active	apply_ruptured_bleeding_as_%_of_physical_damage_dealt	2	CALC-HIGH	ailment / debuff	Haemorrhage
+active	armour_break_for_%_of_ignite_damage_over_ignite_duration	2	CALC-HIGH	ailment / debuff	Molten Blast
+active	base_consume_enemy_shock_on_hit	2	CALC-HIGH	ailment / debuff	Siphoning Strike
+active	base_deal_no_damage_over_time	2	CALC-HIGH	removes/alters a damage, cost, projectile or area mechanic	Remnants Of Kalguur
+active	base_secondary_cooldown_modifiable_repeat_interval_ms	2	CALC-HIGH	attack time / cooldown / DoT rule	Beetle Swarm
+active	blade_pillar_number_of_beams_to_create	2	CALC-HIGH	hit rate / stage scaling	Blade Plunge
+active	blade_vortex_number_of_extractions_per_use_time	2	CALC-HIGH	speed / cooldown	Maligaros Perfection
+active	flicker_strike_repeat_attack_speed_+%_final	2	CALC-HIGH	speed / cooldown	Flicker Strike
+active	grim_pillars_number_of_pillars_to_create	2	CALC-HIGH	hit rate / stage scaling	Grim Pillars
+active	herald_of_blood_bleeding_effect_granted_+%	2	CALC-HIGH	ailment / debuff	Herald Of Blood
+active	incinerate_gain_stage_every_x_ms	2	CALC-HIGH	hit rate / stage scaling	Incinerate
+active	incinerate_maximum_stages	2	CALC-HIGH	hit rate / stage scaling	Incinerate
+active	inflict_%_of_damage_as_corrupted_blood_on_hit	2	CALC-HIGH	modifies the skill damage	Triggered Blood Nova From Life Flask
+active	lightning_arrow_maximum_number_of_extra_targets	2	CALC-HIGH	projectile / chain / pierce / fork	Lightning Arrow
+active	mana_tempest_empowered_spells_split_to_X_additional_targets	2	CALC-HIGH	projectile / chain / pierce / fork	Mana Tempest
+active	mana_tempest_mana_cost_%_to_add_to_cost_per_second	2	CALC-HIGH	cost / reservation	Mana Tempest
+active	meta_skill_base_costs_equals_%_total_base_costs_from_all_socketed_skills	2	CALC-HIGH	cost / reservation	Animus Splinters
+active	molten_blast_projectile_speed_as_%_of_attack_time	2	CALC-HIGH	speed / cooldown	Molten Blast
+active	overcharged_spear_base_frequency_ms	2	CALC-HIGH	hit rate / stage scaling	Storm Lance
+active	poisons_you_inflict_can_stack_infintely	2	CALC-HIGH	ailment / debuff	Vipers Bite
+active	rune_hazard_number_of_runes_to_create	2	CALC-HIGH	hit rate / stage scaling	Conductive Runes
+active	sandstorm_waltz_attack_speed_+%_final_per_stage	2	CALC-HIGH	speed / cooldown	Siege Of Sands
+active	sandstorm_waltz_max_stages	2	CALC-HIGH	hit rate / stage scaling	Siege Of Sands
+active	sandstorm_waltz_stage_gain_delay_ms	2	CALC-HIGH	hit rate / stage scaling	Siege Of Sands
+active	skill_grants_apply_X_decay_on_hit_with_non_herald_attacks	2	CALC-HIGH	ailment / debuff	Herald Of Chayula
+active	skill_is_triggered_before_trap_from_same_weapon_set	2	CALC-HIGH	trigger	Release Toxins
+active	skill_main_hand_total_attack_fire_damage_permyriad_to_add_as_unscalable_damage_to_oil_ground_ignite	2	CALC-HIGH	modifies the skill damage	Oil Grenade
+active	spearfield_maim_slows_an_additional_%	2	CALC-HIGH	ailment / debuff	Spearfield
+active	sunder_armor_break_extra_magnitude	2	CALC-HIGH	area / armour break / hit-rule modifier	Sunder
+active	tornado_shot_projectile_damage_+%_final	2	CALC-HIGH	modifies the skill damage	Tornado Shot
+active	twister_hit_interval_ms	2	CALC-HIGH	hit rate / stage scaling	Perfect Squall
+active	use_time_+_ms_if_shapeshift_required	2	CALC-HIGH	speed / cooldown	Furious Slam
+active	vine_arrow_area_of_effect_+%_final_when_wet	2	CALC-HIGH	area	Vine Arrow
+active	volcano_gain_stage_every_%_of_cast_time	2	CALC-HIGH	hit rate / stage scaling	Volcano
+active	volcano_initial_explosion_damage_+%_final_per_additional_stage	2	CALC-HIGH	modifies the skill damage	Volcano
+active	volcano_initial_explosion_number_of_additional_projectiles_per_additional_stage	2	CALC-HIGH	projectile / chain / pierce / fork	Volcano
+active	weaponmaster_trigger_buried_blade_on_slam	2	CALC-HIGH	trigger	Weaponmaster Triggered Blade Pillar
+active	winter_fusillade_maximum_number_of_stages	2	CALC-HIGH	hit rate / stage scaling	Shard Of Winter
+active	winter_fusillade_radius_+_per_stage	2	CALC-HIGH	hit rate / stage scaling	Shard Of Winter
+active	active_skill_all_elemental_exposure_compounding_magnitude	1	CALC-HIGH	ailment / debuff	Frost Bomb
+active	active_skill_all_elemental_exposure_compounding_magnitude_cap	1	CALC-HIGH	bounces/targets/ailments of the main hit	Frost Bomb
+active	active_skill_base_elemental_damage_to_deal_per_minute	1	CALC-HIGH	attack time / cooldown / DoT rule	Tornado
+active	active_skill_consume_enemy_freeze_to_gain_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Glacial Cascade
+active	active_skill_cooldown_speed_+%_while_in_stealth	1	CALC-HIGH	speed / cooldown	Shadowstep Reservation
+active	active_skill_damage_+%_final_while_dual_wielding_when_ambushing	1	CALC-HIGH	modifies the skill damage	Player Default Dagger Dagger
+active	active_skill_damage_tick_interval_ms	1	CALC-HIGH	hit rate / stage scaling	Eternal Screams
+active	active_skill_gain_%_of_damage_as_extra_chaos_per_curse_on_target	1	CALC-HIGH	modifies the skill damage	Chayulas Grasp
+active	active_skill_hit_damage_freeze_multiplier_+permyriad_final_per_1%_of_target_ailment_threshold_being_dealt_by_ignite_per_second	1	CALC-HIGH	modifies the skill damage	Frostflame Nova
+active	active_skill_ignite_proliferation_delay_ms	1	CALC-HIGH	ailment / debuff	Flamewalker
+active	additive_modifiers_to_light_radius_also_apply_to_area_of_effect	1	CALC-HIGH	removes/alters a damage, cost, projectile or area mechanic	Radiance
+active	ancestral_cry_empowered_attacks_strike_X_additional_enemies	1	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Ancestral Cry
+active	ancestral_cry_non_skill_physical_to_fire_convert_%	1	CALC-HIGH	modifies the skill damage	Ancestral Cry
+active	ancestral_cry_triggers_shockwave_every_X_units_travelled	1	CALC-HIGH	ailment / debuff	Ancestral Cry
+active	apply_X_critical_weakness_when_your_marks_activate	1	CALC-HIGH	crit	Assassins Mark
+active	apply_weakness_for_%_of_max_health_on_hit	1	CALC-HIGH	ailment / debuff	Skewer
+active	apply_x_wind_blade_stacks_on_hit	1	CALC-HIGH	wind blade stack damage (close call)	Slicing Winds
+active	area_of_effect_radius_modifiers_apply_to_projectile_speed	1	CALC-HIGH	removes/alters a damage, cost, projectile or area mechanic	Cluster Grenade
+active	arohongui_blood_moon_bleed_chance_%_per_stage	1	CALC-HIGH	ailment / debuff	Arohongui Blood Moon
+active	arohongui_blood_moon_hit_damage_freeze_multiplier_+%_while_at_maximum_stages	1	CALC-HIGH	bounces/targets/ailments of the main hit	Arohongui Blood Moon
+active	arsonist_destructive_link_%_of_life_as_fire_damage	1	CALC-HIGH	modifies the skill damage	Detonate Minion
+active	attack_speed_+%_applies_to_critical_bonus	1	CALC-HIGH	speed / cooldown	Perfect Draw
+active	attack_trigger_on_kill_%	1	CALC-HIGH	trigger	Triggered Flesh Chunks On Kill
+active	attacks_do_not_cost_mana	1	CALC-HIGH	removes/alters a damage, cost, projectile or area mechanic	Chayula Clone
+active	awakened_forest_area_of_effect_+%_final_when_wet	1	CALC-HIGH	area	Thrashing Vines
+active	base_skill_aura_buff_skill_speed_+%_to_apply	1	CALC-HIGH	speed / cooldown	Transience
+active	batwing_brume_batstorm_hit_interval_ms	1	CALC-HIGH	hit rate / stage scaling	Batwing Brume
+active	bitter_dead_action_speed_+%_final_for_rune	1	CALC-HIGH	speed / cooldown	Bitter Dead
+active	blade_pillar_beam_frequency_ms	1	CALC-HIGH	hit rate / stage scaling	Weaponmaster Triggered Blade Pillar
+active	blessing_of_lunaris_spell_damage_%_to_gain_as_cold_damage	1	CALC-HIGH	modifies the skill damage	Blessing Of Lunaris
+active	blood_hunt_X_blood_loss_consumed_for_skill_area_of_effect_+%_final	1	CALC-HIGH	area	Blood Hunt
+active	blood_hunt_skill_area_of_effect_+%_final_per_X_blood_loss_consumed_up_to_500%	1	CALC-HIGH	area	Blood Hunt
+active	blood_sacrament_enemies_in_presence_gain_%_of_your_maximum_life_as_corrupted_blood_per_second	1	CALC-HIGH	ailment / debuff	Blood Sacrifice
+active	cannot_chain_to_previous_targets	1	CALC-HIGH	removes/alters a damage, cost, projectile or area mechanic	Shield Throw Parry Dash
+active	cast_when_hit_%	1	CALC-HIGH	trigger	Blazing Glare
+active	charge_mastery_crit_chance_+%_with_power_charges	1	CALC-HIGH	crit	Charge Regulation
+active	cold_damage_can_inflict_bleeding	1	CALC-HIGH	ailment / debuff	Arctic Cyclone
+active	consume_x_time_infused_sand_to_trigger_sand_siege_time_freeze_on_use	1	CALC-HIGH	ailment / debuff	Siege Of Time
+active	contagion_spread_magnitude_+%_final	1	CALC-HIGH	damage / added damage / speed modifier	Contagion
+active	contingency_plan_additional_traps_to_attempt_to_throw	1	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Contingency Plan
+active	contingency_plan_trap_cooldown_speed_granted_+%	1	CALC-HIGH	speed / cooldown	Contingency Plan
+active	critical_weakness_effect_+%	1	CALC-HIGH	crit	Assassins Mark
+active	crushing_earth_area_of_effect_+%_final_per_stage	1	CALC-HIGH	area	Crushing Earth
+active	crushing_earth_damage_+%_final_per_stage	1	CALC-HIGH	modifies the skill damage	Crushing Earth
+active	crushing_earth_max_stages	1	CALC-HIGH	hit rate / stage scaling	Crushing Earth
+active	crushing_earth_max_stages_per_additional_projectile	1	CALC-HIGH	projectile / chain / pierce / fork	Crushing Earth
+active	damage_+%_final_if_this_skill_consumed_time_infused_sand	1	CALC-HIGH	modifies the skill damage	Siege Of Time
+active	damage_+%_final_per_sacrificial_flame_stack	1	CALC-HIGH	modifies the skill damage	Infernal Step
+active	dark_whispers_cry_gain_all_damage_%_as_chaos	1	CALC-HIGH	modifies the skill damage	Whispers Of The Damned
+active	demon_shade_buff_damage_+%_per_darkness_consumed	1	CALC-HIGH	modifies the skill damage	Nightmare
+active	detonating_arrow_all_damage_%_to_gain_as_fire_per_stage	1	CALC-HIGH	modifies the skill damage	Detonating Arrow
+active	double_number_of_projectiles_from_dual_wielding	1	CALC-HIGH	removes/alters a damage, cost, projectile or area mechanic	Molten Blast
+active	emergency_reload_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Emergency Reload
+active	empower_barrage_cooldown_%_of_attack_time	1	CALC-HIGH	speed / cooldown	Barrage
+active	empowered_barrage_maximum_cooldown_ms	1	CALC-HIGH	speed / cooldown	Barrage
+active	engulfed_in_darkness_triggered_on_hit_with_chaos_skill	1	CALC-HIGH	trigger	Engulf In Darkness From Hit With Chaos Skills Player
+active	eviscerate_additional_flickers_from_magic_kills	1	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Sword Eviscerate
+active	eviscerate_additional_flickers_from_normal_kills	1	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Sword Eviscerate
+active	eviscerate_additional_flickers_from_rare_and_unique_kills	1	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Sword Eviscerate
+active	eviscerate_attack_speed_+%_final_while_flickering	1	CALC-HIGH	speed / cooldown	Sword Eviscerate
+active	eviscerate_number_of_flickers_per_frenzy_charges_consumed	1	CALC-HIGH	hit rate / stage scaling	Sword Eviscerate
+active	exploit_debuff_attack_damage_to_convert_to_magnitude_%	1	CALC-HIGH	modifies the skill damage	Vaulting Impact
+active	eye_of_winter_first_hit_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Eye Of Winter
+active	feral_invocation_gain_1_energy_per_X_mana_spent	1	CALC-HIGH	trigger	Feral Invocation
+active	flame_link_added_fire_attack_damage_from_life_%	1	CALC-HIGH	modifies the skill damage	Holyflame Link
+active	flame_link_minimum_fire_attack_damage	1	CALC-HIGH	damage / added damage / speed modifier	Holyflame Link
+active	flamewalker_ignite_proliferation_radius	1	CALC-HIGH	ailment / debuff	Flamewalker
+active	from_stealth_batswarm_duration_+%_final	1	CALC-HIGH	duration	Batwing Brume
+active	frost_darts_explode_creates_X_mortars	1	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Frost Darts
+active	fungal_terrain_spore_cloud_physical_damage_per_minute	1	CALC-HIGH	modifies the skill damage	Fungal Terrain
+active	gain_idle_hands_per_number_of_different_spells_used_in_last_x_seconds_by_clone	1	CALC-HIGH	damage / added damage / speed modifier	Idle Hands
+active	herald_of_ash_%_overkill_damage_as_fire_attack_damage	1	CALC-HIGH	damage / added damage / speed modifier	Herald Of Ash
+active	hexblast_area_of_effect_+%_final_while_curse_is_50%_expired	1	CALC-HIGH	area	Hexblast
+active	hexblast_damage_+%_final_while_curse_is_50%_expired	1	CALC-HIGH	modifies the skill damage	Hexblast
+active	ice_volcano_eruption_additional_ice_fragment_projectiles	1	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Fragments Of The Past
+active	impales_are_spectral	1	CALC-HIGH	ailment / debuff	Ethereal Knives
+active	incinerate_applies_%_exposure_if_consumed_fire_infusion	1	CALC-HIGH	ailment / debuff	Candlemakers Incinerate
+active	incinerate_base_area_of_effect_radius_+%_if_consumed_fire_infusion	1	CALC-HIGH	area	Candlemakers Incinerate
+active	incinerate_damage_+%_final_per_stage	1	CALC-HIGH	modifies the skill damage	Candlemakers Incinerate
+active	lightning_conduit_x_additional_strikes_if_consumed_a_shock	1	CALC-HIGH	ailment / debuff	Lightning Conduit
+active	lightning_spear_additional_number_to_split_when_charged	1	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Lightning Spear
+active	machinations_area_of_effect_+%_final	1	CALC-HIGH	area	Detonate
+active	machinations_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Detonate
+active	mantra_of_destruction_grant_all_damage_%_to_gain_as_chaos_with_attacks	1	CALC-HIGH	modifies the skill damage	Mantra Of Destruction
+active	mantra_of_destruction_purple_flame_all_damage_%_gained_as_chaos	1	CALC-HIGH	modifies the skill damage	Mantra Of Destruction
+active	meta_demon_cast_speed_multiplier_+%	1	CALC-HIGH	speed / cooldown	Dead Ringer
+active	meta_demon_caster_supported_skills_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Dead Ringer
+active	modifiers_to_mark_effect_also_apply_to_critical_weakness	1	CALC-HIGH	crit	Assassins Mark
+active	num_additional_projectiles_per_darkness_consumed	1	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Whirling Blades
+active	number_of_additional_chains_when_ambushing	1	CALC-HIGH	projectile / chain / pierce / fork	Cobra Lash
+active	number_of_projectiles_override	1	CALC-HIGH	projectile / chain / pierce / fork	Crushing Earth
+active	passions_rebuke_base_flicker_count	1	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Infernal Step
+active	passions_rebuke_extra_flickers_per_sacrificial_flame_stack	1	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Infernal Step
+active	perforate_area_of_effect_+%_final_with_two_handed_weapon	1	CALC-HIGH	area	Perforate
+active	perforate_drill_hit_frequency_ms	1	CALC-HIGH	hit rate / stage scaling	Perforate
+active	phantasmal_eye_spawn_surpassing_chance_on_kill_%_per_monster_power	1	CALC-HIGH	trigger	Lightless Stalker
+active	plague_bearer_gains_%_of_damage_from_inflicted_poisons	1	CALC-HIGH	ailment / debuff	Plague Bearer
+active	plunging_blade_damage_+%_final_at_max_charge	1	CALC-HIGH	modifies the skill damage	Blade Plunge
+active	plunging_blade_explosion_base_radius_+_at_max_charge	1	CALC-HIGH	area / armour break / hit-rule modifier	Blade Plunge
+active	plunging_blade_explosion_inflict_bleeding_on_hit_when_coated_in_blood	1	CALC-HIGH	ailment / debuff	Blade Plunge
+active	plunging_blade_physical_damage_%_to_convert_to_lightning_when_blade_is_charged	1	CALC-HIGH	modifies the skill damage	Blade Plunge
+active	poison_vine_arrow_vine_stored_poison_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Vine Arrow
+active	pyromantic_pact_all_damage_%_to_gain_as_fire_to_grant_to_non_channelling_spells_per_100_current_mana	1	CALC-HIGH	modifies the skill damage	Pyromantic Pact
+active	pyromantic_pact_max_mana_permyriad_to_add_to_non_channelled_spell_mana_cost	1	CALC-HIGH	cost / reservation	Pyromantic Pact
+active	sand_disks_unaffected_by_modifiers_to_number_of_disks	1	CALC-HIGH	hit rate / stage scaling	Blade Plunge
+active	sand_vortex_duration_+%_final_per_newly_created_disk_radius	1	CALC-HIGH	duration	Sandblast
+active	sand_vortex_maximum_duration_+%_final_per_newly_created_disk_radius	1	CALC-HIGH	duration	Sandblast
+active	sandstorm_swipe_nova_radius_+_per_stage	1	CALC-HIGH	hit rate / stage scaling	Whirling Slash
+active	seismic_cry_slam_skill_additional_aftershocks	1	CALC-HIGH	ailment / debuff	Seismic Cry
+active	serpent_bearer_maximum_stored_poison_damage	1	CALC-HIGH	ailment / debuff	Serpent Bearer
+active	shearing_bolts_number_of_empowered_attacks	1	CALC-HIGH	damage / added damage / speed modifier	Ice Tipped Arrows
+active	shield_wall_damage_+%_final_when_slammed	1	CALC-HIGH	modifies the skill damage	Shield Wall
+active	shockchain_arrow_X_additional_chains_on_first_hitting_shocked_or_electrocuted_enemy	1	CALC-HIGH	projectile / chain / pierce / fork	Shockchain Arrow
+active	skill_area_of_effect_+%_final_if_sprinted_recently	1	CALC-HIGH	area	Thunderous Impact
+active	skill_base_drench_on_hit_duration_ms	1	CALC-HIGH	duration	Tasalios Charge
+active	skill_buff_grants_damage_over_time_+%_final	1	CALC-HIGH	damage / added damage / speed modifier	Ascendancy Covenant Of Ghorr
+active	skill_buff_grants_jagged_edge_base_buff_duration_ms	1	CALC-HIGH	duration	Jagged Edge
+active	skill_buff_grants_jagged_edge_melee_attack_maximum_added_physical_damage	1	CALC-HIGH	modifies the skill damage	Jagged Edge
+active	skill_buff_grants_jagged_edge_melee_attack_minimum_added_physical_damage	1	CALC-HIGH	modifies the skill damage	Jagged Edge
+active	skill_buff_grants_spell_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Ascendancy Covenant Of Beidat
+active	skill_buff_maximum_added_attack_lightning_damage_to_grant	1	CALC-HIGH	modifies the skill damage	Shock And Awe
+active	skill_buff_minimum_added_attack_lightning_damage_to_grant	1	CALC-HIGH	modifies the skill damage	Shock And Awe
+active	skill_charged_sword_buff_minimum_physical_damage	1	CALC-HIGH	damage / added damage / speed modifier	Slicing Winds
+active	skill_deal_X_chaos_damage_per_decay_consumed	1	CALC-HIGH	ailment / debuff	Herald Of Chayula
+active	skill_echoing_strikes_spawn_x_duplicants	1	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Echoing Strikes
+active	skill_echoing_strikes_spawn_x_duplicants_per_frenzy_charge_consumed	1	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Echoing Strikes
+active	skill_empowers_next_x_melee_attacks	1	CALC-HIGH	area / armour break / hit-rule modifier	Mantra Of Destruction
+active	skill_grants_%_of_physical_hit_damage_you_deal_causes_additional_blood_loss	1	CALC-HIGH	modifies the skill damage	Weaponmaster Blood Loss Reservation
+active	skill_herald_bleeding_enemies_explode_for_%_blood_loss_as_unscalable_physical_damage	1	CALC-HIGH	modifies the skill damage	Herald Of Blood
+active	skill_is_triggered_after_trap_from_same_weapon_set	1	CALC-HIGH	trigger	Trap Conduit
+active	skill_is_triggered_when_your_hazard_triggers	1	CALC-HIGH	trigger	Ascendancy Release Darts
+active	skill_kill_zone_damage_+%_final_per_flicker	1	CALC-HIGH	modifies the skill damage	Sword Eviscerate
+active	skill_leylines_all_damage_%_to_gain_as_fire	1	CALC-HIGH	modifies the skill damage	Oaksworn Flame
+active	skill_leylines_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Leylines
+active	skill_no_cost_or_reservation	1	CALC-HIGH	cost / reservation	Triggered Toxic Pustule On Poison
+active	skill_riptide_explosion_damage_+%_final_per_target_monster_power	1	CALC-HIGH	modifies the skill damage	Tasalios Charge
+active	skill_speed_+%_from_idle_hands_per_number_of_different_spells_used_in_last_x_seconds_by_clone	1	CALC-HIGH	speed / cooldown	Idle Hands
+active	slam_aftershocks_+_if_sprinted_recently	1	CALC-HIGH	ailment / debuff	Thunderous Impact
+active	solar_orb_base_pulse_frequency_ms	1	CALC-HIGH	hit rate / stage scaling	Geyser
+active	solaris_spear_ground_expands_to_+%_final_by_skill_end	1	CALC-HIGH	area / armour break / hit-rule modifier	Spear Of Solaris
+active	spellflux_frequency_+%_final_per_socketed_valid_spell	1	CALC-HIGH	hit rate / stage scaling	Idle Hands
+active	sulphite_grenade_spire_mined_buff_non_skill_base_all_damage_%_to_gain_as_lightning	1	CALC-HIGH	modifies the skill damage	Sulphite Grenade
+active	support_blood_nova_%_of_current_life_consumed	1	CALC-HIGH	damage / added damage / speed modifier	Triggered Blood Nova From Life Flask
+active	sword_assault_surpassing_chance_%_to_generate_another_blade_per_additional_projectile	1	CALC-HIGH	projectile / chain / pierce / fork	Seething Metal
+active	sword_slam_maximum_number_of_stages	1	CALC-HIGH	hit rate / stage scaling	Worldcutter
+active	take_x_fire_damage_per_sacrificial_flame_stack_on_skill_use	1	CALC-HIGH	modifies the skill damage	Infernal Step
+active	thrashing_vines_base_retarget_frequency_ms	1	CALC-HIGH	hit rate / stage scaling	Thrashing Vines
+active	toxic_domain_mana_cost_+%	1	CALC-HIGH	cost / reservation	Toxic Domain
+active	trigger_anchor_drop_%	1	CALC-HIGH	trigger	Anchor Drop
+active	trigger_eternal_mana_tempest_chance_%	1	CALC-HIGH	trigger	Eternal Mana Tempest
+active	trigger_eternal_screams_on_applying_pin_chance_%	1	CALC-HIGH	trigger	Eternal Screams
+active	trigger_geyser_chance_%	1	CALC-HIGH	trigger	Geyser
+active	trigger_on_slam_%_chance	1	CALC-HIGH	trigger	Triggered Skittering Stone On Slam
+active	triggered_blood_moon_crystals_physical_damage_equal_to_x_permilliage_of_remaining_bleed_damage	1	CALC-HIGH	ailment / debuff	Triggered Blood Moon Crystal
+active	triggered_buried_blade_on_hit_from_frenzy_charge_spent	1	CALC-HIGH	trigger	Triggered Buried Blade From Frenzy Charge
+active	triggered_by_fidelio_unique_mark_activation	1	CALC-HIGH	trigger	Curtain Call
+active	triggered_by_shattered_moon_unique_wand	1	CALC-HIGH	trigger	Triggered Blood Moon Crystal
+active	triggered_moonbeam_on_hit_from_power_charge_spent	1	CALC-HIGH	trigger	Triggered Moonbeam From Power Charge
+active	triggered_on_poison	1	CALC-HIGH	ailment / debuff	Triggered Toxic Pustule On Poison
+active	triskelion_cascade_cooldown_%_of_cast_time	1	CALC-HIGH	speed / cooldown	Triskelion Cascade
+active	triskelion_cascade_next_skill_area_of_effect_+%_final	1	CALC-HIGH	area	Triskelion Cascade
+active	triskelion_cascade_next_skill_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Triskelion Cascade
+active	upheaval_number_of_spikes	1	CALC-HIGH	number of spikes / hits per use	Glacial Cascade
+active	viper_bite_expected_ailment_threshold_%_poison_damage_to_create_serpent	1	CALC-HIGH	ailment / debuff	Vipers Bite
+active	volcano_fires_projectiles_every_x_ms	1	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Volcano
+active	volcano_maximum_number_of_stages	1	CALC-HIGH	hit rate / stage scaling	Volcano
+active	warcry_grant_break_X_armour_on_hit	1	CALC-HIGH	area / armour break / hit-rule modifier	Ferocious Roar
+active	wing_blast_shockwave_damage_+%_final_if_created_from_unique	1	CALC-HIGH	modifies the skill damage	Wing Blast
+active	wolf_lunar_blessing_all_damage_%_to_gain_as_cold_damage	1	CALC-HIGH	modifies the skill damage	Wolf Lunar Blessing
+active	wolf_lunar_blessing_beam_attack_extra_beams_to_trigger	1	CALC-HIGH	trigger	Triggered Moonbeam From Power Charge
+active	wolf_warcry_apply_effect_on_freeze	1	CALC-HIGH	ailment / debuff	Wolf Arctic Howl
+active	wolf_warcry_buff_cold_damage_max_per_5_power_up_to_cap	1	CALC-HIGH	modifies the skill damage	Wolf Arctic Howl
+active	wolf_warcry_buff_cold_damage_min_per_5_power_up_to_cap	1	CALC-HIGH	modifies the skill damage	Wolf Arctic Howl
+active	wolf_warcry_empowered_attack_cold_damage_max_per_5_power_up_to_cap	1	CALC-HIGH	modifies the skill damage	Wolf Arctic Howl
+active	wolf_warcry_empowered_attack_cold_damage_min_per_5_power_up_to_cap	1	CALC-HIGH	modifies the skill damage	Wolf Arctic Howl
+active	world_cutter_melee_range_+_per_stage	1	CALC-HIGH	hit rate / stage scaling	Worldcutter
+active	world_cutter_sand_hit_frequency_ms	1	CALC-HIGH	hit rate / stage scaling	Worldcutter
+active	wyvern_devour_far_target_attack_speed_+%_final	1	CALC-HIGH	speed / cooldown	Wyvern Devour
+active	wyvern_devour_near_target_attack_speed_+%_final	1	CALC-HIGH	speed / cooldown	Wyvern Devour
+active	zero_projectiles_if_no_power_charges	1	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Falling Thunder
+active	channel_start_lock_cancelling_of_attack_time_%	23	CALC-LOW	timing / geometry detail	Cyclone
+active	display_causes_shockwave_when_readied	16	CALC-LOW	timing / geometry detail	Player Default1 HSword
+active	skill_can_add_multiple_charges_per_action	14	CALC-LOW	timing / geometry detail	Herald Of Ice
+active	ballistic_projectiles_always_bounce	13	CALC-LOW	minion / summon / defence / utility detail	Explosive Grenade
+active	skill_cannot_be_stunned	11	CALC-LOW	defence / recovery / stun / minion / utility	Tempest Bell
+active	hazard_damage_+%_final_for_first_500_ms_when_not_killed_by_self	9	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Spearfield
+active	cannot_damage_bell_or_anvil	8	CALC-LOW	defence / recovery / stun / minion / utility	Tempest Bell
+active	quality_display_active_skill_ground_effect_radius_+%_final_per_second_max_is_gem	8	CALC-LOW	timing / geometry detail	Toxic Grenade
+active	base_osm_duration	7	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Ice Tipped Arrows
+active	branched_blade_pillar_fissures_do_not_create_blades	7	CALC-LOW	minion / summon / defence / utility detail	Earthrend
+active	consume_parried_on_hit	7	CALC-LOW	minion / summon / defence / utility detail	Bloodied Blade
+active	generic_knockback_+%_final_at_max_distance	7	CALC-LOW	defence / recovery / stun / minion / utility	Wyvern Devour
+active	generic_knockback_+%_final_at_min_distance	7	CALC-LOW	defence / recovery / stun / minion / utility	Wyvern Devour
+active	skill_curses_cannot_apply_to_targets_above_level	7	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Repulsion
+active	warcry_minimum_benefit_if_monster_power_present	7	CALC-LOW	minion / summon / defence / utility detail	Infernall Cry
+active	always_light_stun	6	CALC-LOW	defence / recovery / stun / minion / utility	Kinetic Overload
+active	base_knockback_distance	6	CALC-LOW	defence / recovery / stun / minion / utility	Wind Serpents Fury
+active	cyclone_empower_duration_ms	6	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Cyclone
+active	cyclone_sand_coating_disk_frequency_ms	6	CALC-LOW	timing / geometry detail	Cyclone
+active	display_thrown_weapon_is_unusable	6	CALC-LOW	timing / geometry detail	Redblade Forge
+active	skill_minimum_use_time_ms	6	CALC-LOW	timing / geometry detail	Thunderous Leap
+active	active_block_cannot_be_stunned	5	CALC-LOW	defence / recovery / stun / minion / utility	Mounted Charge
+active	base_maximum_active_block_distance_for_non_projectiles	5	CALC-LOW	defence / recovery / stun / minion / utility	Parry Sword
+active	base_maximum_active_block_distance_for_projectiles	5	CALC-LOW	defence / recovery / stun / minion / utility	Parry Sword
+active	blazing_cluster_maximum_number_of_projectiles_allowed	5	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Ember Fusillade
+active	cultural_standard_limit	5	CALC-LOW	instance / stack / cap limit	Cultural Banner Ezomyte
+active	fissures_nova	5	CALC-LOW	minion / summon / defence / utility detail	Blade Plunge
+active	killing_blows_will_slice_enemies	5	CALC-LOW	minion / summon / defence / utility detail	Siege Of Sands
+active	number_of_marks_allowed_per_type	5	CALC-LOW	instance / stack / cap limit	Assassins Mark
+active	skill_base_oil_movement_speed_+%_final_to_apply	5	CALC-LOW	minion / summon / defence / utility detail	Oil Grenade
+active	triggered_buried_blades_use_both_hands_while_dual_wielding	5	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Blade Plunge
+active	active_skill_generates_mp_%_glory_per_attack_hit	4	CALC-LOW	defence / recovery / stun / minion / utility	Mounted Charge
+active	base_cultural_banner_initial_spawned_object_count	4	CALC-LOW	defence / recovery / stun / minion / utility	Cultural Banner Karui
+active	base_maximum_channel_time_ms	4	CALC-LOW	minion / companion / crafting detail	Blade Plunge
+active	base_number_of_overcharged_spears_allowed	4	CALC-LOW	instance / stack / cap limit	Storm Lance
+active	base_number_of_tornado_shots_allowed	4	CALC-LOW	instance / stack / cap limit	Tornado Shot
+active	cannot_heavy_stun	4	CALC-LOW	defence / recovery / stun / minion / utility	Boneshatter
+active	combo_only_stacks_from_hits_with_weapon_restriction	4	CALC-LOW	minion / summon / defence / utility detail	Tempest Bell
+active	display_fake_attack_hit_gas_poison	4	CALC-LOW	timing / geometry detail	Toxic Grenade
+active	elemental_sundering_number_of_explosion_allowed	4	CALC-LOW	instance / stack / cap limit	Elemental Sundering
+active	frost_wall_damage_taken_+%_final_from_enemies	4	CALC-LOW	defence / recovery / stun / minion / utility	Frozen Locus
+active	gathering_storm_perfect_aoe_limit	4	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Gathering Storm
+active	skill_unscalable_fall_time_ms	4	CALC-LOW	timing / geometry detail	Hammer Of The Gods
+active	snap_maximum_proliferation_depth	4	CALC-LOW	instance / stack / cap limit	Snap
+active	stun_threshold_+%_final_while_performing_action	4	CALC-LOW	defence / recovery / stun / minion / utility	Parry Sword
+active	tornado_shot_number_of_hits_allowed	4	CALC-LOW	instance / stack / cap limit	Tornado Shot
+active	tornado_shot_projectile_range	4	CALC-LOW	minion / summon / defence / utility detail	Tornado Shot
+active	active_skill_hidden_minion_damage_+%_final	3	CALC-LOW	defence / recovery / stun / minion / utility	Soul Crystal
+active	animation_cancelling_lockout_time_+%	3	CALC-LOW	animation timing, not modelled	Rapid Assault
+active	ball_lightning_infused_acceleration	3	CALC-LOW	minion / summon / defence / utility detail	Ball Lightning
+active	ball_lightning_infused_burning_ground_interval_ms	3	CALC-LOW	minion / summon / defence / utility detail	Ball Lightning
+active	base_maximum_number_of_blade_pillars_allowed	3	CALC-LOW	instance / stack / cap limit	Triggered Buried Blade From Frenzy Charge
+active	base_number_of_remote_spear_mines_allowed	3	CALC-LOW	instance / stack / cap limit	Explosive Spear
+active	base_number_of_sigil_of_power_allowed	3	CALC-LOW	instance / stack / cap limit	Ascendancy Covenant Of Beidat
+active	base_number_of_tempest_bells_allowed	3	CALC-LOW	instance / stack / cap limit	Tempest Bell
+active	bell_hit_limit	3	CALC-LOW	defence / recovery / stun / minion / utility	Tempest Bell
+active	blade_vortex_remove_up_to_X_impale_stacks_from_corpses	3	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Blade Vortex
+active	channel_skill_start_animation_duration_override_ms	3	CALC-LOW	animation timing, not modelled	Mounted Charge
+active	damage_+%_final_per_skill_socketed_into_minion_gem	3	CALC-LOW	defence / recovery / stun / minion / utility	Demon Magus
+active	destroy_frost_wall_segment_on_hit	3	CALC-LOW	minion / summon / defence / utility detail	Fangs Of Agnar
+active	firestorm_max_number_of_storms	3	CALC-LOW	instance / stack / cap limit	Firestorm
+active	infusions_have_infinite_pickup_range	3	CALC-LOW	minion / summon / defence / utility detail	Living Bomb Player
+active	lightning_rod_number_of_chains_allowed	3	CALC-LOW	chain/pierce geometry or niche condition	Lightning Rod
+active	mounted_charge_buff_cultural_banner_cooldown_speed_+%	3	CALC-LOW	defence / recovery / stun / minion / utility	Mounted Charge
+active	mounted_charge_movement_speed_+%	3	CALC-LOW	minion / summon / defence / utility detail	Mounted Charge
+active	number_of_lightning_rods_allowed	3	CALC-LOW	instance / stack / cap limit	Lightning Rod
+active	primal_strikes_stag_volley_spacing	3	CALC-LOW	minion / summon / defence / utility detail	Primal Strikes
+active	pvp_skill_dot_attack_time_override_ms	3	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Contagion
+active	skill_leylines_density_per_myriad	3	CALC-LOW	minion / summon / defence / utility detail	Leylines
+active	skill_leylines_minimum_distance_between_leyline_ground_units	3	CALC-LOW	minion / summon / defence / utility detail	Leylines
+active	skill_leylines_reveal_radius	3	CALC-LOW	minion / summon / defence / utility detail	Leylines
+active	skill_minion_summon_delay_interval_ms	3	CALC-LOW	defence / recovery / stun / minion / utility	Wolf Pack
+active	skill_raging_spirit_per_x_radius	3	CALC-LOW	minion / summon / defence / utility detail	Raging Spirits
+active	skill_raging_spirits_max_per_action	3	CALC-LOW	instance / stack / cap limit	Raging Spirits
+active	skill_track_enemy_blood_loss	3	CALC-LOW	minion / summon / defence / utility detail	Rending Dash
+active	squish_dynamic_minion_effects_levels_if_level_insufficient	3	CALC-LOW	minion / companion / crafting detail	Demon Magus
+active	tornado_movement_speed_+%_final	3	CALC-LOW	minion / summon / defence / utility detail	Byrnabas Tornado Cold
+active	tornado_slow_%_at_max_range	3	CALC-LOW	minion / summon / defence / utility detail	Byrnabas Tornado Cold
+active	toxic_pustule_duration_expires_1%_faster_per_x_poison_millidamage_taken	3	CALC-LOW	defence / recovery / stun / minion / utility	Toxic Growth
+active	toxic_pustule_max_additional_burst_base_radius_+	3	CALC-LOW	minion / summon / defence / utility detail	Toxic Growth
+active	toxic_pustule_poison_damage_taken_for_max_damage_and_area_bonus	3	CALC-LOW	defence / recovery / stun / minion / utility	Toxic Growth
+active	twister_base_movement_speed	3	CALC-LOW	minion / summon / defence / utility detail	Twister
+active	verisium_comet_number_of_minions_to_create	3	CALC-LOW	defence / recovery / stun / minion / utility	Skyfall
+active	active_skill_base_slow_debuff_movement_speed_+%_final	2	CALC-LOW	minion / summon / defence / utility detail	Whirling Slash
+active	active_skill_cannot_manually_reload	2	CALC-LOW	minion / summon / defence / utility detail	Hailstorm Rounds
+active	active_skill_consumes_a_verisium_infusion	2	CALC-LOW	minion / summon / defence / utility detail	Skyfall
+active	active_skill_hits_have_a_fresh_source_frame_index	2	CALC-LOW	minion / summon / defence / utility detail	Blade Vortex
+active	active_skill_knockback_distance_+%_final	2	CALC-LOW	defence / recovery / stun / minion / utility	Engage
+active	active_skill_knockback_distance_+%_final_while_dual_wielding	2	CALC-LOW	defence / recovery / stun / minion / utility	Engage
+active	active_skill_minion_mana_cost_+%_final	2	CALC-LOW	minion / companion / crafting detail	Demon Magus
+active	allow_minion_to_slam_as_a_player	2	CALC-LOW	minion / companion / crafting detail	Squire Companion
+active	allow_minion_to_warcry_as_a_player	2	CALC-LOW	minion / companion / crafting detail	Squire Companion
+active	always_chain_from_cursed_enemies	2	CALC-LOW	chain/pierce geometry or niche condition	Coiling Bolts
+active	arc_chain_distance	2	CALC-LOW	chain/pierce geometry or niche condition	Orb Of Storms
+active	archon_chayula_storm_movement_speed	2	CALC-LOW	minion / summon / defence / utility detail	Byrnabas Tornado Cold
+active	archon_of_chayula_chase_enemies_for_ms	2	CALC-LOW	minion / summon / defence / utility detail	Byrnabas Tornado Cold
+active	base_breach_hand_mine_limit	2	CALC-LOW	instance / stack / cap limit	Chayulas Grasp
+active	base_number_of_earthquakes_allowed	2	CALC-LOW	instance / stack / cap limit	Earthquake
+active	base_number_of_entangle_roots_allowed	2	CALC-LOW	instance / stack / cap limit	Entangle
+active	base_number_of_frozen_locus_allowed	2	CALC-LOW	instance / stack / cap limit	Frozen Locus
+active	base_number_of_grim_pillars_allowed	2	CALC-LOW	instance / stack / cap limit	Grim Pillars
+active	base_number_of_verisium_octopus_minions_allowed	2	CALC-LOW	defence / recovery / stun / minion / utility	Skyfall
+active	base_skill_buff_life_regeneration_rate_per_minute_to_apply	2	CALC-LOW	defence / recovery / stun / minion / utility	Bastion Of Light
+active	base_skill_buff_movement_speed_+%_to_apply	2	CALC-LOW	minion / summon / defence / utility detail	Bastion Of Light
+active	blade_vortex_blade_hits_vs_normal_and_magic_monsters_use_+%_durability	2	CALC-LOW	instance / stack / cap limit	Blade Vortex
+active	blade_vortex_blade_rotation_degrees_per_second	2	CALC-LOW	minion / summon / defence / utility detail	Blade Vortex
+active	blade_vortex_maximum_number_of_hits_per_blade	2	CALC-LOW	instance / stack / cap limit	Blade Vortex
+active	blade_vortex_number_of_segments	2	CALC-LOW	minion / summon / defence / utility detail	Blade Vortex
+active	bonespear_field_maximum_active_spears	2	CALC-LOW	instance / stack / cap limit	Bonespear Field
+active	breach_hand_mine_arming_delay_ms	2	CALC-LOW	minion / summon / defence / utility detail	Chayulas Grasp
+active	breach_hand_mine_trigger_radius	2	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Chayulas Grasp
+active	brinerot_conduit_maximum_durability	2	CALC-LOW	instance / stack / cap limit	Brinerot Conduit
+active	cannot_daze	2	CALC-LOW	defence / recovery / stun / minion / utility	Vaulting Impact
+active	cascade_attack_radius_per_stage_+1_per_100	2	CALC-LOW	timing / geometry detail	Glacial Cascade
+active	chaining_range_+%	2	CALC-LOW	chain/pierce geometry or niche condition	Coiling Bolts
+active	channelled_skill_suppress_ongoing_rage_cost_for_first_X_ms	2	CALC-LOW	defence / recovery / stun / minion / utility	Bear Rampage
+active	cyclone_blood_coating_wave_frequency_ms	2	CALC-LOW	timing / geometry detail	Cyclone
+active	cyclone_blood_wave_scale_display_stat	2	CALC-LOW	timing / geometry detail	Cyclone
+active	electric_spit_maximum_secondary_explosions	2	CALC-LOW	instance / stack / cap limit	Oil Barrage
+active	entangle_apply_vines_every_X_ms	2	CALC-LOW	minion / summon / defence / utility detail	Entangle
+active	forge_hammer_hammer_speed	2	CALC-LOW	minion / summon / defence / utility detail	Forge Hammer
+active	forge_hammer_maximum_hammers	2	CALC-LOW	instance / stack / cap limit	Forge Hammer
+active	frozen_locus_stat_suppression	2	CALC-LOW	defence / recovery / stun / minion / utility	Frozen Locus
+active	fungal_terrain_maximum_mushrooms	2	CALC-LOW	instance / stack / cap limit	Fungal Terrain
+active	fungal_terrain_number_of_mushrooms_per_use	2	CALC-LOW	minion / summon / defence / utility detail	Fungal Terrain
+active	glory_generated_from_unique_monsters_+%_final	2	CALC-LOW	defence / recovery / stun / minion / utility	Mounted Charge
+active	has_freeze_cull	2	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Wolf Arctic Howl
+active	ice_crystals_damage_+%_final_for_first_500_ms_when_not_killed_by_self	2	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Frost Wall
+active	ice_nova_number_of_frost_bolts_to_cast_on	2	CALC-LOW	minion / summon / defence / utility detail	Ice Nova
+active	incinerate_fuel_gain_per_mana_spent	2	CALC-LOW	minion / summon / defence / utility detail	Incinerate
+active	incinerate_maximum_fuel	2	CALC-LOW	instance / stack / cap limit	Incinerate
+active	incinerate_minimum_fuel_to_use	2	CALC-LOW	minion / summon / defence / utility detail	Incinerate
+active	knockback_distance_+%_final_vs_unique_enemies	2	CALC-LOW	defence / recovery / stun / minion / utility	Wind Serpents Fury
+active	minion_aggro_radius_+%	2	CALC-LOW	minion / companion / crafting detail	Unearth
+active	monster_no_life_es_scaling_from_rarity	2	CALC-LOW	minion / companion / crafting detail	Soul Crystal
+active	mutewind_slam_trigger_delay_ms	2	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Mutewind Tempest
+active	number_of_allowed_firewalls	2	CALC-LOW	instance / stack / cap limit	Flame Wall
+active	number_of_allowed_maligaros_perfection_stacks	2	CALC-LOW	instance / stack / cap limit	Maligaros Perfection
+active	number_of_poisonbloom_arrow_bloom_allowed	2	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Toxic Growth
+active	number_of_vine_arrow_pod_allowed	2	CALC-LOW	instance / stack / cap limit	Vine Arrow
+active	projectiles_can_shotgun	2	CALC-LOW	timing / geometry detail	Ethereal Knives
+active	redblade_forge_maximum_durability	2	CALC-LOW	instance / stack / cap limit	Redblade Forge
+active	redblade_forge_stack_interval_ms	2	CALC-LOW	minion / summon / defence / utility detail	Redblade Forge
+active	rune_hazard_arming_time_ms	2	CALC-LOW	minion / summon / defence / utility detail	Conductive Runes
+active	rune_hazard_base_number_of_runes_allowed	2	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Conductive Runes
+active	rune_hazard_detonate_time_ms	2	CALC-LOW	minion / summon / defence / utility detail	Conductive Runes
+active	sand_disks_do_not_move	2	CALC-LOW	minion / summon / defence / utility detail	Blade Plunge
+active	sand_disks_use_both_hands_while_dual_wielding	2	CALC-LOW	minion / summon / defence / utility detail	Blade Plunge
+active	skill_added_attack_time_by_distance_ms	2	CALC-LOW	timing / geometry detail	Wyvern Devour
+active	skill_cannot_gain_rage_during_use	2	CALC-LOW	defence / recovery / stun / minion / utility	Bear Rampage
+active	skill_leylines_lifetime_ms	2	CALC-LOW	minion / summon / defence / utility detail	Powertread
+active	skill_maximum_culling_dashes	2	CALC-LOW	instance / stack / cap limit	Cull The Weak
+active	skill_reset_a_cooldown_charge_only_from_empty_on_kill_with_any_skill	2	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Shroud
+active	spear_wall_cm_per_spear	2	CALC-LOW	minion / summon / defence / utility detail	Spearfield
+active	spear_wall_maximum_active_spears	2	CALC-LOW	instance / stack / cap limit	Spearfield
+active	spike_slam_max_spikes	2	CALC-LOW	instance / stack / cap limit	Earthshatter
+active	stun_threshold_+%_while_channelling	2	CALC-LOW	defence / recovery / stun / minion / utility	Bloodied Blade
+active	sunder_shockwave_limit_per_cascade	2	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Sunder
+active	tempest_of_the_mutewind_base_durability	2	CALC-LOW	instance / stack / cap limit	Mutewind Tempest
+active	tempest_of_the_mutewind_durability_consumed_by_slams	2	CALC-LOW	instance / stack / cap limit	Mutewind Tempest
+active	toxic_domain_healing_per_minute_+	2	CALC-LOW	minion / summon / defence / utility detail	Toxic Domain
+active	triggered_on_using_life_flask	2	CALC-LOW	defence / recovery / stun / minion / utility	Triggered Blood Nova From Life Flask
+active	volcano_base_number_of_geysers_allowed	2	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Volcano
+active	volcano_slam_unscalable_limit	2	CALC-LOW	instance / stack / cap limit	Volcano
+active	whirling_slash_knockback_distance_+%_final_per_stage	2	CALC-LOW	defence / recovery / stun / minion / utility	Whirling Slash
+active	windstorm_base_maximum_number_of_storms	2	CALC-LOW	instance / stack / cap limit	Whirling Slash
+active	zombie_decay_rate_increase_+%_final	2	CALC-LOW	defence / recovery / stun / minion / utility	Raise Zombie
+active	active_block_light_stun_threshold_+%_final	1	CALC-LOW	defence / recovery / stun / minion / utility	Kinetic Overload
+active	active_skill_can_generate_glory_even_if_an_instance_of_this_skill_is_active	1	CALC-LOW	defence / recovery / stun / minion / utility	Mounted Charge
+active	active_skill_generates_%_of_excess_rage_gained_as_glory	1	CALC-LOW	defence / recovery / stun / minion / utility	Walking Calamity
+active	active_skill_global_maximum_fragments_limit	1	CALC-LOW	instance / stack / cap limit	Triggered Blood Moon Crystal
+active	active_skill_minion_damage_taken_+%_final	1	CALC-LOW	minion / companion / crafting detail	Squire Companion
+active	active_skill_show_assassins_mark_crush_range	1	CALC-LOW	timing / geometry detail	Assassins Mark
+active	active_skill_stun_threshold_+%_while_performing_action	1	CALC-LOW	defence / recovery / stun / minion / utility	Runic Reprieve
+active	additional_all_attributes	1	CALC-LOW	minion / companion / crafting detail	Squire Companion
+active	always_pierce_non_shocked_enemies_if_targeting_shocked_enemy	1	CALC-LOW	chain/pierce geometry or niche condition	Shockchain Arrow
+active	animus_exchange_gain_%_maximum_life_spent_as_ward	1	CALC-LOW	defence / recovery / stun / minion / utility	Animus Exchange
+active	animus_exchange_spend_up_to_X_life	1	CALC-LOW	minion / summon / defence / utility detail	Animus Exchange
+active	arctic_tomb_armour_+%_final_per_stage	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Arctic Tomb
+active	arctic_tomb_maximum_number_of_stages	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Arctic Tomb
+active	arctic_tomb_stages_gained_every_x_ms	1	CALC-LOW	minion / summon / defence / utility detail	Arctic Tomb
+active	ascendancy_cadigans_masterwork_chance_%_for_1_mod	1	CALC-LOW	minion / companion / crafting detail	Cadigans Masterwork
+active	ascendancy_cadigans_masterwork_chance_%_for_2_mods	1	CALC-LOW	minion / companion / crafting detail	Cadigans Masterwork
+active	ascendancy_cadigans_masterwork_chance_%_for_3_mods	1	CALC-LOW	minion / companion / crafting detail	Cadigans Masterwork
+active	awakened_forest_spawn_vines_per_X%_cast_time	1	CALC-LOW	minion / summon / defence / utility detail	Thrashing Vines
+active	barkskin_armour_to_gain_as_%_of_energy_shield_lost_to_enemy_hits	1	CALC-LOW	defence / recovery / stun / minion / utility	Barkskin
+active	barrier_invocation_gain_1_energy_per_X_energy_shield_damage_taken_when_hit	1	CALC-LOW	defence / recovery / stun / minion / utility	Barrier Invocation
+active	base_bastion_of_light_buildup_permyriad_per_second	1	CALC-LOW	minion / summon / defence / utility detail	Bastion Of Light
+active	base_consume_engulfed_in_darkness_on_hit	1	CALC-LOW	minion / summon / defence / utility detail	Shadow Extraction
+active	base_dominate_minion_damage_%_to_apply	1	CALC-LOW	defence / recovery / stun / minion / utility	Dominate
+active	base_inflicts_drenched	1	CALC-LOW	minion / summon / defence / utility detail	Thunderstorm
+active	base_knockback_speed_+%	1	CALC-LOW	defence / recovery / stun / minion / utility	Wyvern Devour
+active	base_maximum_number_of_frost_bombs	1	CALC-LOW	instance / stack / cap limit	Frost Bomb
+active	base_number_of_arrow_rains_allowed	1	CALC-LOW	instance / stack / cap limit	Rain Of Arrows
+active	base_number_of_awakened_forests_allowed	1	CALC-LOW	instance / stack / cap limit	Thrashing Vines
+active	base_number_of_bone_offerings_allowed	1	CALC-LOW	instance / stack / cap limit	Bone Offering
+active	base_number_of_husks_allowed	1	CALC-LOW	defence / recovery / stun / minion / utility	Raise Husk
+active	base_number_of_ice_volcanos_allowed	1	CALC-LOW	instance / stack / cap limit	Fragments Of The Past
+active	base_number_of_pain_offerings_allowed	1	CALC-LOW	instance / stack / cap limit	Pain Offering
+active	base_number_of_power_offerings_allowed	1	CALC-LOW	instance / stack / cap limit	Soul Offering
+active	base_number_of_shield_walls_allowed	1	CALC-LOW	instance / stack / cap limit	Shield Wall
+active	base_number_of_spirits_of_solerai_allowed	1	CALC-LOW	instance / stack / cap limit	Spirits Of Solerai
+active	base_skill_aura_buff_cooldown_recovery_speed_+%_to_apply	1	CALC-LOW	defence / recovery / stun / minion / utility	Transience
+active	base_skill_buff_chaos_damage_resistance_%_to_apply	1	CALC-LOW	defence / recovery / stun / minion / utility	Dominate
+active	base_skill_buff_damage_taken_goes_to_life_%_to_apply	1	CALC-LOW	defence / recovery / stun / minion / utility	Warmth
+active	base_skill_buff_damage_taken_goes_to_mana_%_to_apply	1	CALC-LOW	defence / recovery / stun / minion / utility	Warmth
+active	base_skill_buff_recoup_speed_%_to_apply	1	CALC-LOW	defence / recovery / stun / minion / utility	Warmth
+active	bastion_of_light_consecrated_ground_radius	1	CALC-LOW	minion / summon / defence / utility detail	Bastion Of Light
+active	batstorm_maximum_number_of_storms_allowed	1	CALC-LOW	instance / stack / cap limit	Batwing Brume
+active	bear_rampage_base_movement_speed	1	CALC-LOW	minion / summon / defence / utility detail	Bear Rampage
+active	bear_slam_spend_X_rage_for_stronger_slam	1	CALC-LOW	defence / recovery / stun / minion / utility	Furious Slam
+active	bear_warcry_gain_X_centirage_per_enemy_power	1	CALC-LOW	minion / summon / defence / utility detail	Ferocious Roar
+active	blight_movement_speed_+%_final_cap	1	CALC-LOW	instance / stack / cap limit	Soul Extraction
+active	blight_movement_speed_+%_final_per_sec	1	CALC-LOW	movement speed ramp	Soul Extraction
+active	blood_coated_perforate_creates_blood_slashes_on_first_hit	1	CALC-LOW	minion / summon / defence / utility detail	Perforate
+active	blood_hunt_X_blood_loss_consumed_to_explode	1	CALC-LOW	minion / summon / defence / utility detail	Blood Hunt
+active	blood_hunt_explosion_%_blood_loss_to_deal_as_life_loss	1	CALC-LOW	minion / summon / defence / utility detail	Blood Hunt
+active	blood_rage_surpassing_chance_%_to_gain_frenzy_charge_per_rage_consumed	1	CALC-LOW	defence / recovery / stun / minion / utility	Blood Rage
+active	blood_sacrament_duration_ms_+_per_100_life_sacrificed	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Blood Sacrifice
+active	blood_sacrament_life_%_to_sacrifice	1	CALC-LOW	minion / summon / defence / utility detail	Blood Sacrifice
+active	blood_slash_nova	1	CALC-LOW	minion / summon / defence / utility detail	Perforate
+active	bloodstalker_%_maximum_life_recovered_on_marked_kill	1	CALC-LOW	defence / recovery / stun / minion / utility	Ascendancy Bloodstalker
+active	bone_offering_after_shield_loss_buff_duration_ms	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Bone Offering
+active	bone_offering_damage_taken_+%_final	1	CALC-LOW	defence / recovery / stun / minion / utility	Bone Offering
+active	bone_offering_damage_taken_+%_final_after_shield_loss	1	CALC-LOW	defence / recovery / stun / minion / utility	Bone Offering
+active	bone_offering_hit_threshold_%_of_maximum_life	1	CALC-LOW	instance / stack / cap limit	Bone Offering
+active	broken_stance_hit_limit	1	CALC-LOW	instance / stack / cap limit	Vaulting Impact
+active	bunkerbuster_maximum_explosion_delay_ms	1	CALC-LOW	timing / geometry detail	Bunkerbuster
+active	bunkerbuster_minion_damage_taken_+%	1	CALC-LOW	defence / recovery / stun / minion / utility	Bunkerbuster
+active	bunkerbuster_minion_movement_speed_+%	1	CALC-LOW	defence / recovery / stun / minion / utility	Bunkerbuster
+active	bunkerbuster_minion_permillage_max_life_as_fire_damage	1	CALC-LOW	defence / recovery / stun / minion / utility	Bunkerbuster
+active	cannot_apply_wind_blade	1	CALC-LOW	minion / summon / defence / utility detail	Rending Dash
+active	cannot_be_empowered_by_warcries	1	CALC-LOW	minion / summon / defence / utility detail	Resonating Shield
+active	cannot_gain_frenzy_charges_during_skill	1	CALC-LOW	minion / summon / defence / utility detail	Sword Eviscerate
+active	cannot_gain_power_charges_during_skill	1	CALC-LOW	minion / summon / defence / utility detail	Oil Barrage
+active	cannot_inflict_decay	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Herald Of Chayula
+active	cannot_knockback	1	CALC-LOW	defence / recovery / stun / minion / utility	Glacial Cascade
+active	cast_on_minion_death_gain_1_energy_per_X_minion_relative_defensiveness_%	1	CALC-LOW	defence / recovery / stun / minion / utility	Cast On Minion Death
+active	chance_to_crush_on_hit_%	1	CALC-LOW	minion / summon / defence / utility detail	Anchor Drop
+active	charged_sword_buff_duration_per_stack_ms	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Slicing Winds
+active	combined_life_+%_instead_applies_%_to_monster_difficulty_tankiness_+%	1	CALC-LOW	minion / companion / crafting detail	Squire Companion
+active	command_minion_target_ally_below_x_life	1	CALC-LOW	defence / recovery / stun / minion / utility	Detonate Minion
+active	contagion_maximum_spread_magnitude_+%_final	1	CALC-LOW	instance / stack / cap limit	Contagion
+active	contingency_plan_additional_max_number_of_active_traps	1	CALC-LOW	instance / stack / cap limit	Contingency Plan
+active	crossbow_ammo_skill_passively_reloads_incrementally	1	CALC-LOW	minion / summon / defence / utility detail	Hailstorm Rounds
+active	crushing_earth_automatically_end_channelling_at_max_stats_after_x_ms	1	CALC-LOW	minion / summon / defence / utility detail	Crushing Earth
+active	crushing_earth_stun_buildup_+%_final_per_stage	1	CALC-LOW	defence / recovery / stun / minion / utility	Crushing Earth
+active	curse_repulsion_applies_X_fragility	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Repulsion
+active	damage_+%_final_per_5%_heavy_stun_threshold_buildup	1	CALC-LOW	defence / recovery / stun / minion / utility	Kinetic Overload
+active	damage_cannot_be_reflected_or_leech_if_used_by_other_object	1	CALC-LOW	defence / recovery / stun / minion / utility	Orb Of Storms
+active	dark_whispers_cry_damage_shared_per_affected_target_+%_final	1	CALC-LOW	minion / summon / defence / utility detail	Whispers Of The Damned
+active	dark_whispers_cry_damage_shared_per_affected_target_+%_final_min	1	CALC-LOW	minion / summon / defence / utility detail	Whispers Of The Damned
+active	dark_whispers_cry_share_%_damage	1	CALC-LOW	minion / summon / defence / utility detail	Whispers Of The Damned
+active	demon_shade_infusion_duration_ms	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Nightmare
+active	does_not_use_item_granted_skills_except_block_parry	1	CALC-LOW	minion / companion / crafting detail	Squire Companion
+active	dummy_+_maximum_number_of_blade_pillars_allowed	1	CALC-LOW	instance / stack / cap limit	Rain Of Steel
+active	dummy_display_blueflame_chargedflame_trigger	1	CALC-LOW	timing / geometry detail	Blueflame Bracers Chargedflame
+active	dummy_display_blueflame_frostflame_trigger	1	CALC-LOW	timing / geometry detail	Blueflame Bracers Frostfire
+active	dynamic_minion_skills_used_in_8_seconds_damage_+%_final	1	CALC-LOW	minion / companion / crafting detail	Squire Companion
+active	empowered_medallion_amulet_effect_of_bonuses_+%	1	CALC-LOW	minion / companion / crafting detail	Empowered Medallion
+active	enduring_legacy_base_spirit_reservation_per_socketed_banner	1	CALC-LOW	defence / recovery / stun / minion / utility	Enduring Legacy Reservation
+active	entangle_base_movement_speed_+%_final_per_applied_stack	1	CALC-LOW	minion / summon / defence / utility detail	Entangle
+active	entangle_vines_additional_number_of_vines_allowed_when_wet	1	CALC-LOW	instance / stack / cap limit	Entangle
+active	entangle_vines_maximum_number_of_vines_allowed	1	CALC-LOW	instance / stack / cap limit	Entangle
+active	evasion_+%_final_granted_while_within_batwing_brume_bat_swarm	1	CALC-LOW	defence / recovery / stun / minion / utility	Batwing Brume
+active	eviscerate_base_zone_radius	1	CALC-LOW	minion / summon / defence / utility detail	Sword Eviscerate
+active	eviscerate_radius_+%_per_kill	1	CALC-LOW	minion / summon / defence / utility detail	Sword Eviscerate
+active	eviscerate_radius_+%_per_kill_maximum	1	CALC-LOW	minion / summon / defence / utility detail	Sword Eviscerate
+active	extract_up_to_X_additional_impale_stacks_on_hit	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Eternal Screams
+active	flame_link_maximum_fire_attack_damage	1	CALC-LOW	instance / stack / cap limit	Holyflame Link
+active	flame_link_minions_take_damage_+%_final	1	CALC-LOW	defence / recovery / stun / minion / utility	Holyflame Link
+active	frost_bomb_exposure_does_not_apply_to_enemies_of_level_higher_than_X	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Frost Bomb
+active	frozen_locus_crystal_display_stat	1	CALC-LOW	timing / geometry detail	Frozen Locus
+active	fungal_terrain_hinder_on_hit_%	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Fungal Terrain
+active	gain_1_sacrificial_flame_on_skill_use	1	CALC-LOW	minion / summon / defence / utility detail	Infernal Step
+active	gain_X_glory_when_a_shade_is_created	1	CALC-LOW	defence / recovery / stun / minion / utility	Nightmare
+active	gain_executioner_buff_chance_%_per_monster_power_on_killing_blow	1	CALC-LOW	minion / summon / defence / utility detail	Guillotine Drop
+active	gain_x_tailwind_stacks_on_skill_use	1	CALC-LOW	minion / summon / defence / utility detail	Dancing Mirages
+active	geyser_base_limit	1	CALC-LOW	instance / stack / cap limit	Geyser
+active	ghost_dance_max_stacks	1	CALC-LOW	instance / stack / cap limit	Ghost Dance
+active	grave_command_damage_+%_final_per_undead_minion	1	CALC-LOW	defence / recovery / stun / minion / utility	Soul Crystal
+active	herald_of_thunder_storm_max_hits	1	CALC-LOW	instance / stack / cap limit	Herald Of Thunder
+active	hexblast_maximum_number_of_explosions	1	CALC-LOW	instance / stack / cap limit	Hexblast
+active	hinder_chance_%_on_spreading_poioson	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Herald Of Plague
+active	honourbound_blade_consumes_X_valour_per_attack	1	CALC-LOW	defence / recovery / stun / minion / utility	Honourbound Blade
+active	hunters_mark_%_of_phys_damage_over_time_as_build_up	1	CALC-LOW	minion / summon / defence / utility detail	Bloodhounds Mark
+active	incinerate_channel_consume_fire_infusion_per_X_ms	1	CALC-LOW	minion / summon / defence / utility detail	Candlemakers Incinerate
+active	insulting_cry_max_triggered_shockwaves_per_action	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Intimidate
+active	leech_bearer_gains_%_of_base_physical_damage_to_deal_per_second_from_life_remnants_life_restored	1	CALC-LOW	defence / recovery / stun / minion / utility	Leech Bearer
+active	leech_bearer_gains_%_of_base_physical_damage_to_deal_per_second_from_total_life_recovery_per_minute_from_leech	1	CALC-LOW	defence / recovery / stun / minion / utility	Leech Bearer
+active	leech_bearer_maximum_stored_physical_damage	1	CALC-LOW	defence / recovery / stun / minion / utility	Leech Bearer
+active	light_stun_on_applied_open_weakness	1	CALC-LOW	defence / recovery / stun / minion / utility	Skewer
+active	lightning_assault_consume_charged_from_buried_blade_if_have_been_charged_for_duration_ms	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Charged Slash
+active	lightning_storm_max_number_of_storms	1	CALC-LOW	instance / stack / cap limit	Thunderstorm
+active	link_grace_period_ms_override	1	CALC-LOW	minion / summon / defence / utility detail	Holyflame Link
+active	link_skills_can_target_minions	1	CALC-LOW	defence / recovery / stun / minion / utility	Holyflame Link
+active	living_bomb_base_number_of_bombs_allowed	1	CALC-LOW	instance / stack / cap limit	Living Bomb Player
+active	living_bomb_damage_threshold_%_of_ailment_threshold	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Living Bomb Player
+active	maximum_beetle_swarm_beetles_allowed	1	CALC-LOW	instance / stack / cap limit	Beetle Swarm
+active	maximum_number_of_arctic_armour_stationary_stacks	1	CALC-LOW	instance / stack / cap limit	Arctic Armour
+active	maximum_sword_assault_projectiles	1	CALC-LOW	instance / stack / cap limit	Seething Metal
+active	melee_attack_hits_grant_owner_chayulas_teachings	1	CALC-LOW	minion / summon / defence / utility detail	Chayula Clone
+active	mercenary_companion_attributes_per_socketed_gem_of_attribute	1	CALC-LOW	minion / companion / crafting detail	Squire Companion
+active	mercenary_companion_equipment_and_skill_restriction	1	CALC-LOW	minion / companion / crafting detail	Squire Companion
+active	mercenary_companion_level_equals_player_level_minus_1	1	CALC-LOW	minion / companion / crafting detail	Squire Companion
+active	minion_1%_damage_+%_per_X_player_strength	1	CALC-LOW	defence / recovery / stun / minion / utility	Triggered Skittering Stone On Slam
+active	minion_elemental_resistance_30%	1	CALC-LOW	minion / companion / crafting detail	Squire Companion
+active	mounted_charge_banner_base_movement_velocity_+%	1	CALC-LOW	defence / recovery / stun / minion / utility	Mounted Charge
+active	mounted_charge_banner_hit_damage_stun_multiplier_+%	1	CALC-LOW	defence / recovery / stun / minion / utility	Mounted Charge
+active	mounted_charge_banner_stun_threshold_+%	1	CALC-LOW	defence / recovery / stun / minion / utility	Mounted Charge
+active	non_ward_damage_taken_from_blocked_hits_is_taken_to_ward_as_well	1	CALC-LOW	defence / recovery / stun / minion / utility	Runic Reprieve
+active	number_of_dead_ringers_allowed	1	CALC-LOW	instance / stack / cap limit	Dead Ringer
+active	number_of_meta_demon_caster_allowed	1	CALC-LOW	instance / stack / cap limit	Demon Magus
+active	number_of_triskelion_cascades_for_next_skill	1	CALC-LOW	minion / summon / defence / utility detail	Triskelion Cascade
+active	orb_of_storms_base_maximum_number_of_orbs	1	CALC-LOW	instance / stack / cap limit	Orb Of Storms
+active	orb_of_storms_maximum_number_of_hits	1	CALC-LOW	instance / stack / cap limit	Orb Of Storms
+active	parried_magnitude_+%	1	CALC-LOW	minion / summon / defence / utility detail	Redirection
+active	parry_duration_ms_+	1	CALC-LOW	defence / recovery / stun / minion / utility	Refutation
+active	phantasmal_eye_spawn_chance_on_hit_%_against_rare_unique	1	CALC-LOW	minion / summon / defence / utility detail	Lightless Stalker
+active	power_charged_zombie_damage_taken_-%_final	1	CALC-LOW	defence / recovery / stun / minion / utility	Raise Zombie
+active	power_charged_zombie_hit_damage_+%_final	1	CALC-LOW	defence / recovery / stun / minion / utility	Raise Zombie
+active	power_charged_zombie_movement_speed_+%_final	1	CALC-LOW	defence / recovery / stun / minion / utility	Raise Zombie
+active	projectile_chain_from_terrain_chance_%	1	CALC-LOW	chain/pierce geometry or niche condition	Shield Throw Parry Dash
+active	projectiles_can_chain_off_to_a_random_direction	1	CALC-LOW	chain/pierce geometry or niche condition	Cobra Lash
+active	projectiles_can_split_from_terrain	1	CALC-LOW	chain/pierce geometry or niche condition	Lightning Spear
+active	rain_of_arrows_target_delay_ms	1	CALC-LOW	minion / summon / defence / utility detail	Rain Of Arrows
+active	raise_shield_base_retaliation_duration_ms	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Kinetic Overload
+active	rapid_assault_attached_spear_limit	1	CALC-LOW	instance / stack / cap limit	Rapid Assault
+active	ravenous_swarm_maximum_swarm_count	1	CALC-LOW	instance / stack / cap limit	Ravenous Swarm
+active	recovery_from_flasks_applies_to_allies_in_presence_%	1	CALC-LOW	defence / recovery / stun / minion / utility	Alchemists Boon
+active	repulsion_curse_when_detonated_prevent_curse_for_X_ms	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Repulsion
+active	rhoa_movement_speed_penalty_+%_final_while_performing_action	1	CALC-LOW	minion / summon / defence / utility detail	Rhoa Mount
+active	ring_of_bone_maximum_number_of_rings	1	CALC-LOW	instance / stack / cap limit	Bone Cage
+active	ring_of_bone_spike_break_chance_%	1	CALC-LOW	minion / summon / defence / utility detail	Bone Cage
+active	riptide_failed_pull_cooldown_ms	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Tasalios Charge
+active	riptide_pull_interval_ms	1	CALC-LOW	minion / summon / defence / utility detail	Tasalios Charge
+active	riptide_pull_strength_%	1	CALC-LOW	minion / summon / defence / utility detail	Tasalios Charge
+active	riptide_pushiness	1	CALC-LOW	minion / summon / defence / utility detail	Tasalios Charge
+active	ritual_of_power_maximum_number_of_rituals	1	CALC-LOW	instance / stack / cap limit	Profane Ritual
+active	rune_ward_block_%_damage_taken	1	CALC-LOW	defence / recovery / stun / minion / utility	Runic Reprieve
+active	rune_ward_requires_%_maximum_ward_to_perform	1	CALC-LOW	defence / recovery / stun / minion / utility	Runic Reprieve
+active	runic_fortress_stun_threshold_+%_final	1	CALC-LOW	defence / recovery / stun / minion / utility	Refutation
+active	runic_fortress_stun_threshold_+%_final_per_10_ward_spent	1	CALC-LOW	defence / recovery / stun / minion / utility	Refutation
+active	sand_coated_perforate_creates_sand_disks_at_X_degrees_offset_on_first_hit	1	CALC-LOW	minion / summon / defence / utility detail	Perforate
+active	sand_disks_attach_to_source_object_instead	1	CALC-LOW	minion / summon / defence / utility detail	Sandblast
+active	sands_of_time_maximum_active_mimics	1	CALC-LOW	defence / recovery / stun / minion / utility	Suspend In Time
+active	self_sacrifice_%_of_maximum_life_to_sacrifice	1	CALC-LOW	instance / stack / cap limit	Ligurium Self Sacrifice
+active	self_sacrifice_energy_shield_recovery_duration_ms	1	CALC-LOW	defence / recovery / stun / minion / utility	Ligurium Self Sacrifice
+active	self_sacrifice_recover_%_of_sacrificed_life_as_energy_shield	1	CALC-LOW	defence / recovery / stun / minion / utility	Ligurium Self Sacrifice
+active	serpent_bearer_gains_venom_per_minute	1	CALC-LOW	minion / summon / defence / utility detail	Serpent Bearer
+active	shapeshift_minimum_channel_time_ms_+	1	CALC-LOW	minion / summon / defence / utility detail	Bear Rampage
+active	shattering_palm_debuff_damage_threshold	1	CALC-LOW	minion / summon / defence / utility detail	Shattering Palm
+active	shield_throw_additional_flight_time_per_chain_ms	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Shield Throw Parry Dash
+active	shield_throw_base_flight_time_ms	1	CALC-LOW	minion / summon / defence / utility detail	Shield Throw Parry Dash
+active	shield_throw_projectile_speed_modifiers_apply_inversely_to_flight_time	1	CALC-LOW	minion / summon / defence / utility detail	Shield Throw Parry Dash
+active	shield_wall_damage_+%_final_for_first_500_ms_when_not_killed_by_self	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Shield Wall
+active	shield_wall_maximum_life	1	CALC-LOW	instance / stack / cap limit	Shield Wall
+active	shielding_cry_an_additional_empowered_attack_per_X_mp	1	CALC-LOW	minion / summon / defence / utility detail	Fortifying Cry
+active	shielding_cry_an_additional_empowered_attack_per_X_mp_mp_cap	1	CALC-LOW	instance / stack / cap limit	Fortifying Cry
+active	shielding_cry_grant_X_guard_per_5_mp	1	CALC-LOW	defence / recovery / stun / minion / utility	Fortifying Cry
+active	shielding_cry_grant_X_guard_per_5_mp_mp_cap	1	CALC-LOW	defence / recovery / stun / minion / utility	Fortifying Cry
+active	single_primary_projectile	1	CALC-LOW	timing / geometry detail	Eye Of Winter
+active	skill_base_ghost_dance_grants_%_evasion_as_es_regeneration_per_minute_if_have_lost_ghost_dance_shroud_recently	1	CALC-LOW	defence / recovery / stun / minion / utility	Ghost Dance
+active	skill_buff_grants_base_darkness_regeneration_per_minute_if_have_crit_recently	1	CALC-LOW	defence / recovery / stun / minion / utility	Grim Bargain
+active	skill_buff_grants_caltrops_on_dodge_X_triggers	1	CALC-LOW	defence / recovery / stun / minion / utility	Trail Of Caltrops
+active	skill_buff_grants_caltrops_on_dodge_first_trigger_at_%_dodge	1	CALC-LOW	defence / recovery / stun / minion / utility	Trail Of Caltrops
+active	skill_buff_grants_caltrops_on_dodge_trigger_interval_%_dodge	1	CALC-LOW	defence / recovery / stun / minion / utility	Trail Of Caltrops
+active	skill_buff_grants_caltrops_on_travel_skill_X_triggers	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Trail Of Caltrops
+active	skill_buff_grants_covenant_of_ktash_grants_soul_eater_to_minions_on_kill	1	CALC-LOW	defence / recovery / stun / minion / utility	Ascendancy Covenant Of Ktash
+active	skill_buff_grants_enemy_immobilisation_buildup_+%	1	CALC-LOW	minion / summon / defence / utility detail	Assassins Mark
+active	skill_buff_grants_energy_shield_lost_per_minute_%_without_resetting_shields	1	CALC-LOW	defence / recovery / stun / minion / utility	Ascendancy Covenant Of Ktash
+active	skill_buff_grants_gain_X_guard_per_darkness_consumed	1	CALC-LOW	defence / recovery / stun / minion / utility	Cloak Of Darkness
+active	skill_buff_grants_guard_on_darkness_consumed_duration_ms	1	CALC-LOW	defence / recovery / stun / minion / utility	Cloak Of Darkness
+active	skill_buff_grants_maximum_jagged_edges_+	1	CALC-LOW	instance / stack / cap limit	Jagged Edge
+active	skill_buff_grants_maximum_ordnance_+	1	CALC-LOW	instance / stack / cap limit	Scrap Collector
+active	skill_buff_grants_minion_damage_+%_final	1	CALC-LOW	defence / recovery / stun / minion / utility	Ascendancy Covenant Of Ktash
+active	skill_buff_grants_non_skill_base_all_damage_%_to_gain_as_physical_against_pinned_enemies_per_undead_minion_sacrificed	1	CALC-LOW	defence / recovery / stun / minion / utility	Ascendancy Covenant Of Beidat
+active	skill_buff_grants_recover_%_maximum_life_on_kill	1	CALC-LOW	defence / recovery / stun / minion / utility	Ascendancy Covenant Of Ghorr
+active	skill_buff_grants_recover_%_maximum_mana_on_kill	1	CALC-LOW	defence / recovery / stun / minion / utility	Ascendancy Covenant Of Beidat
+active	skill_buff_grants_recover_energy_shield_%_on_kill	1	CALC-LOW	defence / recovery / stun / minion / utility	Ascendancy Covenant Of Ktash
+active	skill_buff_grants_skills_count_as_consuming_darkness_amount_+%	1	CALC-LOW	minion / summon / defence / utility detail	Grim Bargain
+active	skill_cannot_be_electrocuted	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Detonate Minion
+active	skill_cannot_be_frozen	1	CALC-LOW	minion / summon / defence / utility detail	Detonate Minion
+active	skill_cannot_be_knocked_back	1	CALC-LOW	minion / summon / defence / utility detail	Detonate Minion
+active	skill_cannot_gain_valour_while_honourbound	1	CALC-LOW	defence / recovery / stun / minion / utility	Honourbound Blade
+active	skill_cannot_reset_cooldown_charges_when_above_X_level	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Shroud
+active	skill_charged_sword_buff_maximum_physical_damage	1	CALC-LOW	instance / stack / cap limit	Slicing Winds
+active	skill_cold_damage_taken_+	1	CALC-LOW	defence / recovery / stun / minion / utility	Sirens Scales
+active	skill_echoing_strikes_duplicant_min_action_distance_+%	1	CALC-LOW	minion / summon / defence / utility detail	Echoing Strikes
+active	skill_eternal_march_life_per_ward_spent_%	1	CALC-LOW	defence / recovery / stun / minion / utility	Eternal March
+active	skill_eternal_march_maximum_ward_cost	1	CALC-LOW	defence / recovery / stun / minion / utility	Eternal March
+active	skill_grant_X_endurance_charges_against_normal_and_magic_monsters	1	CALC-LOW	minion / summon / defence / utility detail	Boneshatter
+active	skill_grant_X_endurance_charges_against_rare_monsters	1	CALC-LOW	minion / summon / defence / utility detail	Boneshatter
+active	skill_grant_X_endurance_charges_against_unique_monsters	1	CALC-LOW	minion / summon / defence / utility detail	Boneshatter
+active	skill_grants_%_chance_to_summon_ancestral_raging_spirit_on_hit_with_ancestrally_boosted_fire_spell	1	CALC-LOW	minion / summon / defence / utility detail	Summon Spirit Of Ngamahu
+active	skill_grants_gain_blood_tithe_instead_of_recovering_life_from_leech_if_no_blood_harvest	1	CALC-LOW	defence / recovery / stun / minion / utility	Blood Harvest Reservation
+active	skill_grants_leech_%_blood_loss_of_target_on_kill	1	CALC-LOW	defence / recovery / stun / minion / utility	Weaponmaster Blood Loss Reservation
+active	skill_grants_leech_life_equal_to_%_blood_loss_consumed	1	CALC-LOW	defence / recovery / stun / minion / utility	Weaponmaster Blood Loss Reservation
+active	skill_grants_lose_all_blood_tithe_when_at_x_to_gain_blood_harvest	1	CALC-LOW	defence / recovery / stun / minion / utility	Blood Harvest Reservation
+active	skill_grants_maximum_active_block_distance_+	1	CALC-LOW	defence / recovery / stun / minion / utility	Arcane Parry
+active	skill_hollow_shell_spent_ward_%_to_grant_as_guard	1	CALC-LOW	defence / recovery / stun / minion / utility	Hollow Shell
+active	skill_into_the_shadows_triggered_when_hit	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Into The Shadows
+active	skill_jagged_ground_base_duration_ms	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Stampede
+active	skill_mana_degeneration_per_minute	1	CALC-LOW	minion / summon / defence / utility detail	Sirens Scales
+active	skill_override_pvp_scaling_time_ms	1	CALC-LOW	minion / summon / defence / utility detail	Herald Of Blood
+active	skill_overwhelming_pressure_aura_enemy_ailment_threshold_+%_final	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Overwhelming Presence
+active	skill_overwhelming_pressure_aura_enemy_stun_threshold_+%_final	1	CALC-LOW	defence / recovery / stun / minion / utility	Overwhelming Presence
+active	skill_physical_damage_taken_+	1	CALC-LOW	defence / recovery / stun / minion / utility	Sirens Scales
+active	skill_time_of_need_gain_x_life	1	CALC-LOW	minion / summon / defence / utility detail	Time Of Need
+active	skill_tracks_have_sprinted_recently	1	CALC-LOW	minion / summon / defence / utility detail	Thunderous Impact
+active	skill_tracks_high_mana	1	CALC-LOW	minion / summon / defence / utility detail	Pyromantic Pact
+active	skill_tracks_mana_in_chunks_of_100	1	CALC-LOW	minion / summon / defence / utility detail	Pyromantic Pact
+active	skill_used_by_sand_mimic_spell_damage_+%_final	1	CALC-LOW	defence / recovery / stun / minion / utility	Suspend In Time
+active	skill_werewolf_pack_size	1	CALC-LOW	minion / summon / defence / utility detail	Werewolf Pack
+active	skill_wolf_pack_size	1	CALC-LOW	minion / summon / defence / utility detail	Wolf Pack
+active	solar_orb_base_maximum_number_of_orbs	1	CALC-LOW	instance / stack / cap limit	Solar Orb
+active	spawned_object_ailment_threshold	1	CALC-LOW	secondary-object stat / hit cap	Tempest Bell
+active	spawned_object_poise_threshold	1	CALC-LOW	minion / summon / defence / utility detail	Tempest Bell
+active	spells_can_extract_impale	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Eternal Screams
+active	spread_contagion_base_radius_when_using_corpse	1	CALC-LOW	minion / summon / defence / utility detail	Detonate Dead
+active	stone_ward_gains_%_of_mitigated_physical_damage_as_guard	1	CALC-LOW	defence / recovery / stun / minion / utility	Stone Ward
+active	stone_ward_maximum_stored_mitigated_physical_damage	1	CALC-LOW	defence / recovery / stun / minion / utility	Stone Ward
+active	storm_skills_follow_target	1	CALC-LOW	minion / summon / defence / utility detail	Eternal Mana Tempest
+active	sulphite_grenade_spire_mined_buff_base_movement_velocity_+%	1	CALC-LOW	minion / summon / defence / utility detail	Sulphite Grenade
+active	sulphite_grenade_spire_mined_buff_base_resist_all_elements_%	1	CALC-LOW	defence / recovery / stun / minion / utility	Sulphite Grenade
+active	sunder_wave_max_steps	1	CALC-LOW	minion / summon / defence / utility detail	Sunder
+active	sunder_wave_radius_+_per_step	1	CALC-LOW	minion / summon / defence / utility detail	Sunder
+active	support_hatching_elementals_number_of_elementals_per_hatch	1	CALC-LOW	minion / summon / defence / utility detail	Triggered Skittering Stone On Slam
+active	surpassing_chance_%_to_gain_x_scrap_part_remnants_on_grenade_or_trap_detonation	1	CALC-LOW	minion / summon / defence / utility detail	Scrap Collector
+active	sword_assault_buried_blades_to_consume_per_interval	1	CALC-LOW	minion / summon / defence / utility detail	Seething Metal
+active	sword_dash_%_consumed_blood_loss_to_deal_as_life_loss	1	CALC-LOW	minion / summon / defence / utility detail	Rending Dash
+active	sword_dash_blood_loss_percent_of_max_life_consumed_to_apply_1_sec_life_loss	1	CALC-LOW	minion / summon / defence / utility detail	Rending Dash
+active	sword_dash_consume_%_of_blood_loss	1	CALC-LOW	minion / summon / defence / utility detail	Rending Dash
+active	tame_beast_hinder_%	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Tame Beast
+active	tempest_bell_area_of_effect_+%_final_per_1_unit_of_knockback	1	CALC-LOW	defence / recovery / stun / minion / utility	Tempest Bell
+active	tempest_bell_physical_damage_%_as_elemental_per_ailment	1	CALC-LOW	defence / recovery / stun / minion / utility	Tempest Bell
+active	temporal_rift_maximum_snapshots	1	CALC-LOW	instance / stack / cap limit	Dancing Mirages
+active	temporal_rift_snapshot_interval	1	CALC-LOW	minion / summon / defence / utility detail	Dancing Mirages
+active	thunderstorm_wet_debuff_cannot_apply_to_targets_above_level	1	CALC-LOW	minion / summon / defence / utility detail	Thunderstorm
+active	tornado_failled_pull_cooldown_ms	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Tornado
+active	tornado_pull_interval_ms	1	CALC-LOW	minion / summon / defence / utility detail	Tornado
+active	tornado_pull_strength_%	1	CALC-LOW	minion / summon / defence / utility detail	Tornado
+active	toxic_domain_pustule_chance_%	1	CALC-LOW	minion / summon / defence / utility detail	Toxic Domain
+active	trigger_on_heavy_stun_%	1	CALC-LOW	defence / recovery / stun / minion / utility	Triggered Impaling Blade On Stun
+active	triggered_on_reaching_max_valour	1	CALC-LOW	defence / recovery / stun / minion / utility	Honourbound Blade
+active	trinity_resonance_loss_per_second	1	CALC-LOW	minion / summon / defence / utility detail	Trinity
+active	trinity_resonance_to_grant	1	CALC-LOW	minion / summon / defence / utility detail	Trinity
+active	twister_consumes_wind_storm	1	CALC-LOW	minion / summon / defence / utility detail	Twister
+active	unearth_base_cone_speed_multiplier	1	CALC-LOW	timing / geometry detail	Unearth
+active	verisium_infusion_skill_number_of_verisium_infusion_to_grant	1	CALC-LOW	minion / summon / defence / utility detail	Powered By Verisium
+active	viper_bite_serpent_area_on_kill_+%_final_magnitude	1	CALC-LOW	minion / summon / defence / utility detail	Vipers Bite
+active	voltaic_barrier_active_actions_limit	1	CALC-LOW	instance / stack / cap limit	Voltaic Barrier
+active	walking_calamity_base_rage_regeneration_per_minute	1	CALC-LOW	defence / recovery / stun / minion / utility	Walking Calamity
+active	walking_calamity_large_meteor_same_target_prevention_duration_ms	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Walking Calamity
+active	warcries_knock_back_enemies	1	CALC-LOW	minion / summon / defence / utility detail	Ancestral Cry
+active	warcry_intimidate_for_ms	1	CALC-LOW	minion / summon / defence / utility detail	Intimidate
+active	wardbound_minion_maximum_number_of_casts	1	CALC-LOW	defence / recovery / stun / minion / utility	Wardbound Minions
+active	wardbound_minions_summon_minion_for_every_X_runic_ward_spent	1	CALC-LOW	defence / recovery / stun / minion / utility	Wardbound Minions
+active	warding_steel_gains_%_of_damage_from_mitigated_physical_damage	1	CALC-LOW	minion / summon / defence / utility detail	Iron Ward
+active	warding_steel_maximum_stored_mitigated_physical_damage	1	CALC-LOW	instance / stack / cap limit	Iron Ward
+active	weaponmaster_trigger_sand_disk_on_heavy_stun_%_chance	1	CALC-LOW	defence / recovery / stun / minion / utility	Weaponmaster Encrust
+active	wild_beast_energy_per_hit	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Savage Fury
+active	wild_beast_maximum_energy	1	CALC-LOW	instance / stack / cap limit	Savage Fury
+active	wind_dancer_stages_gained_every_x_ms	1	CALC-LOW	minion / summon / defence / utility detail	Wind Dancer
+active	wolf_lunar_blessing_beam_attack_delay_between_beams_ms	1	CALC-LOW	minion / summon / defence / utility detail	Triggered Moonbeam From Power Charge
+active	wolf_lunar_blessing_beam_attack_delay_ms	1	CALC-LOW	minion / summon / defence / utility detail	Triggered Moonbeam From Power Charge
+active	wyvern_devour_empowered_flame_breath_rage_consumption_+%	1	CALC-LOW	defence / recovery / stun / minion / utility	Wyvern Flame Breath
+active	wyvern_devour_life_restoration	1	CALC-LOW	minion / summon / defence / utility detail	Wyvern Devour
+active	wyvern_devour_max_extra_corpses_to_consume	1	CALC-LOW	instance / stack / cap limit	Wyvern Devour
+active	x_scrap_parts_become_1_ordnance	1	CALC-LOW	minion / summon / defence / utility detail	Scrap Collector
+active	zombie_base_decay_rate_permyriad	1	CALC-LOW	defence / recovery / stun / minion / utility	Raise Husk
+active	display_skill_hits_with_both_weapons_when_dual_wielding	48	COSMETIC	dual-wield display flag (effect handled by weapon logic)	Sand Scour
+active	base_melee_dash_range	40	COSMETIC	aiming / targeting / travel geometry	Siege Of Sands
+active	channel_start_lock_cancelling_scales_with_attack_speed	22	COSMETIC	action timing / animation state, no DPS formula	Cyclone
+active	triggerable_in_any_set	13	COSMETIC	weapon-slot / summon plumbing flag	Triggered Flesh Chunks On Kill
+active	is_sand_disk_stat_set	12	COSMETIC	NOCALC+ stat-set identity flag (statSets already separate in skill files)	Sand Scour
+active	replace_off_hand_unarmed_attack_stats_with_shield_wieldable_type	12	COSMETIC	weapon-slot / summon plumbing flag	Shield Wall
+active	blood_dash_slash_cone_angle	10	COSMETIC	aiming / targeting / travel geometry	Cyclone
+active	is_source_of_chaining_lightning_damage	10	COSMETIC	skill identity flag	Ember Fusillade
+active	channel_end_ignores_dual_wielding_attack_speed_modifiers	8	COSMETIC	action timing / animation state, no DPS formula	Cyclone
+active	projectile_maximum_range_override	8	COSMETIC	aiming / targeting / travel geometry	Molten Blast
+active	shield_charge_extra_distance	8	COSMETIC	aiming / targeting / travel geometry	Stampede
+active	subsequent_barraging_projectile_random_angle_based_on_distance_to_target_location_%	8	COSMETIC	aiming / targeting / travel geometry	Explosive Grenade
+active	active_skill_skips_to_final_strike_when_used_from_readied_stance	7	COSMETIC	action timing / animation state, no DPS formula	Perforate
+active	generic_knockback_distance_limit	7	COSMETIC	aiming / targeting / travel geometry	Wyvern Devour
+active	main_hand_weapon_range_+	7	COSMETIC	aiming / targeting / travel geometry	Twister
+active	active_skill_use_parent_weapon_type	6	COSMETIC	weapon-slot / summon plumbing flag	Redblade Forge
+active	channel_start_lock_cancelling_scales_with_cast_speed	6	COSMETIC	action timing / animation state, no DPS formula	Bonestorm
+active	impale_explosion_use_alternate_audio	6	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Maligaros Perfection
+active	plunging_blade_minimum_target_distance	6	COSMETIC	aiming / targeting / travel geometry	Earthrend
+active	skill_moving_start_slowdown	6	COSMETIC	action timing / animation state, no DPS formula	Snipe
+active	blazing_cluster_subsequent_targeting_radius	5	COSMETIC	targeting-radius geometry	Ember Fusillade
+active	channel_start_ignores_dual_wielding_attack_speed_modifiers	5	COSMETIC	action timing / animation state, no DPS formula	Maligaros Perfection
+active	channelled_skill_is_treated_as_a_non_channelled_for_cancelling_timing	5	COSMETIC	action timing / animation state, no DPS formula	Blade Plunge
+active	dual_wielding_distribute_hand_used_for_each_projectiles	5	COSMETIC	aiming / targeting / travel geometry	Ethereal Knives
+active	ground_blood_art_variation	5	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Triggered Sand Disk Blood Ground
+active	shield_charge_base_movement_speed	5	COSMETIC	aiming / targeting / travel geometry	Stampede
+active	active_skill_cone_angle	4	COSMETIC	aiming / targeting / travel geometry	Incinerate
+active	impale_art_variation	4	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Bonestorm
+active	projectile_ballistic_angle_override	4	COSMETIC	aiming / targeting / travel geometry	Ethereal Knives
+active	projectile_ballistic_gravity_override	4	COSMETIC	aiming / targeting / travel geometry	Ethereal Knives
+active	suppress_weapon_surges	4	COSMETIC	weapon-slot / summon plumbing flag	Player Default1 HSword
+active	active_skill_maintains_readied_stance_state	3	COSMETIC	action timing / animation state, no DPS formula	Rending Dash
+active	any_weapon_type_allowed	3	COSMETIC	weapon-slot / summon plumbing flag	Release Toxins
+active	base_skill_summons_ballista_totems	3	COSMETIC	weapon-slot / summon plumbing flag	Mortar Cannon
+active	base_skill_summons_spell_casting_totems	3	COSMETIC	weapon-slot / summon plumbing flag	Meta Spell Totem
+active	display_attack_X_hits_with_both_weapons_while_dual_wielding	3	COSMETIC	dual-wield display flag (effect handled by weapon logic)	Perforate
+active	display_hits_X_additional_times_while_dual_wielding	3	COSMETIC	dual-wield display flag (effect handled by weapon logic)	Bloodied Blade
+active	is_bell_skill	3	COSMETIC	skill identity flag	Tempest Bell
+active	is_mobile_banner	3	COSMETIC	skill identity flag	Mounted Charge
+active	remote_spear_mine_minimum_target_distance	3	COSMETIC	aiming / targeting / travel geometry	Explosive Spear
+active	visual_hit_effect_physical_is_blood	3	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Haemorrhage
+active	action_allows_dynamic_namelock_update	2	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Bloodied Blade
+active	active_skill_show_primed_for_vipers_bite	2	COSMETIC	NOCALC+ range indicator / display-only text	Vipers Bite
+active	base_skill_shade_duplicant_art_variation	2	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Shadow Assault
+active	blink_travel_distance	2	COSMETIC	aiming / targeting / travel geometry	Blink Sand Player
+active	blink_valid_placement_search_radius	2	COSMETIC	aiming / targeting / travel geometry	Blink Sand Player
+active	bone_spear_target_rectangle_length	2	COSMETIC	aiming / targeting / travel geometry	Bonestorm
+active	cascade_attack_ease_in_exponent_%	2	COSMETIC	aiming / targeting / travel geometry	Glacial Cascade
+active	cascade_attack_starting_distance_offset	2	COSMETIC	aiming / targeting / travel geometry	Glacial Cascade
+active	channelled_skill_does_not_break_stealth_until_channelling_ends	2	COSMETIC	action timing / animation state, no DPS formula	Snipe
+active	disengage_cone_radius	2	COSMETIC	aiming / targeting / travel geometry	Disengage
+active	ice_chunk_refire_overshoot_max	2	COSMETIC	aiming / targeting / travel geometry	Wolf Cross Slash
+active	ice_chunk_refire_overshoot_min	2	COSMETIC	aiming / targeting / travel geometry	Wolf Cross Slash
+active	ice_chunk_refire_search_radius	2	COSMETIC	aiming / targeting / travel geometry	Wolf Cross Slash
+active	is_brinerot_conduit_statset	2	COSMETIC	NOCALC+ stat-set identity flag (statSets already separate in skill files)	Brinerot Conduit
+active	is_buried_blade_stat_set	2	COSMETIC	NOCALC+ stat-set identity flag (statSets already separate in skill files)	Triggered Buried Blade From Frenzy Charge
+active	is_mutewind_tempest_statset	2	COSMETIC	NOCALC+ stat-set identity flag (statSets already separate in skill files)	Mutewind Tempest
+active	is_redbladeforge_statset	2	COSMETIC	NOCALC+ stat-set identity flag (statSets already separate in skill files)	Redblade Forge
+active	leap_maximum_allowed_path_distance	2	COSMETIC	aiming / targeting / travel geometry	Disengage
+active	leap_slam_always_knockback_within_range	2	COSMETIC	aiming / targeting / travel geometry	Wolf Pounce
+active	minimum_projectile_target_distance_+	2	COSMETIC	aiming / targeting / travel geometry	Oil Barrage
+active	molten_blast_target_range	2	COSMETIC	aiming / targeting / travel geometry	Molten Blast
+active	no_minion_duration	2	COSMETIC	weapon-slot / summon plumbing flag	Lightless Stalker
+active	parent_pays_for_me	2	COSMETIC	weapon-slot / summon plumbing flag	Demon Magus
+active	perfect_draw_minimum_dash_range	2	COSMETIC	aiming / targeting / travel geometry	Perfect Draw
+active	skill_do_not_elapse_channel_time_while_barraging	2	COSMETIC	action timing / animation state, no DPS formula	Oil Barrage
+active	skill_fragment_max_firing_distance	2	COSMETIC	aiming / targeting / travel geometry	Triggered Flesh Chunks On Kill
+active	skill_fragment_min_firing_distance	2	COSMETIC	aiming / targeting / travel geometry	Triggered Flesh Chunks On Kill
+active	skill_show_decay_indicator_when_enemies_have_X_decay	2	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Herald Of Chayula
+active	skill_stealth_grace_period_override_ms	2	COSMETIC	action timing / animation state, no DPS formula	Curtain Call
+active	slice_delay_ms	2	COSMETIC	action timing / animation state, no DPS formula	Rending Dash
+active	spark_pathing_width_bounds	2	COSMETIC	aiming / targeting / travel geometry	Spark
+active	supported_skill_can_only_use_any_martial_weapon	2	COSMETIC	weapon-slot / summon plumbing flag	Brinerot Conduit
+active	titan_hand_distance_limit_for_recall	2	COSMETIC	aiming / targeting / travel geometry	Redblade Forge
+active	wolf_cross_slash_angle	2	COSMETIC	aiming / targeting / travel geometry	Wolf Cross Slash
+active	wolf_cross_slash_offset	2	COSMETIC	aiming / targeting / travel geometry	Wolf Cross Slash
+active	active_skill_base_travel_distance	1	COSMETIC	aiming / targeting / travel geometry	Batwing Brume
+active	active_skill_cone_pullback_%	1	COSMETIC	action timing / animation state, no DPS formula	Wing Blast
+active	active_skill_disable_impact_audio	1	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Eternal Screams
+active	active_skill_enable_movement_cancelling	1	COSMETIC	action timing / animation state, no DPS formula	Spiral Volley
+active	active_skill_show_assassins_mark_freeze_range	1	COSMETIC	NOCALC+ range indicator / display-only text	Assassins Mark
+active	active_skill_show_assassins_mark_overload_range	1	COSMETIC	NOCALC+ range indicator / display-only text	Assassins Mark
+active	active_skill_show_assassins_mark_pin_range	1	COSMETIC	NOCALC+ range indicator / display-only text	Assassins Mark
+active	active_skill_skips_to_final_strike_when_ambushing	1	COSMETIC	action timing / animation state, no DPS formula	Shadow Assault
+active	added_attack_time_applies_to_channel_loop_as_well	1	COSMETIC	action timing / animation state, no DPS formula	Arctic Cyclone
+active	base_skill_can_ambush	1	COSMETIC	weapon-slot / summon plumbing flag	Detonate
+active	base_skill_is_instant	1	COSMETIC	weapon-slot / summon plumbing flag	Eternal March
+active	base_skill_summons_ancestor_totems	1	COSMETIC	weapon-slot / summon plumbing flag	Ancestral Warrior Totem
+active	base_skill_summons_generic_totems	1	COSMETIC	weapon-slot / summon plumbing flag	Izaros Prototype
+active	base_skill_summons_melee_attacking_totems	1	COSMETIC	weapon-slot / summon plumbing flag	Shockwave Totem
+active	bell_distance_limit_for_recall	1	COSMETIC	aiming / targeting / travel geometry	Tempest Bell
+active	cascade_attack_base_total_distance	1	COSMETIC	aiming / targeting / travel geometry	Glacial Cascade
+active	damage_does_not_screenshake_on_crit	1	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Eternal Screams
+active	display_no_sockets	1	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Detonate
+active	display_projectiles_distributed_when_dual_wielding	1	COSMETIC	dual-wield display flag (effect handled by weapon logic)	Pestilent Volley
+active	electrocute_art_variation	1	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Sulphite Grenade
+active	extra_distance_from_target_when_feral_invocated	1	COSMETIC	aiming / targeting / travel geometry	Rolling Magma
+active	feral_invocation_distance_from_target	1	COSMETIC	aiming / targeting / travel geometry	Feral Invocation
+active	glacial_cascade_attack_final_spike_rect_length	1	COSMETIC	aiming / targeting / travel geometry	Glacial Cascade
+active	hazardous_holdout_cone_angle	1	COSMETIC	aiming / targeting / travel geometry	Kinetic Overload
+active	is_player	1	COSMETIC	skill identity flag	Dead Ringer
+active	is_tame_undead	1	COSMETIC	skill identity flag	Soul Crystal
+active	is_triggered_sand_disk_blood_ground	1	COSMETIC	NOCALC+ stat-set identity flag (statSets already separate in skill files)	Triggered Sand Disk Blood Ground
+active	magma_orb_base_bounce_range	1	COSMETIC	aiming / targeting / travel geometry	Rolling Magma
+active	magma_orb_base_projectile_range	1	COSMETIC	aiming / targeting / travel geometry	Rolling Magma
+active	magma_orb_impact_distance_%	1	COSMETIC	aiming / targeting / travel geometry	Rolling Magma
+active	magma_orb_target_distance_absolute_maximum	1	COSMETIC	aiming / targeting / travel geometry	Rolling Magma
+active	magma_orb_target_distance_absolute_minimum	1	COSMETIC	aiming / targeting / travel geometry	Rolling Magma
+active	melee_strike_bonus_attack_distance	1	COSMETIC	aiming / targeting / travel geometry	Kinetic Overload
+active	orb_of_storms_maximum_placement_range_%	1	COSMETIC	aiming / targeting / travel geometry	Orb Of Storms
+active	orb_of_storms_minimum_placement_range_%	1	COSMETIC	aiming / targeting / travel geometry	Orb Of Storms
+active	projectile_spread_radius	1	COSMETIC	aiming / targeting / travel geometry	Ice Shot
+active	projectile_target_location_forward_variance	1	COSMETIC	aiming / targeting / travel geometry	Ethereal Knives
+active	projectiles_fire_at_ground_unless_target_is_above	1	COSMETIC	aiming / targeting / travel geometry	Ethereal Knives
+active	projectiles_travel_at_fixed_height	1	COSMETIC	aiming / targeting / travel geometry	Ascendancy Release Darts
+active	sandstorm_swipe_nova_radius_+	1	COSMETIC	aiming / targeting / travel geometry	Whirlwind Lance
+active	shadow_smoke_bomb_travel_distance	1	COSMETIC	aiming / targeting / travel geometry	Shroud
+active	shock_art_variation	1	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Sulphite Grenade
+active	skill_can_be_queued_on_cooldown	1	COSMETIC	action timing / animation state, no DPS formula	Wyvern Flame Breath
+active	skill_can_see_monster_categories	1	COSMETIC	NOCALC+ range indicator / display-only text	Tame Beast
+active	skill_does_not_play_block_sound	1	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Duplicity
+active	skill_fragment_auto_aim_roll_fudge	1	COSMETIC	aiming / targeting / travel geometry	Triggered Flesh Chunks On Kill
+active	skill_is_disabled_without_grave_command	1	COSMETIC	weapon-slot / summon plumbing flag	Soul Crystal
+active	skill_is_release_darts	1	COSMETIC	skill identity flag	Ascendancy Release Darts
+active	skill_mortar_maximum_projectile_distance	1	COSMETIC	aiming / targeting / travel geometry	Frost Darts
+active	skill_mortar_minimum_projectile_distance	1	COSMETIC	aiming / targeting / travel geometry	Frost Darts
+active	skill_stealth_art_variation	1	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Ascendancy Bloodstalker
+active	skill_summons_charge_detonator	1	COSMETIC	weapon-slot / summon plumbing flag	Izaros Prototype
+active	summons_demon_shade	1	COSMETIC	weapon-slot / summon plumbing flag	Nightmare
+active	sword_storm_spawn_wedge_angle	1	COSMETIC	aiming / targeting / travel geometry	Rain Of Steel
+active	skill_desired_amount_override	28	UNSURE	purpose of stat unclear (no description, generic name)	Radiance
+active	skill_desired_initial_amount	2	UNSURE	purpose of stat unclear (no description, generic name)	Soul Crystal
+active	skill_empowers_other_skills	1	UNSURE	purpose of stat unclear (no description, generic name)	Echoing Strikes
+support	skill_has_spectral_arrows	3	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Spectral Staggershot Support
+support	support_%_chance_to_trigger_forward_sword_on_attack_hit	3	CALC-HIGH	trigger	Impaling Blade Support
+support	support_spectral_arrows_damage_+%_final_with_spectral_projectiles	3	CALC-HIGH	modifies the skill damage	Spectral Staggershot Support
+support	repeat_last_step_of_combo_attack	2	CALC-HIGH	area / armour break / hit-rule modifier	Crescendo Support
+support	shock_nearby_enemy_base_area_of_effect_radius	2	CALC-HIGH	area	Shock Conduction Support
+support	skill_mysticism_lingers_x_ms	2	CALC-HIGH	duration	Mysticism Support
+support	strikes_are_ancestrally_boosted	2	CALC-HIGH	ancestral boost (close call)	Ancestral Call Support Three
+support	support_%_chance_to_shock_nearby_enemy_on_shock	2	CALC-HIGH	ailment / debuff	Shock Conduction Support
+support	support_%_chance_trigger_flesh_chunks_on_slice	2	CALC-HIGH	trigger	Dismember Support
+support	support_ancestral_call_strike_is_ancestral_boosted	2	CALC-HIGH	ancestral boost (close call)	Ancestral Call Support
+support	support_buried_blade_fountain_melee_weapon_damage_+%_final	2	CALC-HIGH	modifies the skill damage	Galvanising Blades Support Two
+support	support_called_shots_projectile_damage_+%_final_when_matching_direction	2	CALC-HIGH	modifies the skill damage	Alignment Support
+support	support_explosive_growth_trigger_explosion_on_plant_growth	2	CALC-HIGH	trigger	Explosive Growth Support
+support	support_hatching_elementals_triggered_on_shatter	2	CALC-HIGH	trigger	Skittering Stone Support
+support	support_ice_bite_vs_unique_buff_duration_+%_final	2	CALC-HIGH	duration	Ice Bite Support Two
+support	support_max_attack_damage_+%_final_if_current_poise_is_nonzero	2	CALC-HIGH	modifies the skill damage	Retaliate Support Two
+support	support_on_power_charge_gain_next_X_spells_trigger_charged_spark_on_use	2	CALC-HIGH	trigger	Empowered Sparks Support
+support	support_randomise_higher_damage_+%_final	2	CALC-HIGH	modifies the skill damage	Fluke Support
+support	support_randomise_lower_damage_+%_final	2	CALC-HIGH	modifies the skill damage	Fluke Support
+support	support_splinter_totem_area_of_effect_+%_final_each_splinter	2	CALC-HIGH	area	Splintering Totem Support
+support	support_splinter_totem_damage_+%_final_each_splinter	2	CALC-HIGH	modifies the skill damage	Splintering Totem Support
+support	support_thrill_of_the_kill_buff_grant_%_added_lightning_damage	2	CALC-HIGH	modifies the skill damage	Thrill Of The Kill Support
+support	active_skill_can_overload	1	CALC-HIGH	area / armour break / hit-rule modifier	Neural Overload
+support	active_skill_electrocute_duration_+%_final	1	CALC-HIGH	ailment / debuff	Prolonged Electrocution Support
+support	added_cooldown_count_if_not_instant	1	CALC-HIGH	speed / cooldown	Uhtreds Constellation Support
+support	aftershock_area_of_effect_+%_final_from_support_dual_cascade_aftershocks	1	CALC-HIGH	area	Slam Aftershocks Support
+support	aftershock_damage_+%_final_from_support_dual_cascade_aftershocks	1	CALC-HIGH	modifies the skill damage	Slam Aftershocks Support
+support	aggravate_bleeding_on_pin_chance_%	1	CALC-HIGH	ailment / debuff	Rusted Spikes Support
+support	allies_in_font_of_anger_radius_non_skill_base_all_damage_%_to_gain_as_fire_with_attacks	1	CALC-HIGH	modifies the skill damage	Fontof Anger Support
+support	always_shock_wet_enemies	1	CALC-HIGH	ailment / debuff	Shock Conduction Support Two
+support	apply_x_wind_blade_stacks_on_hit	1	CALC-HIGH	wind blade stack damage (close call)	Wind Blades Support
+support	armour_break_for_%_of_poison_damage_over_poison_duration	1	CALC-HIGH	ailment / debuff	Corrosion
+support	base_number_of_additional_traps_to_attempt_to_throw	1	CALC-HIGH	extra targets / strikes / projectiles / traps per use	Multi Trap Support
+support	cannot_extract_impale	1	CALC-HIGH	ailment / debuff	Crystalline Shards Support
+support	cannot_miss_against_full_life_enemies	1	CALC-HIGH	area / armour break / hit-rule modifier	Heightened Accuracy Support Two
+support	cascadeable_offering_support_offering_casted_spell_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Kulemaks Dominion Support
+support	chance_to_aftershock_+%_per_250_ms_attack_time	1	CALC-HIGH	speed / cooldown	Reverberate Support
+support	chilling_ice_freezing_area_base_radius	1	CALC-HIGH	ailment / debuff	Chilling Ice Support
+support	consume_all_freeze_on_ignite	1	CALC-HIGH	ailment / debuff	Frostfire Support
+support	consume_armour_break_to_trigger_battershout_explosion	1	CALC-HIGH	ailment / debuff	Battershout Support
+support	consume_armour_break_to_trigger_rune_forged_blades	1	CALC-HIGH	ailment / debuff	Runeforged Blades Support
+support	consume_enemy_fully_broken_armour_to_trigger_armour_implosion	1	CALC-HIGH	trigger	Armour Implosion Support
+support	consume_freeze_on_hit_to_inflict_corrupted_blood_%_damage_dealt	1	CALC-HIGH	ailment / debuff	Seviras Malice Support
+support	consume_ignite_freeze_shock_on_hit_to_trigger_elemental_discharge	1	CALC-HIGH	ailment / debuff	Elemental Discharge
+support	consume_maim_on_hit_to_break_%_armour	1	CALC-HIGH	ailment / debuff	Undermine Support
+support	consume_shock_or_electrocute_of_X_enemies_to_trigger_shocking_rift	1	CALC-HIGH	ailment / debuff	Shocking Rift Support
+support	create_life_remnant_on_melee_kill_bleeding_enemy_%	1	CALC-HIGH	ailment / debuff	Rip Support
+support	crushing_blow_vs_ignited_and_fully_armour_broken	1	CALC-HIGH	ailment / debuff	Syzygy Support
+support	curse_triggers_decaying_hex	1	CALC-HIGH	ailment / debuff	Decaying Hex Support
+support	curse_triggers_wasting_hex	1	CALC-HIGH	ailment / debuff	Wasting Hex Support
+support	final_strike_apply_X_armour_break_on_hit	1	CALC-HIGH	ailment / debuff	Rending Apex Support
+support	flamepierce_maximum_added_fire_damage_if_pierced_ignited_enemy	1	CALC-HIGH	modifies the skill damage	Flamepierce Support
+support	flamepierce_minimum_added_fire_damage_if_pierced_ignited_enemy	1	CALC-HIGH	modifies the skill damage	Flamepierce Support
+support	flamepierce_pierce_one_ignited_enemy	1	CALC-HIGH	projectile / chain / pierce / fork	Flamepierce Support
+support	freezefork_fork_once_on_hitting_frozen_enemy	1	CALC-HIGH	projectile / chain / pierce / fork	Freeze Fork Support
+support	freezefork_maximum_added_cold_damage_if_forked_from_frozen_enemy	1	CALC-HIGH	modifies the skill damage	Freeze Fork Support
+support	freezefork_minimum_added_cold_damage_if_forked_from_frozen_enemy	1	CALC-HIGH	modifies the skill damage	Freeze Fork Support
+support	fully_broken_armour_and_sundered_armour_you_inflict_also_applies_to_cold_damage	1	CALC-HIGH	ailment / debuff	Brittle Armour Support
+support	gain_corrupted_blood_%_maximum_life_on_hit	1	CALC-HIGH	ailment / debuff	Seviras Hunger Support
+support	ground_effects_apply_cooldown_speed_+%_final	1	CALC-HIGH	speed / cooldown	Persistent Ground Support Three
+support	ice_crystal_explosion_cold_damage_can_impale	1	CALC-HIGH	ailment / debuff	Crystalline Shards Support
+support	ice_crystal_explosion_impales_X_times_on_hit	1	CALC-HIGH	ailment / debuff	Crystalline Shards Support
+support	inflict_impale_X_times_on_hit	1	CALC-HIGH	ailment / debuff	Impale Support
+support	instability_on_critical_%_chance	1	CALC-HIGH	crit	Volatility Support
+support	lightning_damage_roll_always_min_or_max	1	CALC-HIGH	modifies the skill damage	Eshs Prowess Support
+support	maim_on_hit_%	1	CALC-HIGH	ailment / debuff	Maim Support
+support	number_of_dual_cascade_aftershocks	1	CALC-HIGH	ailment / debuff	Slam Aftershocks Support
+support	on_kill_effect_occur_twice_chance_%_vs_bleeding_enemies	1	CALC-HIGH	ailment / debuff	Tear Support
+support	pillar_of_flame_consume_ignite_to_create_X_pillars	1	CALC-HIGH	ailment / debuff	Flame Pillar Support
+support	pinned_enemies_take_X_armour_break_when_hit	1	CALC-HIGH	ailment / debuff	Breaking Pin Support
+support	poison_clouds_trigger_cloud_of_vipers	1	CALC-HIGH	ailment / debuff	Cloud Of Vipers Support
+support	projectile_randomly_fork_chain_or_pierce	1	CALC-HIGH	projectile / chain / pierce / fork	Gambleshot Support
+support	refresh_ignite_duration_on_critical_strike_chance_%	1	CALC-HIGH	crit	Ignite Duration Support Three
+support	sand_disk_non_skill_physical_damage_%_to_gain_as_lightning	1	CALC-HIGH	modifies the skill damage	Sandstorm Support
+support	sharpened_blades_duration_ms	1	CALC-HIGH	duration	Sharpened Blades Support
+support	sharpened_blades_gain_%_of_damage_as_physical_on_slicing	1	CALC-HIGH	modifies the skill damage	Sharpened Blades Support
+support	skill_area_of_effect_+%_from_storm_current_lifetime_cap	1	CALC-HIGH	area	Growing Storms Support
+support	skill_area_of_effect_+%_per_second_of_storm_current_lifetime_up_to_cap	1	CALC-HIGH	area	Growing Storms Support
+support	skills_are_usable_without_mana_cost_while_surrounded	1	CALC-HIGH	cost / reservation	Defy Support Two
+support	spell_skill_%_chance_to_fire_8_additional_projectiles_in_nova_per_wildshard_stack	1	CALC-HIGH	projectile / chain / pierce / fork	Wildshards Support Three
+support	support_%_chance_to_trigger_deadly_current_on_shock_or_electrocute	1	CALC-HIGH	ailment / debuff	Deadly Current Support
+support	support_%_chance_trigger_flesh_chunks_on_applying_bleed	1	CALC-HIGH	ailment / debuff	Gouge Support
+support	support_%_chance_trigger_flesh_chunks_on_windblade_stack_hit	1	CALC-HIGH	trigger	Dismember Support Two
+support	support_active_skill_consume_enemy_freeze_to_apply_chill	1	CALC-HIGH	ailment / debuff	Biting Frost Support Two
+support	support_ancestral_call_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Ancestral Call Support Three
+support	support_armour_explosion	1	CALC-HIGH	area / armour break / hit-rule modifier	Armour Explosion Support
+support	support_atmospheric_mana_spells_usable_without_mana_cost_for_X_ms_on_reaching_low_mana	1	CALC-HIGH	cost / reservation	Atmospheric Mana Support
+support	support_attack_skills_elemental_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Elemental Armament Support Three
+support	support_bone_spire_trigger_on_hit	1	CALC-HIGH	trigger	Bone Spire Support
+support	support_buried_blade_%_damage_to_gain_as_cold_when_consuming_frenzy_charges_for_chilled_ground	1	CALC-HIGH	modifies the skill damage	Quench Support
+support	support_bursting_plague_store_%_poison_applied_magnitude_towards_burst	1	CALC-HIGH	ailment / debuff	Support Bursting Plague
+support	support_called_shots_additional_projectiles_when_matching_indicated_direction	1	CALC-HIGH	projectile / chain / pierce / fork	Alignment Support Three
+support	support_catalysing_elements_triggers_elemental_discharge	1	CALC-HIGH	trigger	Catalysing Elements Support
+support	support_chain_reaction_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Chain Reaction Support
+support	support_chain_reaction_damage_+%_final_per_trap_in_stealth_trigger_sequence	1	CALC-HIGH	modifies the skill damage	Chain Reaction Support
+support	support_chilly_blade_ground_effect_radius_+%_max	1	CALC-HIGH	area	Quench Support
+support	support_chilly_blade_ground_effect_radius_+%_per_second	1	CALC-HIGH	area	Quench Support
+support	support_clustertrap_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Multi Trap Support
+support	support_cold_inhibitor_fire_and_lightning_damage_+%_final_if_you_have_a_cold_infusion	1	CALC-HIGH	modifies the skill damage	Cold Inhibition Support
+support	support_consume_power_charge_to_gain_curse_duration_+%_final	1	CALC-HIGH	ailment / debuff	Abiding Hex Support
+support	support_corrupting_cry_%_life_cost_per_supported_skill_trigger_or_use_recently_up_to_30%	1	CALC-HIGH	cost / reservation	Corrupting Cry Support Three
+support	support_crater_trigger_fissure_on_landing	1	CALC-HIGH	trigger	Crater Support
+support	support_creeping_chill_consume_X_power_charges_to_trigger_on_ice_crystals	1	CALC-HIGH	ailment / debuff	Creeping Chill Support
+support	support_crystalshatter_buff_damage_%_gained_as_extra_cold_per_2000_crystal_life	1	CALC-HIGH	modifies the skill damage	Verglas Support
+support	support_damage_+%_final_per_crossbow_bolt_reloaded_in_past_4_seconds	1	CALC-HIGH	modifies the skill damage	Fresh Clip Support Two
+support	support_damage_+%_final_per_crossbow_bolt_reloaded_in_past_8_seconds	1	CALC-HIGH	modifies the skill damage	Fresh Clip Support
+support	support_delayed_reaction_base_hazard_duration_override	1	CALC-HIGH	duration	Delayed Reaction Support
+support	support_dual_cascade_aftershocks_attack_speed_+%_final	1	CALC-HIGH	speed / cooldown	Slam Aftershocks Support
+support	support_fiery_demise_base_buff_duration	1	CALC-HIGH	duration	Combustion Support
+support	support_fiery_demise_buff_grant_maximum_added_fire_damage	1	CALC-HIGH	modifies the skill damage	Combustion Support
+support	support_fiery_demise_buff_grant_minimum_added_fire_damage	1	CALC-HIGH	modifies the skill damage	Combustion Support
+support	support_fire_inhibitor_cold_and_lightning_damage_+%_final_if_you_have_a_fire_infusion	1	CALC-HIGH	modifies the skill damage	Fire Inhibition Support
+support	support_frostfire_ignite_effect_+%_final_per_freeze_consumption	1	CALC-HIGH	ailment / debuff	Frostfire Support
+support	support_frozen_fragments_create_ice_fragment_every_X_life_lost	1	CALC-HIGH	area / armour break / hit-rule modifier	Splintering Ice Support
+support	support_fury_base_buff_duration	1	CALC-HIGH	duration	Overpowering Fury Support
+support	support_fury_buff_grant_%_added_physical_damage	1	CALC-HIGH	modifies the skill damage	Overpowering Fury Support
+support	support_ground_effect_radius_+%_final_per_second	1	CALC-HIGH	area	Encroaching Ground Support
+support	support_ground_effect_radius_+%_final_per_second_max	1	CALC-HIGH	area	Encroaching Ground Support
+support	support_hardy_totems_trigger_splinter_explosion_on_death_chance_%	1	CALC-HIGH	trigger	Hardy Totems Support Three
+support	support_hits_inflict_sundered_armour_on_hit	1	CALC-HIGH	ailment / debuff	Meginords Pride Support
+support	support_ignite_proliferation_radius	1	CALC-HIGH	ailment / debuff	Wildfire Support
+support	support_impending_doom_curse_duration_+%_final	1	CALC-HIGH	ailment / debuff	Impending Doom Two Support
+support	support_last_gasp_attack_and_cast_speed_+%_while_undying	1	CALC-HIGH	speed / cooldown	Tecrods Revenge Support
+support	support_lightning_inhibitor_fire_and_cold_damage_+%_final_if_you_have_a_lightning_infusion	1	CALC-HIGH	modifies the skill damage	Lightning Inhibition Support
+support	support_lockdown_distance_based_pin_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Lockdown Support
+support	support_lundaras_gale_base_repeat_interval_ms	1	CALC-HIGH	speed / cooldown	Lundaras Gale Support
+support	support_measured_speed_attack_speed_+%_final_per_stack	1	CALC-HIGH	speed / cooldown	Cadence Support
+support	support_meginord_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Meginords Pride Support
+support	support_next_skill_used_from_readied_gains_area_of_effect_+%	1	CALC-HIGH	area	Wide Stance Support
+support	support_on_endurance_charge_gain_next_X_attacks_trigger_seviras_wrath_beam_on_use	1	CALC-HIGH	trigger	Seviras Wrath Support
+support	support_on_frenzy_charge_gain_next_X_attacks_trigger_empowered_moonbeam_on_use	1	CALC-HIGH	trigger	Lunar Bombardment Support
+support	support_overflowing_channel_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Overchannel Support
+support	support_pin_pin_duration_+%_final	1	CALC-HIGH	duration	Pin Support Three
+support	support_pinned_pin_duration_+%_final	1	CALC-HIGH	duration	Pinned Support
+support	support_randomise_higher_aoe_+%_final	1	CALC-HIGH	area	Fluke Support Two
+support	support_randomise_lower_aoe_+%_final	1	CALC-HIGH	area	Fluke Support Two
+support	support_sand_disk_break_X_armour_on_hit	1	CALC-HIGH	area / armour break / hit-rule modifier	Eroding Sands Support
+support	support_scattershot_skill_speed_+%_final	1	CALC-HIGH	speed / cooldown	Hyrris Draw Support
+support	support_spectral_arrows_damage_+%_final_with_non_spectral_projectiles	1	CALC-HIGH	modifies the skill damage	Spectral Twinshot Support
+support	support_spell_cascade_area_of_effect_+%_for_cascade	1	CALC-HIGH	area	Spell Cascade Support
+support	support_spell_cascade_number_of_cascades_per_side	1	CALC-HIGH	hit rate / stage scaling	Spell Cascade Support
+support	support_static_charge_%_damage_gained_as_lightning_per_10_charge	1	CALC-HIGH	damage / added damage / speed modifier	Volt Support
+support	support_static_charge_X_chains_per_40_charge	1	CALC-HIGH	projectile / chain / pierce / fork	Volt Support
+support	support_stomping_ground	1	CALC-HIGH	area / armour break / hit-rule modifier	Stomping Ground Support
+support	support_stormfire_targets_shocked_by_this_take_%_of_damage_from_ignite_as_lightning_damage	1	CALC-HIGH	ailment / debuff	Stormfire Support
+support	support_stronger_ignites_hit_damage_+%_final	1	CALC-HIGH	modifies the skill damage	Deadly Ignites Support Three
+support	support_stronger_ignites_ignite_effect_+%_final	1	CALC-HIGH	ailment / debuff	Deadly Ignites Support Three
+support	support_thrill_of_the_kill_buff_shock_chance_+%	1	CALC-HIGH	ailment / debuff	Thrill Of The Kill Support Two
+support	support_tricksters_shard_trigger_fractured_self_on_cast	1	CALC-HIGH	trigger	Tricksters Shard Support
+support	support_trigger_blood_nova_on_attack_hit	1	CALC-HIGH	trigger	Blood Nova Support
+support	support_trigger_brambleslam_on_slam	1	CALC-HIGH	trigger	Brambleslam Support
+support	support_trigger_buried_blade_on_hit_%	1	CALC-HIGH	trigger	Blade Eruption Support
+support	support_trigger_buried_blade_on_hit_base_minimum_interval_ms	1	CALC-HIGH	trigger	Blade Eruption Support
+support	support_trigger_destructive_escape_on_entering_stealth	1	CALC-HIGH	trigger	Explosive Retreat Support
+support	support_trigger_empowered_fire_explosion_on_kill	1	CALC-HIGH	trigger	Infernal Empowerment Support
+support	support_trigger_mana_flare_on_cast_if_on_full_mana_and_mana_cost	1	CALC-HIGH	cost / reservation	Mana Flare Two Support
+support	support_trigger_shocked_ground_on_mark_activate	1	CALC-HIGH	ailment / debuff	Charged Mark Support
+support	support_uhtred_damage_+%_final_per_different_cooldown_skill_in_last_8_seconds	1	CALC-HIGH	modifies the skill damage	Uhtreds Constellation Support
+support	targets_electrocuted_by_you_gain_1_jolt_per_second	1	CALC-HIGH	ailment / debuff	Prolonged Electrocution Support
+support	totem_skill_skill_speed_+%_from_totem_current_lifetime_cap	1	CALC-HIGH	speed / cooldown	Escalating Totems Support
+support	totem_skill_skill_speed_+%_per_second_of_totem_current_lifetime_up_to_cap	1	CALC-HIGH	speed / cooldown	Escalating Totems Support
+support	trigger_ballistic_ice_chunks_on_killing_frozen_enemy	1	CALC-HIGH	trigger	Frozen Spite Support
+support	trigger_bone_shrapnel_explosion_on_killing_pinned_enemy	1	CALC-HIGH	trigger	Bone Shrapnel Support
+support	trigger_doom_blast_when_curse_is_removed	1	CALC-HIGH	ailment / debuff	Impending Doom Two Support
+support	trigger_doom_blast_when_target_is_killed	1	CALC-HIGH	trigger	Impending Doom Support
+support	trigger_haemocrystals_on_hit_vs_bleeding_enemy	1	CALC-HIGH	ailment / debuff	Haemocrystals Support
+support	trigger_poison_spore_pustule	1	CALC-HIGH	ailment / debuff	Poison Spores Support
+support	trigger_solerais_spite_orb_on_hit_vs_ignited_enemies	1	CALC-HIGH	ailment / debuff	Solerais Spite Support
+support	triggers_burning_runes_on_placing_ground_rune	1	CALC-HIGH	trigger	Burning Runes Support
+support	try_consuming_shock_or_electrocute_to_trigger_shocking_rift_in_radius_on_hit	1	CALC-HIGH	ailment / debuff	Shocking Rift Support
+support	infernal_legion_minion_burning_effect_radius	4	CALC-LOW	defence / recovery / stun / minion / utility	Cathas Brilliance Support
+support	support_minions_ignite_for_%_max_life	4	CALC-LOW	defence / recovery / stun / minion / utility	Cathas Brilliance Support
+support	terrain_arrow_attachment_chance_reduction_+%	4	CALC-LOW	support utility / condition / restriction	Multishot Support
+support	maximum_curse_zones_allowed	3	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Cursed Ground Support
+support	support_ancestral_slam_big_hit_max_count	3	CALC-LOW	support utility / condition / restriction	Fist Of War Support
+support	support_spectral_arrows_maximum_spectral_arrows	3	CALC-LOW	instance / stack / cap limit	Spectral Staggershot Support
+support	buried_blade_damage_font_radius	2	CALC-LOW	support utility / condition / restriction	Galvanising Blades Support Two
+support	cannot_cause_stun_but_allow_stun_buildup	2	CALC-LOW	defence / recovery / stun / minion / utility	Brink Support
+support	cannot_inflict_blind	2	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Sand Coated Support
+support	gain_X_guard_on_heavy_stun	2	CALC-LOW	defence / recovery / stun / minion / utility	Vanguard Support
+support	gain_X_guard_on_stun	2	CALC-LOW	defence / recovery / stun / minion / utility	Vanguard Support
+support	ground_effects_cannot_trigger	2	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Persistent Ground Support Two
+support	guard_on_stun_guard_duration_ms	2	CALC-LOW	defence / recovery / stun / minion / utility	Vanguard Support
+support	hazard_rearm_surpassing_%_chance	2	CALC-LOW	support utility / condition / restriction	Rearm Support
+support	marked_enemies_leech_physical_attack_damage_taken_as_mana_to_you_permyriad	2	CALC-LOW	defence / recovery / stun / minion / utility	Mark Of Siphoning Support
+support	marked_enemy_armour_break_taken_+%	2	CALC-LOW	defence / recovery / stun / minion / utility	Mark For Death Support
+support	minion_melee_splash	2	CALC-LOW	defence / recovery / stun / minion / utility	Minion Melee Splash Support
+support	self_targeted_storm_skills_target_a_location_instead	2	CALC-LOW	support utility / condition / restriction	Advancing Storm Support
+support	skill_consume_corpse_within_X_units_on_use	2	CALC-LOW	support utility / condition / restriction	Profanity Support
+support	skill_unusable_until_moved_X_distance	2	CALC-LOW	support utility / condition / restriction	Echoing Cry Support
+support	skill_using_no_fear	2	CALC-LOW	support utility / condition / restriction	Stoicism Support
+support	storm_skills_spawn_at_initiator_location	2	CALC-LOW	support utility / condition / restriction	Advancing Storm Support
+support	support_charged_shots_applies_every_X_shots	2	CALC-LOW	support utility / condition / restriction	Charged Shots Support
+support	support_hit_damage_stun_multiplier_+%_final_from_current_poise	2	CALC-LOW	defence / recovery / stun / minion / utility	Retaliate Support Two
+support	support_minion_damage_spirit_cost_minion_damage_+%_while_missing_mana	2	CALC-LOW	defence / recovery / stun / minion / utility	Upwelling Support
+support	support_minion_pact_user_life_%_removed_from_nearby_minion	2	CALC-LOW	defence / recovery / stun / minion / utility	Minion Pact Support
+support	support_number_of_additional_uses_before_expiry	2	CALC-LOW	support utility / condition / restriction	Durability Support
+support	support_physical_damage_taken_while_bleeding_+%	2	CALC-LOW	defence / recovery / stun / minion / utility	Open Wound Support
+support	support_puppet_master_surpassing_chance_%_to_gain_1_puppeteer_stack_when_one_of_your_minions_is_revived	2	CALC-LOW	defence / recovery / stun / minion / utility	Puppet Master Support
+support	support_rageforged_consumes_X_rage_to_enrage_skill_use	2	CALC-LOW	defence / recovery / stun / minion / utility	Rageforged Support
+support	support_randomise_higher_recover_%_cost_on_use	2	CALC-LOW	defence / recovery / stun / minion / utility	Fluke Support
+support	support_sacrificial_lamb	2	CALC-LOW	support utility / condition / restriction	Sacrificial Lamb Support
+support	support_sacrificial_lamb_base_radius	2	CALC-LOW	support utility / condition / restriction	Sacrificial Lamb Support
+support	support_shade_maximum_life_+%_final	2	CALC-LOW	instance / stack / cap limit	Resilient Shades Support
+support	support_splinter_totem_X_times	2	CALC-LOW	support utility / condition / restriction	Splintering Totem Support
+support	support_splinter_totem_splinter_after_X_actions	2	CALC-LOW	support utility / condition / restriction	Splintering Totem Support
+support	support_storm_base_movement_speed	2	CALC-LOW	support utility / condition / restriction	Advancing Storm Support
+support	support_stunning_magic_grant_spell_damage_+%_final_buff_on_heavy_stunning	2	CALC-LOW	defence / recovery / stun / minion / utility	Practical Magic Support
+support	warcry_bypass_cooldown_spending_X_rage_instead_of_endurance_charge	2	CALC-LOW	defence / recovery / stun / minion / utility	Enraged Warcry Support
+support	active_skill_cannot_manually_reload	1	CALC-LOW	minion / summon / defence / utility detail	Combat Reload Support
+support	active_skill_generates_mp_%_glory_per_attack_hit	1	CALC-LOW	defence / recovery / stun / minion / utility	Meginords Pride Support
+support	aftershocks_create_jagged_ground	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Jagged Ground Support Two
+support	allies_in_font_of_blood_radius_leech_%_of_my_physical_damage_as_life	1	CALC-LOW	defence / recovery / stun / minion / utility	Blood Fountain Support
+support	allies_in_font_of_mana_radius_leech_%_of_my_physical_damage_as_mana	1	CALC-LOW	defence / recovery / stun / minion / utility	Mana Fountain Support
+support	always_chain_from_shocked_enemies	1	CALC-LOW	chain/pierce geometry or niche condition	Stormchain Support
+support	ancestral_advantage_ancestrally_boost_next_X_attacks_on_consuming_parried	1	CALC-LOW	support utility / condition / restriction	Ancestral Advantage Support
+support	ancestral_advantage_cooldown_ms	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Ancestral Advantage Support
+support	ancestral_advantage_duration_ms	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Ancestral Advantage Support
+support	ancestral_aid_required_count_of_recent_blocks	1	CALC-LOW	defence / recovery / stun / minion / utility	Ancestral Aid Support
+support	apply_X_armour_break_to_targets_when_applying_parry_with_supported_skills	1	CALC-LOW	defence / recovery / stun / minion / utility	Parry Armour Break Support
+support	apply_attack_projectile_weakness_%_on_knockback	1	CALC-LOW	defence / recovery / stun / minion / utility	Punch Through Support
+support	apply_coated_in_blood_on_killing_a_bleeding_enemy	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Blood Coating Support
+support	apply_coated_in_sand_on_killing_a_blinded_enemy	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Sand Coated Support
+support	base_chance_to_not_consume_corpse_%	1	CALC-LOW	support utility / condition / restriction	Corpse Conservation Support
+support	base_debuff_slow_magnitude_+%	1	CALC-LOW	support utility / condition / restriction	Slow Potency Support
+support	base_grenade_limit	1	CALC-LOW	instance / stack / cap limit	Planned Fuse Support
+support	base_mana_cost_efficiency_+%_if_used_mana_flask_in_past_8_seconds	1	CALC-LOW	defence / recovery / stun / minion / utility	Uhtreds Rite Support
+support	base_number_of_runic_aftershocks_allowed	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Fist Of Kalguur Support
+support	base_ward_cost_+	1	CALC-LOW	defence / recovery / stun / minion / utility	Olroths Conviction Support
+support	can_only_damage_low_life_enemies	1	CALC-LOW	support utility / condition / restriction	Einhars Beastrite Support
+support	cannot_consume_cold_infusions	1	CALC-LOW	support utility / condition / restriction	Cold Inhibition Support
+support	cannot_consume_fire_infusions	1	CALC-LOW	support utility / condition / restriction	Fire Inhibition Support
+support	cannot_consume_lightning_infusions	1	CALC-LOW	support utility / condition / restriction	Lightning Inhibition Support
+support	cannot_inflict_maim	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Undermine Support
+support	cascadeable_spells_occur_from_offering	1	CALC-LOW	support utility / condition / restriction	Kulemaks Dominion Support
+support	chance_%_to_gain_abyssal_modifier_for_20_sec_on_cull	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Amanamus Tithe Support
+support	chance_for_exerted_attacks_to_not_reduce_count_%	1	CALC-LOW	support utility / condition / restriction	Tireless Support
+support	chance_to_load_a_bolt_on_killing_an_enemy_%	1	CALC-LOW	support utility / condition / restriction	Ammo Conservation Support Four
+support	conditional_skill_additional_usages_after_meeting_requirement	1	CALC-LOW	support utility / condition / restriction	Delayed Gratification Support
+support	consume_enemy_freeze_to_trigger_morrigan_ward	1	CALC-LOW	defence / recovery / stun / minion / utility	Morrigans Insight Support
+support	create_verisium_remmant_on_kill_enemy_%	1	CALC-LOW	support utility / condition / restriction	Runic Extraction Support
+support	crossbow_load_x_bolts_on_dodge	1	CALC-LOW	defence / recovery / stun / minion / utility	Combat Reload Support
+support	crossbow_reload_on_heavy_stun	1	CALC-LOW	defence / recovery / stun / minion / utility	Auto Reload Support
+support	curse_pacify_for_final_%_of_duration	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Kalisas Crescendo Support
+support	curses_reflected_to_self	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Atziris Allure Support
+support	daze_on_hit_vs_enemies_at_full_life	1	CALC-LOW	defence / recovery / stun / minion / utility	Opening Move Support
+support	difficulty_of_meeting_conditional_requirement_+%	1	CALC-LOW	support utility / condition / restriction	Delayed Gratification Support
+support	enemies_within_x_units_avoid_your_projectiles	1	CALC-LOW	support utility / condition / restriction	Projectile Acceleration Support Two
+support	entering_readied_stance_guard_duration_X_ms	1	CALC-LOW	defence / recovery / stun / minion / utility	Defensive Stance Support
+support	evasion_+%_while_performing_action_per_250_ms_attack_time	1	CALC-LOW	defence / recovery / stun / minion / utility	Untouchable Support
+support	extract_up_to_X_additional_impale_stacks_on_hit	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Excision Support
+support	flame_pillar_support_maximum_pillars_per_skill_use	1	CALC-LOW	instance / stack / cap limit	Flame Pillar Support
+support	font_of_anger_radius	1	CALC-LOW	support utility / condition / restriction	Fontof Anger Support
+support	font_of_blood_radius	1	CALC-LOW	support utility / condition / restriction	Blood Fountain Support
+support	font_of_mana_radius	1	CALC-LOW	support utility / condition / restriction	Mana Fountain Support
+support	freeze_applies_%_physical_damage_taken_as_armour_break	1	CALC-LOW	defence / recovery / stun / minion / utility	Brittle Armour Support
+support	gain_%_of_maximum_life_as_guard_on_entering_readied_stance	1	CALC-LOW	defence / recovery / stun / minion / utility	Defensive Stance Support
+support	gain_X_flask_and_charm_charges_after_4_seconds_after_on_kill	1	CALC-LOW	defence / recovery / stun / minion / utility	Bounty Support
+support	gain_X_flask_and_charm_charges_on_kill	1	CALC-LOW	defence / recovery / stun / minion / utility	Bounty Support
+support	gain_X_glory_when_an_enemy_is_killed	1	CALC-LOW	defence / recovery / stun / minion / utility	Glory On Kill Support
+support	gain_X_guard_on_entering_readied_stance	1	CALC-LOW	defence / recovery / stun / minion / utility	Defensive Stance Support
+support	gain_X_perfection_on_successful_perfect_timing	1	CALC-LOW	support utility / condition / restriction	Perfection Support
+support	gain_X_tasalios_perfection_on_perfect_timing	1	CALC-LOW	support utility / condition / restriction	Tasalios Rhythm Support
+support	gain_X_wildshard_stacks_on_cast	1	CALC-LOW	support utility / condition / restriction	Wildshards Support Three
+support	gain_unholy_might_for_X_ms_on_command	1	CALC-LOW	support utility / condition / restriction	Kurgals Leash Support
+support	gain_x_rage_on_hit_bleeding_enemy	1	CALC-LOW	defence / recovery / stun / minion / utility	Blood Rage Support
+support	grenade_only_detonate_from_detonators	1	CALC-LOW	support utility / condition / restriction	Planned Fuse Support
+support	grounding_rod_create_rod_on_electrocuting_enemy	1	CALC-LOW	support utility / condition / restriction	Grounding Rod Support
+support	hazard_can_be_detonated_by_detonator_skills	1	CALC-LOW	support utility / condition / restriction	Calculated Traps Support
+support	hazards_cant_trigger_x_seconds_after_creation	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Controlled Hazard Support
+support	hazards_trigger_at_end_of_duration_instead	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Delayed Reaction Support
+support	hits_cannot_consume_corrupted_blood	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Seviras Malice Support
+support	intimidate_on_heavy_stun_vs_ignited_and_fully_armour_broken	1	CALC-LOW	defence / recovery / stun / minion / utility	Syzygy Support
+support	jagged_ground_enemy_damage_taken_+%	1	CALC-LOW	defence / recovery / stun / minion / utility	Jagged Ground Three Support
+support	jolt_lightning_damage_taken_+%_per_stack	1	CALC-LOW	defence / recovery / stun / minion / utility	Prolonged Electrocution Support
+support	life_leech_from_source_not_removed_at_full_life	1	CALC-LOW	defence / recovery / stun / minion / utility	Life Leech Support Three
+support	lose_%_of_maximum_rage_on_dealing_critical_strike	1	CALC-LOW	defence / recovery / stun / minion / utility	Prototype Seventeen Support
+support	loyalty_%_of_redirected_damage_recouped_as_life_for_owner	1	CALC-LOW	defence / recovery / stun / minion / utility	Romiras Requital Support
+support	marked_enemies_leech_physical_attack_damage_taken_as_life_to_you_permyriad	1	CALC-LOW	defence / recovery / stun / minion / utility	Mark Of Siphoning Support Two
+support	marks_avoid_consumption_when_first_activated	1	CALC-LOW	support utility / condition / restriction	Eternal Mark Support
+support	maximum_dangerous_resolve_stacks	1	CALC-LOW	instance / stack / cap limit	Dangerous Resolve Support
+support	minion_cathas_brilliance_blind_aura_radius	1	CALC-LOW	defence / recovery / stun / minion / utility	Cathas Brilliance Support
+support	minion_critical_strike_chance_+%_per_recent_attack_crit_cap	1	CALC-LOW	defence / recovery / stun / minion / utility	Viridis Lead Support
+support	minion_critical_strike_chance_+%_per_recent_attack_crit_up_to_cap	1	CALC-LOW	defence / recovery / stun / minion / utility	Viridis Lead Support
+support	minion_critical_strike_multiplier_+_per_recent_attack_crit_cap	1	CALC-LOW	defence / recovery / stun / minion / utility	Viridis Lead Support
+support	minion_critical_strike_multiplier_+_per_recent_attack_crit_up_to_cap	1	CALC-LOW	defence / recovery / stun / minion / utility	Viridis Lead Support
+support	minion_gain_unholy_might_for_X_ms_on_command	1	CALC-LOW	defence / recovery / stun / minion / utility	Kurgals Leash Support
+support	pinned_enemies_have_enemy_critical_strike_chance_+%_against_self	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Pin Support Two
+support	pinned_enemies_have_physical_damage_taken_+%	1	CALC-LOW	defence / recovery / stun / minion / utility	Sitting Duck Support
+support	rage_skip_consume_chance_%	1	CALC-LOW	defence / recovery / stun / minion / utility	Rageforged Support Two
+support	recover_%_life_and_mana_per_minute_for_supported_offering_lifetime	1	CALC-LOW	defence / recovery / stun / minion / utility	Guatelitzis Ablation Support
+support	recover_%_maximum_mana_on_cull	1	CALC-LOW	defence / recovery / stun / minion / utility	Mana On Cull Support
+support	remove_ailment_when_applying_relevant_ailment	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Commiserate Support
+support	restore_%_life_on_skill_use_per_1000_ms_cooldown	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Second Wind Support Three
+support	rip_support_life_regeneration_rate_+%	1	CALC-LOW	defence / recovery / stun / minion / utility	Rip Support
+support	rip_support_life_remnant_creation_radius	1	CALC-LOW	support utility / condition / restriction	Rip Support
+support	sacrificial_lamb_minion_always_detonatable	1	CALC-LOW	defence / recovery / stun / minion / utility	Sacrificial Lamb Support Two
+support	sharpened_blades_max_stacks	1	CALC-LOW	instance / stack / cap limit	Sharpened Blades Support
+support	shocks_reflected_to_self	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Overcharge Support
+support	skill_cannot_be_used_unless_stationary_for_X_ms	1	CALC-LOW	support utility / condition / restriction	Dauntless Support
+support	skill_cannot_generate_frenzy_charges	1	CALC-LOW	support utility / condition / restriction	Ferocity Support
+support	skill_count_as_consuming_darkness_amount_+%_final	1	CALC-LOW	support utility / condition / restriction	Dark Torture Support
+support	skill_enemies_affected_by_non_ailment_damage_over_time_life_regeneration_rate_+%	1	CALC-LOW	defence / recovery / stun / minion / utility	Acrimony Support
+support	skill_gain_seal_every_x_hits_blocked	1	CALC-LOW	defence / recovery / stun / minion / utility	Tuls Avalanche Support
+support	skill_offering_targets_an_additional_skeleton	1	CALC-LOW	defence / recovery / stun / minion / utility	Danse Macabre Support
+support	skill_triggers_reprieve_on_skill_use	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Reprieve Support
+support	skill_used_by_fractured_mimic_spell_damage_+%_final	1	CALC-LOW	defence / recovery / stun / minion / utility	Tricksters Shard Support
+support	spawn_doedre_toads_on_cursed_ground	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Doedres Undoing Support
+support	spell_daze_on_critical_hit_dealing_physical_damage	1	CALC-LOW	defence / recovery / stun / minion / utility	Concussive Spells Support
+support	spells_consume_x_endurance_charges_to_become_ancestrally_boosted	1	CALC-LOW	support utility / condition / restriction	Ngamahus Fire Support
+support	support_approaching_storms_movement_speed_+%_final	1	CALC-LOW	support utility / condition / restriction	Morganas Tempest Support
+support	support_arcane_surge_gain_buff_on_%_of_maximum_mana_use_threshold	1	CALC-LOW	instance / stack / cap limit	Arcane Surge Support
+support	support_bursting_plague_max_value_%_of_max_life	1	CALC-LOW	instance / stack / cap limit	Support Bursting Plague
+support	support_charged_shots_recover_%_mana_cost_on_use	1	CALC-LOW	defence / recovery / stun / minion / utility	Charged Shots Support
+support	support_chilly_blades_chilled_ground_duration_ms	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Quench Support
+support	support_chilly_blades_chilled_ground_radius	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Quench Support
+support	support_consume_X_endurance_charges_on_use	1	CALC-LOW	support utility / condition / restriction	Jagged Ground Support
+support	support_consume_X_frenzy_charge_to_create_chilled_ground_around_buried_blades	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Quench Support
+support	support_crazed_minions_minion_hit_damage_freeze_multiplier_+%_final_if_revived_recently	1	CALC-LOW	defence / recovery / stun / minion / utility	Crazed Minions Two Support
+support	support_crazed_minions_minion_non_skill_base_physical_damage_%_to_convert_to_cold_if_revived_recently	1	CALC-LOW	defence / recovery / stun / minion / utility	Crazed Minions Two Support
+support	support_crazed_minions_non_skill_base_all_damage_%_to_gain_as_cold_if_revived_recently	1	CALC-LOW	defence / recovery / stun / minion / utility	Crazed Minions Two Support
+support	support_create_jagged_ground_if_consumed_endurance_charge	1	CALC-LOW	support utility / condition / restriction	Jagged Ground Support
+support	support_culling_strike_threshold_+%_on_cull_for_seconds_from_code	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Culling Strike Support Two
+support	support_dark_torture_darkness_cost	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Dark Torture Support
+support	support_deatheater_consume_up_to_X_corpses_on_entering_stealth	1	CALC-LOW	support utility / condition / restriction	Deatheater Support
+support	support_deatheater_corpse_search_radius	1	CALC-LOW	support utility / condition / restriction	Deatheater Support
+support	support_deatheater_recover_%_maximum_life_per_corpse	1	CALC-LOW	defence / recovery / stun / minion / utility	Deatheater Support
+support	support_deatheater_recover_%_maximum_mana_per_corpse	1	CALC-LOW	defence / recovery / stun / minion / utility	Deatheater Support
+support	support_deaths_fury_gain_x%_of_darkness_consumed_as_rage	1	CALC-LOW	defence / recovery / stun / minion / utility	Deaths Fury Support
+support	support_demolisher_physical_damage_taken_+%_on_fully_armour_breaking_up_to_20%	1	CALC-LOW	defence / recovery / stun / minion / utility	Uruks Smelting Support
+support	support_djinn_lineage_damage_+%_final_per_different_command_in_last_8_seconds	1	CALC-LOW	defence / recovery / stun / minion / utility	Varashtas Blessing Support
+support	support_double_barrel_number_of_crossbow_bolts_+	1	CALC-LOW	support utility / condition / restriction	Combat Reload Support
+support	support_echoing_cry_warcry_monster_power_+%_final	1	CALC-LOW	support utility / condition / restriction	Echoing Cry Support
+support	support_electrocute_lineage_triggers_explosion	1	CALC-LOW	defence / recovery / stun / minion / utility	Eonyrs Thunder Support
+support	support_empowers_x_additional_other_skills	1	CALC-LOW	support utility / condition / restriction	Olroths Conviction Support
+support	support_fury_hit_damage_stun_multiplier_+%_final	1	CALC-LOW	defence / recovery / stun / minion / utility	Overpowering Fury Support
+support	support_gain_X_frenzy_charges_on_dismembering_killing_blow	1	CALC-LOW	support utility / condition / restriction	Frenzy On Dismember Support
+support	support_glory_required_+%_final	1	CALC-LOW	defence / recovery / stun / minion / utility	Daressos Passion Support
+support	support_greatwood_number_of_active_totems_in_base_radius_to_track	1	CALC-LOW	support utility / condition / restriction	Cirels Cultivation Support
+support	support_healing_runes_healing_per_ward_spent_%	1	CALC-LOW	defence / recovery / stun / minion / utility	Healing Runes Support
+support	support_healing_runes_maximum_ward_spent_per_pulse_%	1	CALC-LOW	defence / recovery / stun / minion / utility	Healing Runes Support
+support	support_hide_of_helbrym_gain_guard_from_%_of_damage_taken	1	CALC-LOW	defence / recovery / stun / minion / utility	Helbryms Hide Support
+support	support_hide_of_helbrym_gain_rage_from_%_of_damage_taken	1	CALC-LOW	defence / recovery / stun / minion / utility	Helbryms Hide Support
+support	support_hide_of_helbrym_guard_duration_ms	1	CALC-LOW	defence / recovery / stun / minion / utility	Helbryms Hide Support
+support	support_holy_descent_consecrated_ground_on_landing_radius	1	CALC-LOW	support utility / condition / restriction	Holy Descent Support
+support	support_impact_shockwave_base_non_slam_aftershock_on_heavy_stun_radius	1	CALC-LOW	defence / recovery / stun / minion / utility	Impact Shockwave Support
+support	support_infernal_ancestors_spells_have_ancestral_boost_when_cast_interval_ms	1	CALC-LOW	support utility / condition / restriction	Ancestral Inferno Support
+support	support_knights_legacy_heavy_stun_threshold_+%_final_while_performing_action	1	CALC-LOW	defence / recovery / stun / minion / utility	Styrns Mountain Support
+support	support_knockback_wave_on_stunned	1	CALC-LOW	defence / recovery / stun / minion / utility	Knockback Wave Support
+support	support_last_gasp_minion_soul_eater_while_undying	1	CALC-LOW	defence / recovery / stun / minion / utility	Tecrods Revenge Support
+support	support_lineage_remnants_grant_cdr_buff_on_collection	1	CALC-LOW	defence / recovery / stun / minion / utility	Khatals Rejuvenation Support
+support	support_lundaras_gale_cooldown_recovery_modifiers_also_apply_to_repeat_interval	1	CALC-LOW	defence / recovery / stun / minion / utility	Lundaras Gale Support
+support	support_measured_speed_maximum_stacks	1	CALC-LOW	instance / stack / cap limit	Cadence Support
+support	support_medveds_felling_attack_speed_+%_per_5_rage	1	CALC-LOW	defence / recovery / stun / minion / utility	Medveds Felling Support
+support	support_medveds_felling_gain_x%_of_maximum_rage_on_melee_hit	1	CALC-LOW	defence / recovery / stun / minion / utility	Medveds Felling Support
+support	support_medveds_felling_lose_x%_of_life_per_5_rage_on_skill_use	1	CALC-LOW	defence / recovery / stun / minion / utility	Medveds Felling Support
+support	support_momentum_distance_travelled_to_gain_momentum	1	CALC-LOW	support utility / condition / restriction	Momentum Support
+support	support_multiple_arrows_projectile_speed_+%_final	1	CALC-LOW	support utility / condition / restriction	Hyrris Draw Support
+support	support_overflowing_channel_become_prepared_after_X_ms_of_channel_time	1	CALC-LOW	support utility / condition / restriction	Overchannel Support
+support	support_planned_trap_cannot_be_triggered_by_enemies	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Calculated Traps Support
+support	support_randomise_higher_projectile_speed_+%_final	1	CALC-LOW	support utility / condition / restriction	Fluke Support Two
+support	support_randomise_lower_projectile_speed_+%_final	1	CALC-LOW	support utility / condition / restriction	Fluke Support Two
+support	support_relentless_rage_gain_X_rage_on_skill_use_if_enough_was_spent	1	CALC-LOW	defence / recovery / stun / minion / utility	Relentless Rage Support
+support	support_relentless_rage_spending_X_rage_grants_rage_on_next_skill_use	1	CALC-LOW	defence / recovery / stun / minion / utility	Relentless Rage Support
+support	support_rupture_aggravate_bleeding_on_hitting_heavy_stunned_enemy	1	CALC-LOW	defence / recovery / stun / minion / utility	Rupture Support
+support	support_sacrificial_shades_detection_immunity_ms	1	CALC-LOW	defence / recovery / stun / minion / utility	Beguiling Shades Support
+support	support_seraphs_heart_enemy_hits_%_chance_to_treat_all_resistances_as_90%	1	CALC-LOW	defence / recovery / stun / minion / utility	Seraphs Heart Support
+support	support_shade_all_elemental_resistance_%	1	CALC-LOW	defence / recovery / stun / minion / utility	Resilient Shades Support Two
+support	support_shocking_leap_create_shocked_ground_on_leap	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Shocking Leap Support
+support	support_shocking_leap_shocked_ground_radius	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Shocking Leap Support
+support	support_slam_spend_%_supported_skill_cost_as_ward_for_runic_boost	1	CALC-LOW	defence / recovery / stun / minion / utility	Fist Of Kalguur Support
+support	support_static_charge_charge_gain_per_metre	1	CALC-LOW	support utility / condition / restriction	Volt Support
+support	support_static_charge_maximum_charge	1	CALC-LOW	instance / stack / cap limit	Volt Support
+support	support_steadfast_ailment_threshold_+%_final_while_channelling	1	CALC-LOW	niche / cap / defensive / pvp-only (demoted from name-rule HIGH)	Steadfast Support Two
+support	support_stunforged_forged_in_flame_base_gain_cooldown_ms	1	CALC-LOW	defence / recovery / stun / minion / utility	Stunforged Support
+support	support_stunforged_gain_X_forged_in_flame_on_striking_anvil_enemy	1	CALC-LOW	defence / recovery / stun / minion / utility	Stunforged Support
+support	support_stunforged_gain_X_forged_in_flame_on_striking_rare_anvil_enemy	1	CALC-LOW	defence / recovery / stun / minion / utility	Stunforged Support
+support	support_stunforged_gain_X_forged_in_flame_on_striking_unique_anvil_enemy	1	CALC-LOW	defence / recovery / stun / minion / utility	Stunforged Support
+support	support_trigger_pummel_on_heavy_stun	1	CALC-LOW	defence / recovery / stun / minion / utility	Concussive Runes Support
+support	support_uhtreds_chalice_damage_+%_final_if_used_life_flask_in_past_8_seconds	1	CALC-LOW	defence / recovery / stun / minion / utility	Uhtreds Rite Support
+support	support_vaal_lineage_trigger_detonate_on_landing	1	CALC-LOW	defence / recovery / stun / minion / utility	Xibaquas Rending Support
+support	support_vampiric_strikes_empower_after_x_ms	1	CALC-LOW	support utility / condition / restriction	Vampirism Support
+support	support_warcries_detonate_your_ice_fragments	1	CALC-LOW	support utility / condition / restriction	Vruuns Aftermath Support
+support	support_warcries_empower_x_additional_per_5_total_ice_crystals_or_fragments_destroyed	1	CALC-LOW	support utility / condition / restriction	Vruuns Aftermath Support
+support	support_warcries_explode_ice_crystals	1	CALC-LOW	support utility / condition / restriction	Vruuns Aftermath Support
+support	supported_offerings_grant_you_a_powercharge_every_x_ms	1	CALC-LOW	support utility / condition / restriction	Guatelitzis Ablation Support
+support	supported_sand_disks_are_imbued_with_lightning	1	CALC-LOW	support utility / condition / restriction	Sandstorm Support
+support	throw_trap_target_distance_override	1	CALC-LOW	support utility / condition / restriction	Skitterbots Support
+support	transfer_hexes_to_X_nearby_enemies_on_kill	1	CALC-LOW	support utility / condition / restriction	Hex Bloom Support
+support	trap_detonation_radius_+%	1	CALC-LOW	support utility / condition / restriction	Skitterbots Support
+support	traps_have_legs	1	CALC-LOW	support utility / condition / restriction	Skitterbots Support
+support	vicious_hex_explosion_delay_ms_maximum	1	CALC-LOW	support utility / condition / restriction	Impending Doom Two Support
+support	your_strikes_are_vampirically_boosted	1	CALC-LOW	support utility / condition / restriction	Seviras Hunger Support
+support	generic_knockback_distance_limit	1	COSMETIC	aiming / targeting / travel geometry	Knockback Support
+support	impale_visuals_are_ice	1	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Crystalline Shards Support
+support	support_crazed_minions_revived_recently_visual	1	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Crazed Minions Support
+support	support_crazed_minions_two_revived_recently_visual	1	COSMETIC	NOCALC+ pure presentation flag (art/sound/display)	Crazed Minions Two Support
