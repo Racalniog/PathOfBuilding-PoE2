@@ -4002,6 +4002,22 @@ User decisions 2026-12-17: merge (not cherry-pick) from `d9afca99f` onto `upstre
   baseline **not** updated — review per fixture before the merge into `build-optimizer`. Census delta and 5.0 proof harness not yet re-run.
 - Not merged into `build-optimizer`, not pushed: that is the user's call.
 
+## D-070 — Phase G2: merge-regression list re-checked; duplicate parser keys resolved
+
+- The 50-line `merge-regressions.tsv` was a template set-difference. Re-parsing each line on both
+  sides (d9afca99f, upstream/dev) shows 8 real regressions (5 Darkness tree lines, 3 Ignite-spread
+  "for 0.5 seconds"), 14 more fixable lines, and 28 never read by either side (7 data gaps, 2
+  deliberate, 19 unmodelled mechanics -> G6/G7).
+- Duplicate keys in ModParser tables (later wins silently): 10 found, now scanned by
+  `--gaps --selftest`. 6 identical copies and 4 shadowed Energy keys deleted; Guard
+  `maximum ... based on ES` keeps the fork line (sets both flags); `also grants N guard` keeps the
+  fork's `Guard MAX` pool (the config gate test requires it). The two-Guard-models item stays open.
+- `maximum darkness` -> `Darkness` (not Nightguard: TestDefence pins them apart); Eclipse's drain
+  pool adds Darkness BASE to Nightguard. Unverified: the Assassin's base Darkness value.
+- Modelling choices: Fissure extra-chance as expected `FissureCount`; "bypasses ES if below half"
+  uses a new config checkbox (Low ES is 35%, not half); radius-jewel conversions are parse-only.
+- Note: ModCache regeneration looked nondeterministic for ambiguous lines; check unrelated hunks.
+
 ## D-071 — Phase U close-out: the trap `weaponTypes ["TrapTool"]→["Trap"]` flip, landed in post-merge data
 
 ### What

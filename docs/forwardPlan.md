@@ -202,7 +202,7 @@ plus the 23 regressions make the 1,307.
    review fixes; only targeted specs ran since.
 2. **Reviewer probes as specs:** Walking Calamity, Toxic Domain and Seething Metal must optimize to
    a score (they returned nil before the `chooseGroupSkill` fix, which nothing pins yet).
-3. **Fix the 50 merge regressions** in `merge-regressions.tsv`.
+3. **Fix the merge regressions** in `merge-regressions.tsv`. **DONE 2026-12-18 (`87d0e7e8e`):** the list of 50 was a template set-difference, not a re-parse of each line; only 8 were real (5 Darkness, 3 Ignite wording). 22 lines fixed in total; the remaining 28 were never read by either side and are tracked under G6/G7 (7 data gaps, 2 deliberate, 19 unmodelled mechanics). Duplicate-key scan added to `--gaps --selftest`.
    - First suspect: duplicate keys in ModParser's tables. In a Lua table constructor the later key
      wins silently; that is how the fork's Guard lines shadowed upstream's (D-069). Add a
      duplicate-key scan of `specialModList`, `modNameList`, `modTagList` and `preFlagList` to
