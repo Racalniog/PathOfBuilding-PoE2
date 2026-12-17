@@ -87,7 +87,7 @@ its output), then:
 
 ## Phase U — upstream 1.0 sync (G1; merge strategy is a user decision)
 
-> **Status 2026-12-17:** merge done and committed locally on `sync-upstream-1.0` (see D-069); suite green (1 pending), review fixes applied. Remaining: reload-check baseline review, census delta, 5.0 proof harness, then the user's decision to merge into `build-optimizer`.
+> **Status 2026-12-17:** merged into `build-optimizer` (FF → `0148b3572`, user directive — landed ahead of the verify-triple gates). Remaining: full-suite re-run on `0148b3572` (last full run predates the review fixes) + the three reviewer probes (Walking Calamity / Toxic Domain / Seething Metal) not re-run after fix v2; reload-check baseline review (~2800-line diff: 1.0 data, trap weapon model, `ActiveTrapLimit` 15→5) then deliberate baseline update; census delta; 5.0 proof harness; then the D-069 open items.
 
 **Established facts (verified 2026-12-17 against `upstream/dev` @ `3d6df1a66`):**
 
