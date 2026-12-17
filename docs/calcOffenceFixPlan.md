@@ -71,7 +71,7 @@ These are the `AGENTS.md` standing rules, applied to this plan.
 - **Upstream first.** Before starting an item, run `git fetch upstream`, then
   `git log 868135ae4..upstream/dev -- <files the item touches>`. If upstream has fixed it since,
   port that fix instead and record the upstream sha in the decisions log. Never push to upstream.
-- **Verify triple** (from the "Verification tooling" section of `docs/phase3-plan.md`):
+- **Verify triple** (from the "Verification tooling" section of `docs/archive/phase3-plan.md`):
   - Full spec suite green: `AIProgressFolder/PathOfBuilding-PoE2/window16/full_suite.sh` (sed the
     window number). For targeted runs:
     `python -I ~/.claude/pob-tools/runspecs.py . <SpecName>` from the repo root.
@@ -101,7 +101,7 @@ These are the `AGENTS.md` standing rules, applied to this plan.
   - Ammo gems put the ammo-loading skill first.
 - **Parser changes** follow the `0caa77e9b` template: parser fix, spec, then update the affected
   `ModCache.lua` literals in place with the fresh parse output. The local `REGENERATE_MOD_CACHE`
-  run fails headless (`docs/calculationGapsPlan.md`, D11 entry).
+  run fails headless (`docs/archive/calculationGapsPlan.md`, D11 entry).
 
 ---
 
@@ -114,7 +114,7 @@ These are the `AGENTS.md` standing rules, applied to this plan.
 | 2 | B1, B2, B3, B4, B5, B5b, B6, B7 | U1 (B2 and B5 sit on code that U1 rewrites) | M overall, each S | none |
 | 3 | F1a → F1b, F2, F3, F4, F5 | Phase 2 (B5 changes the impale chance F1 builds on); F1 and F2 also need U3 | L | G1, G2, G3 |
 | 4 | L1–L19 | Phases 2–3 where noted | M | G4 for L8 |
-| 5 | U3 full upstream sync | Phases 1–2 merged; runs **before F1 and F2** | L, own window | G5 |
+| 5 | U3 full upstream sync (= [forwardPlan.md](forwardPlan.md) Phase U) | Phases 1–2 merged; runs **before F1 and F2** | L, own window | G5 |
 
 S is under an hour, M is about half a day, L is one to two days. Items inside a phase are
 independent unless noted, so they can run in parallel worktrees. Commit each item separately.
@@ -716,7 +716,7 @@ damage). Don't model them as `output.Repeats`, which PoB treats as time-consumin
 **Problem:** five skills carry `thorns = true`. Only the hidden `ThornsPlayer` (`other.lua:21276`)
 retaliates on enemy hits; the branch also catches the other four, which then get a wrong, non-zero
 speed with approximations on. Barbs and Quill Burst are both listed as "Not modelled" in
-`calculationGapsPlan.md:339–340`.
+`docs/archive/calculationGapsPlan.md:339–340`.
 
 | Skill | Where | What it actually does |
 |---|---|---|

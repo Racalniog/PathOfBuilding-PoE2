@@ -2757,7 +2757,7 @@ return function(mod, flag, skill)
 	mod("ActiveTotemLimit", "OVERRIDE", nil),
 },
 -- Fissure count channel (1.0.0 [NEEDS OFFICIAL CONFIRMATION] — count/branch data is gem-local; the
--- count->output mapping is a Phase 6 calibration target, see docs/calculationGapsPlan.md window D7 + D12 addendum 2).
+-- count->output mapping is a Phase 6 calibration target, see docs/archive/calculationGapsPlan.md window D7 + D12 addendum 2).
 -- Fissure-creating skills leave fissure zones that deal damage again; counts/caps/branch mods feed the
 -- FissureDPS term in CalcOffence (gated on SkillType.CreatesFissure + the FissureDamageShare config).
 ["base_number_of_fissures"] = {

@@ -57,7 +57,7 @@ function calcLib.val(modStore, name, cfg)
 	end
 end
 
--- Expected-value helpers of the approximation model (docs/calculationGapsPlan.md, "The approximation model")
+-- Expected-value helpers of the approximation model (docs/approximationModel.md)
 -- Events that each happen once per target until an effect of the given duration on it ends ("on igniting a non-Ignited target"):
 -- each cycle is the effect's duration plus the wait 1 / rate for the next application
 function calcLib.approxRateWhileUnaffected(rate, duration)

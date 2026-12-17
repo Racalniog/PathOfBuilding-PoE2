@@ -8,7 +8,7 @@
 -- on the main skill's skillModList, which overlaps the player modDB - a naive read-extension double-counts
 -- (TestCharges). The family is also unobservable end-to-end (PoE2 gem data has no charge-on-hit/kill/crit
 -- gain stat; gains come from unmapped event mechanics). Documented in section 2 as needing the gain-side
--- event model first. See docs/calculationGapsPlan.md.
+-- event model first. See docs/archive/calculationGapsPlan.md.
 describe("TestComboStacks", function()
 	before_each(function()
 		newBuild()

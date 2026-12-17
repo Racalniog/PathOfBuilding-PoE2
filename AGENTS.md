@@ -1,8 +1,10 @@
 # AGENTS.md — Phase 2 + Phase 3 completion charter (PathOfBuilding-PoE2)
 
-Scope: this charter governs the completion work on the two phases named in
-`docs/phase2-plan.md` and `docs/phase3-plan.md`. The other tracks (optimizer
-perf, Phase 4/5/6 measurement, Shadow 1.0) keep their own documents.
+Scope: the Phase 2 + Phase 3 completion charter below is **historical** — those phases were
+reopened by the 1.0 tree/export. The current plan is `docs/forwardPlan.md` (Phase F review fixes →
+G0 census → Phase U upstream 1.0 sync → Phase G gaps); the old phase plans live in
+`docs/archive/`. The other tracks (optimizer perf, Phase 4/5/6 measurement, Shadow 1.0) keep their
+own documents.
 
 ## Mission
 

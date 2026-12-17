@@ -2,7 +2,7 @@
 -- Briarpatch (persistent spirit buff, socketed) + the BriarpatchGroundShare config
 -- (default 0 = excluded). The store rate / patch uptime / enemy coverage have no PoB
 -- model, so the share absorbs store rate x cap x patch uptime x enemy coverage x
--- moving-enemy share. See docs/calculationGapsPlan.md (A5 build path) and the
+-- moving-enemy share. See docs/archive/calculationGapsPlan.md (A5 build path) and the
 -- CalcOffence ponytail note.
 describe("TestBriarpatch", function()
 	before_each(function()

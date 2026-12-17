@@ -1,7 +1,7 @@
 -- Fissure count channel + lingering/aftershock DPS term (1.0.0 [NEEDS OFFICIAL CONFIRMATION]).
 -- Count/cap/branch stats resolve from gem constantStats via the SkillStatMap fissure block; the
 -- output term (CalcOffence, gated on SkillType.CreatesFissure) is driven by the FissureDamageShare
--- config (default 0 = excluded). See docs/calculationGapsPlan.md window D7 + D12 addendum 2.
+-- config (default 0 = excluded). See docs/archive/calculationGapsPlan.md window D7 + D12 addendum 2.
 describe("TestFissures", function()
 	before_each(function()
 		newBuild()

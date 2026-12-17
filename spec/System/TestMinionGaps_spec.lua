@@ -1,4 +1,4 @@
--- Minion, companion, totem and Offering mechanics of docs/calculationGapsPlan.md (Phase 3): the exact ones that depend on the
+-- Minion, companion, totem and Offering mechanics of docs/archive/calculationGapsPlan.md (Phase 3): the exact ones that depend on the
 -- skills in the build and the configuration, and the approximations (Use approximations) of the Minion death and revival events.
 describe("TestMinionGaps", function()
 	before_each(function()

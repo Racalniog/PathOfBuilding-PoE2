@@ -11,7 +11,7 @@ name=<text>; parallelism defaults to the physical cores and free memory):
 
     python OptimizeBuild.py --batch variants.txt --out ../batch [--parallel 6]
 
-Census of the modifiers the engine can't calculate (see docs/calculationGapsPlan.md):
+Census of the modifiers the engine can't calculate (see docs/archive/calculationGapsPlan.md):
 
     python OptimizeBuild.py --gaps [lines.tsv]
 """

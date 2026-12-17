@@ -108,7 +108,7 @@ local function addQuestModsRewardsConfigOptions(configSettings)
 end
 
 local configSettings = {
-	-- Section: Approximations (docs/calculationGapsPlan.md, "The approximation model")
+	-- Section: Approximations (docs/approximationModel.md)
 	{ section = "Approximations", col = 1 },
 	{ var = "useApproximations", type = "check", label = "Use approximations", tooltip = "Estimates the value of effects that depend on how the build is played (kills, hits, events) from the rates below.\nOff: PoB's exact calculation only, these effects contribute nothing.", apply = function(val, modList, enemyModList)
 		modList:NewMod("Condition:UseApproximations", "FLAG", true, "Config")

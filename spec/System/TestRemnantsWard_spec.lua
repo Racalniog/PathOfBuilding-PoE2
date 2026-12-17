@@ -4,7 +4,7 @@
 -- CalcOffence GeneratesRemnants block floors (x RemnantEffect) into output.WardGainPerRemnant --
 -- the same per-orb channel as life_remnants_gain_per_globe / mana_remnants_mana_gain_per_globe.
 -- The spawn-chance / cooldown / duration stats are event rates with no PoB consumer and are
--- NoCalc'd (see SkillStatNoCalc.lua). See docs/calculationGapsPlan.md (window-15 #2).
+-- NoCalc'd (see SkillStatNoCalc.lua). See docs/archive/calculationGapsPlan.md (window-15 #2).
 describe("TestRemnantsWard", function()
 	before_each(function()
 		newBuild()

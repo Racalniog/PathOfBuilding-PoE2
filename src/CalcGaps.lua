@@ -1,5 +1,5 @@
 -- Census of the modifiers the calculation engine can't read, for tracking the work in
--- docs/calculationGapsPlan.md. Prints the coverage counts and a count per mechanic group; with a
+-- docs/archive/calculationGapsPlan.md. Prints the coverage counts and a count per mechanic group; with a
 -- file name, also writes every unreadable line as "source<TAB>group<TAB>text".
 --   python OptimizeBuild.py --gaps [lines.tsv]
 local outPath = arg and arg[1]

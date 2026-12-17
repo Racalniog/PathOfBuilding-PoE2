@@ -13,8 +13,10 @@ This is the single forward plan. It supersedes and replaces, with the full text 
 | [phase2-phase3-plan.md](archive/phase2-phase3-plan.md), [phase2-plan.md](archive/phase2-plan.md), [phase3-plan.md](archive/phase3-plan.md) | pre-1.0 phase plans |
 
 Still live beside this plan: [phase-decisions.md](phase-decisions.md) (decision log D-001…D-066),
+[approximationModel.md](approximationModel.md) (the shipped Approximations toggle's design — moved
+out of the archive 2026-12-17 because `ConfigOptions`/`CalcTools` cite it),
 [calcOffenceFixPlan.md](calcOffenceFixPlan.md) (open items: L14 Nebuloch ruling D-042, L19 blocked on
-F1 D-043, U3/G5 upstream sync), and the reference docs
+*its* F1 D-043, U3 = Phase U below), and the reference docs
 ([buildOptimizer.md](buildOptimizer.md), [buildOptimizerRuns.md](buildOptimizerRuns.md),
 [calcOffence.md](calcOffence.md), [addingSkills.md](addingSkills.md), [addingMods.md](addingMods.md),
 [modSyntax.md](modSyntax.md), [rundown.md](rundown.md), [speedrunDps.md](speedrunDps.md)).
@@ -38,41 +40,75 @@ re-checked against the code, 4–8 rest on the reviewer's probes (trace before p
   existing 5.2a spec as an assertion, no separate spec.
 - Targeted spec after each fix; **gate once per increment** at the end (targeted specs, harness,
   reload per-fix, full suite, proof harness) — not per fix.
-- Fix order is coupled-pair order: F2 → F3 → F1+F5 → F4 → F6 → F7 → F8.
+- Fix order is coupled-pair order: RF2 → RF3 → RF1+RF5 → RF4 → RF6 → RF7 → RF8 (RF9 is spec-only).
+
+**Numbering note:** RF# = review-finding numbers in this plan. `calcOffenceFixPlan.md` has its own
+unrelated F1–F5 / U1–U3 / G1–G5 series; its "L19 blocked on F1" means *that* F1, and its U3 is the
+same work as Phase U below.
 
 | # | Finding (one line) | Fix | Spec vehicle |
 |---|---|---|---|
-| F2 | D-066 slot-type substitution (`CalcActiveSkill.lua:370`) applies to every weapon without a weapon table — caster staves (17 of 48 staff bases aren't Warstaff), wands, sceptres — so a caster staff now satisfies Quarterstaff-only skills (Falling Thunder + Ashen Staff enabled). | Restrict the substitution to `TrapTool`. Upstream can't settle this (fork-only TrapTool model — see Phase U); it stands on its own reasoning. | Caster staff fails a Quarterstaff skill; trap tool still passes. |
-| F3 | Off-hand disable narrowed to `DualWieldOnly` for all skills (D-066); Viper Strike + Kris Knife + Shortsword now enabled main-hand-only. Upstream `3d6df1a66` still uses `(DualWieldOnly or weapon2Info)` (`CalcActiveSkill.lua:581`) — settled, no fetch needed for the decision (fetch anyway as a cheap check). | Revert to the pre-D-066 rule; pin the intended behaviour. | Viper Strike + Kris Knife + Shortsword is disabled again. |
-| F1+F5 | Off hand lost when a 2H unique (or bow) is tried in Weapon 1: `PopulateSlots` clears the invalid off hand before `savedOff = unequip(...)` (`BuildOptimizer.lua:2346`) → nil saved, never restored, monotonicity broken; bows lose a valid quiver. | One diff: read `equippedItem(ctx, "Weapon 2")` **before** equipping the anchor; decide with `IsItemValidForSlot`, not `tags.twohand`. | 2H-unique anchor keeps the off hand; bow anchor keeps the quiver. |
-| F4 | Weapon-2 partner cache filled under the original main hand → a 2H anchor + shield pair can be scored (`CalcSetup.lua:1299` only drops the off hand for `repSlotName == "Weapon 1"`); on commit the shield is dropped. | Skip partners that fail `IsItemValidForSlot` under the anchor. | 2H anchor + shield never scored. |
-| F6 | Swap set commits its best pair even at score ≤ `startScore` (`BuildOptimizer.lua:2219` via `:3687`); old code required `better(score, cur)` — this is the "bare Aegis Quarterstaff" mechanism from D-066. | Strict-gain gate for the swap caller. | Swap pair commits only on strict gain. |
-| F7 | When `bestMain` is a unique it appears twice in `candidates` (`:2186-2192`), wasting a `weaponCombos` slot. | Skip it in `topUniques`. | Assertion inside the 5.2a spec. |
-| F8 | Round-2 meta removal/replace scores before `group.includeInFullDPS = true` (`:4570-4613`) — can accept a removal that lowers group Full DPS. Round-2 meta never runs in any spec (both meta specs use `rounds = 1`). | Set the flag before `cur = eval(ctx)`. | New spec with `rounds ≥ 2` exercising the Round-2 path. |
+| RF2 | D-066 slot-type substitution (`CalcActiveSkill.lua:370`) applies to every weapon without a weapon table — caster staves (17 of 48 staff bases aren't Warstaff), wands, sceptres — so a caster staff now satisfies Quarterstaff-only skills (Falling Thunder + Ashen Staff enabled). | Restrict the substitution to `TrapTool`. Stands on its own reasoning; if the upstream trap model wins at merge time (Phase U) this code becomes dead and must not be re-applied by hand. | Caster staff fails a Quarterstaff skill; trap tool still passes. |
+| RF3 | Off-hand disable narrowed to `DualWieldOnly` for all skills (D-066); Viper Strike + Kris Knife + Shortsword now enabled main-hand-only. Upstream `3d6df1a66` still uses `(DualWieldOnly or weapon2Info)` (`CalcActiveSkill.lua:581`) — settled, no fetch needed for the decision (fetch anyway as a cheap check). | Revert to the pre-D-066 rule; pin the intended behaviour. | Viper Strike + Kris Knife + Shortsword is disabled again. |
+| RF1+RF5 | Off hand lost when a 2H unique (or bow) is tried in Weapon 1: `PopulateSlots` clears the invalid off hand before `savedOff = unequip(...)` (`BuildOptimizer.lua:2346`) → nil saved, never restored, monotonicity broken; bows lose a valid quiver. | One diff: read `equippedItem(ctx, "Weapon 2")` **before** equipping the anchor; decide with `IsItemValidForSlot`, not `tags.twohand`. | 2H-unique anchor keeps the off hand; bow anchor keeps the quiver. |
+| RF4 | Weapon-2 partner cache filled under the original main hand → a 2H anchor + shield pair can be scored (`CalcSetup.lua:1299` only drops the off hand for `repSlotName == "Weapon 1"`); on commit the shield is dropped. | Skip partners that fail `IsItemValidForSlot` under the anchor. | 2H anchor + shield never scored. |
+| RF6 | Swap set commits its best pair even at score ≤ `startScore` (`BuildOptimizer.lua:2219` via `:3687`); old code required `better(score, cur)` — this is the "bare Aegis Quarterstaff" mechanism from D-066. | Strict-gain gate for the swap caller. | Swap pair commits only on strict gain. |
+| RF7 | When `bestMain` is a unique it appears twice in `candidates` (`:2186-2192`), wasting a `weaponCombos` slot. | Skip it in `topUniques`. | Assertion inside the 5.2a spec. |
+| RF8 | Round-2 meta removal/replace scores before `group.includeInFullDPS = true` (`:4570-4613`) — can accept a removal that lowers group Full DPS. Round-2 meta never runs in any spec (both meta specs use `rounds = 1`). | Set the flag before `cur = eval(ctx)`. | New spec with `rounds ≥ 2` exercising the Round-2 path. |
+| RF9 | The `uniquesForSlot` weaponTypes pool filter (D-066 part 2) has no spec pinning it — flagged by the review's test-gap finding, missed by the F table on first write. | Spec only; code change only if the filter is found broken. | Weapon-1 unique pool for a trap skill excludes wrong-type weapons. |
 
-Finding 9 (test gap) is covered by the specs above: no defect class stays unasserted after F lands.
+Finding 9 (test gap) is covered by the specs above plus RF9: no defect class stays unasserted
+after this lands.
 
 **Gate artifacts:** targeted specs green → harness 5/0/0/0 → reload per-fix rc=0 → full suite
 1375/0/0/0 → proof harness `newScore >= baseline` across 5.0 fixtures. Commit as one grouped
-increment (docs included), LF-normalised per the 12-15 lesson.
+increment (docs included); LF-normalise before commit (autocrlf) and verify the committed blob.
+
+## Phase G0 — census tooling (runs before Phase U)
+
+Small, and Phase U's verify step depends on it: the merge gate needs a census delta and a fresh
+census, and the portable census that produced the 1,367 / 215 / 1,344 numbers currently exists
+only in the reviewer's session scratchpad. **First task: put that census into the repo** (script +
+its output), then:
+
+- Skip non-modifier tree lines the way the unique loop does (26 "Grants Skill: …", 8
+  "Select …"/"Enables a set of passives" — track under G5).
+- Report distinct templates (numbers → `#`) next to line instances; one template covers 10–20 nodes.
+- Dead-mod census: record every mod name `ModStore` queries (`Sum`, `More`, `Flag`, `Override`,
+  `List`, `Tabulate`) while the 5.0 proof-harness fixtures run, then list cache names never
+  queried. The check must include a newly added ModParser name without a consumer.
 
 ## Phase U — upstream 1.0 sync (G1; merge strategy is a user decision)
 
-**Prep before the merge (order matters — the mirror loses its wiring if dropped too early):**
+**Established facts (verified 2026-12-17 against `upstream/dev` @ `3d6df1a66`):**
 
-1. **Move fork-only wiring out of generated skill files into `Export/Skills` templates.** The fork
-   edited `sup_dex/int/str.lua` by 15/22/23 lines against only 13 template lines; any per-gem
-   `statMap` living only in `Data/Skills/*.lua` vanishes on the next export. Known wirings to move:
-   D-066 weaponTypes, D-030 Eclipse cycle (Darkness), D-031 Cluster Trap cooldown.
-2. **Trap data-model decision (new, 2026-12-17).** Upstream 1.0 has `src/Data/Bases/traptool.lua`
-   but with a different model: `type = "Trap"`, a full `weapon = {...}` table, `twohand` tags
-   ("Basket Trap", "Clay Trap"). The fork's file is `type = "TrapTool"`, no weapon table, D-027
-   ExileData names ("Mechanised Trap"). Decide which model wins. If upstream's weapon-table bases
-   land, the unarmed-fallback gap disappears and F2's slotItem fix (and possibly the D-066
-   TrapTool weaponTypes entries) may evaporate or need rework. **This belongs on the G1 conflict
-   list.**
-3. **Check whether upstream's exporter emits `weaponTypes`.** If it does, part of D-066 just
-   disappears — don't re-merge it by hand.
+- `shadow_1_0.lua` contains **no `statMap`** — there is no per-gem wiring inside the mirror to
+  move. (An earlier draft of this plan claimed otherwise; that premise was wrong.)
+- D-030's Eclipse wiring lives in ordinary code (`CalcTriggers.lua`, `CalcPerform.lua`,
+  `Gems.lua`) — it arrives through the merge as code conflicts, not as a data move.
+- D-031's Cluster Trap cooldown / stored uses: upstream's export already carries `storedUses`.
+- The fork's 15/22/23-line edits to `sup_dex/int/str.lua` are hand-applied 1.0 patch-note changes
+  (Ambush→Find Weakness, Arcane Surge 100%→40%) that upstream's real 1.0 export supersedes.
+- Upstream's exporter **does** emit `weaponTypes` (`src/Export/Scripts/skills.lua`). Of the 34
+  mirrored Shadow skills, 23 carry exactly our `weaponTypes`; the 11 that differ are all
+  trap-related — upstream gives trap throws no `weaponTypes`, and Eclipse / Engulfed in Darkness
+  `None` where we have `TrapTool`. (Cluster Trap + Viper Strike spot-checked; the full 34-skill
+  diff is merge work, not a prep question.)
+- Upstream has **no `shadow_1_0.lua`**; its Shadow skills live in the `act_*` / `other.lua`
+  exports. There are no "export templates" on our side containing 1.0 Shadow skills — those
+  arrive with the merge itself.
+
+**Prep = one data decision + a diff sweep (no template-move step):**
+
+1. **Trap data-model decision (the only open question).** Fork: `type = "TrapTool"`, no weapon
+   table, D-027 ExileData names ("Mechanised Trap"). Upstream 1.0: `type = "Trap"` with a full
+   `weapon = {...}` table and `twohand` tags ("Basket Trap", "Clay Trap"). If upstream's model
+   wins, the TrapTool fallback in `CalcActiveSkill` becomes dead code after the merge and the
+   TrapTool `weaponTypes` entries go with it. RF2 is still right now (live regression), but must
+   not be re-applied by hand at merge time. **On the G1 conflict list.**
+2. **Diff sweep of hand edits vs upstream's export:** for each fork-only skill-file edit
+   (`shadow_1_0.lua` entries, `sup_*.lua` lines), drop what upstream supersedes and port only
+   what's left.
 
 **Merge:**
 
@@ -80,27 +116,29 @@ increment (docs included), LF-normalised per the 12-15 lesson.
   it sits at `e501b5d6d` (D-035 docs), 64 commits behind HEAD, and buys nothing over a fresh cut.
 - Merge `upstream/dev` (recommended over cherry-picking 127 commits — same data conflict at the end,
   more work). Known conflicts: `CalcOffence` / `CalcPerform` / `CalcDefence` / `ModParser` (fork
-  +1,101/+1,226/+192/+416 vs upstream +863/+354/+81/+335); `shadow_1_0.lua` (4,737-line mirror vs
-  the 1.0 gem export — **drop the file only after step 1 moved its wiring**; Darkness→Nightguard
-  rename `842083ca7` touches D-030; Guard model vs our UseApproximations-gated MAX model; upstream's
-  third weapon set `6d9679822` vs the swap-set logic; the trap bases from prep step 2).
+  +1,101/+1,226/+192/+416 vs upstream +863/+354/+81/+335); `shadow_1_0.lua` has no upstream
+  counterpart — port the fork-only Shadow entries into upstream's `act_*`/`other` layout or keep
+  the mirror as an additive file (user decision); Darkness→Nightguard rename `842083ca7` touches
+  D-030 code; Guard model vs our UseApproximations-gated MAX model; upstream's third weapon set
+  `6d9679822` vs the swap-set logic; the trap bases from prep step 1.
 - **Verify:** the triple (full suite green, `reload_check_driver.py` FAILURES 0, census delta equal
-  to exactly what was touched) + the 5.0 proof harness + a fresh census. Expected: upstream closes
-  215 of the fork's 1,367 unreadable lines; residual ≈ 1,344 line instances / 821 distinct
-  templates on the larger 1.0 data set.
+  to exactly what was touched) + the 5.0 proof harness + a fresh census — all needing **Phase G0**
+  done first. Expected: upstream closes 215 of the fork's 1,367 unreadable lines; residual ≈ 1,344
+  line instances / 821 distinct templates on the larger 1.0 data set.
 
-**User decision points:** merge vs cherry-pick (rec: merge); trap-model winner (prep step 2);
-shadow_1_0 disposition after the template move.
+**User decision points:** merge vs cherry-pick (rec: merge); trap-model winner (prep step 1);
+`shadow_1_0.lua` disposition.
 
 ## Phase G — gap work after the sync
 
 Full census, tables and per-phase detail:
 [archive/calculationGapsPlan.md § Re-measure and forward plan](archive/calculationGapsPlan.md#re-measure-and-forward-plan-10-era-2026-12-17).
-Order (from the archived plan, unchanged):
+**Execution order (from the archived plan):** G0 (above, before Phase U) → Phase U (= G1) →
+G4 census + G2 → G3 Surpassing → G5 → rest of G3 → G6 → G7. The table below is alphabetical,
+not the order.
 
 | Phase | What | Size / first step |
 |---|---|---|
-| G0 | Census tooling: skip non-modifier tree lines, report distinct templates, dead-mod census via ModStore query recording | small, do first |
 | G2 | Parser pass on 1.0 wording, ranked by template frequency | ~821 templates post-G1; Surpassing/Slow Magnitude/Ambush/Impale-magnitude top the list |
 | G3 | 1.0 mechanic families (engine work) | Surpassing chance first (99 lines: `floor(c/100) + frac(c/100)` shared rule), then Shades, Impale, Boosted, Fragment/Detonation |
 | G4 | Gems after the 1.0 export: rerun both censuses with NoCalc applied; wire the clear Shadow-stat candidates (contingency trap limit, infinite poison stacks, impale-on-hit, ambush chains, dual-wield projectiles) | 43 new Shadow stats |
@@ -111,5 +149,7 @@ Order (from the archived plan, unchanged):
 ## Archive convention
 
 Superseded plans move to `docs/archive/` (git mv, history intact) and are never edited again;
-this file is the only forward plan. Decision log entries stay in `phase-decisions.md` — archive
-notes there may point at `docs/archive/` paths.
+this file is the only forward plan. Exception made once, 2026-12-17: "The approximation model"
+section was copied out to the live [approximationModel.md](approximationModel.md) because shipped
+code cites it as the design of a shipped feature; the archive copy stays untouched. Decision log
+entries stay in `phase-decisions.md` — archive notes there may point at `docs/archive/` paths.

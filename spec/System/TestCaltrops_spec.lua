@@ -2,7 +2,7 @@
 -- Trail of Caltrops (persistent spirit buff, socketed) + the CaltropsTriggerShare config
 -- (default 0 = excluded). The trigger rate is dodge-driven and PoB has no dodge-rate model,
 -- so the share absorbs dodge rate x scatters per dodge x enemy encounter rate x active cap.
--- See docs/calculationGapsPlan.md (A4 build path) and the CalcOffence ponytail note.
+-- See docs/archive/calculationGapsPlan.md (A4 build path) and the CalcOffence ponytail note.
 describe("TestCaltrops", function()
 	before_each(function()
 		newBuild()
