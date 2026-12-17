@@ -365,9 +365,14 @@ local function getWeaponFlags(env, weaponData, weaponTypes, gemTags, slotItem)
 	end
 	if weaponTypes then
 		-- The unarmed fallback (weaponData.type == "None") carries no information about the
-		-- equipped item; tool restrictions (TrapTool bases have no weapon table, so equipping one
-		-- still falls back to unarmed weaponData) can only be checked against the slot item type.
-		local checkType = (weaponData.type == "None" and slotItem and slotItem.type) or weaponData.type
+		-- equipped item. Only TrapTool bases legitimately lack a weapon table (equipping one
+		-- still falls back to unarmed weaponData), so only they may be checked against the slot
+		-- item type; every other weaponless base (caster staffs, wands, sceptres) must stay
+		-- "None" and fail weapon-type restrictions.
+		local checkType = weaponData.type
+		if weaponData.type == "None" and slotItem and slotItem.type == "TrapTool" then
+			checkType = slotItem.type
+		end
 		for _, types in ipairs(weaponTypes) do
 			if not types[checkType] and
 			(not weaponData.countsAsAll1H or not (types["Claw"] or types["Dagger"] or types["One Hand Axe"] or types["One Hand Mace"] or types["One Hand Sword"]
@@ -599,10 +604,11 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 					activeSkill.weapon2Flags = (skillFlags.unarmed and ModFlag.Unarmed) or weapon2Flags
 					skillFlags.weapon2Attack = true
 				end
-			elseif skillTypes[SkillType.DualWieldOnly] and not activeSkill.summonSkill then
-				-- Only dual-wield skills require a compatible off hand weapon; a weaponTypes skill
-				-- that doesn't dual-wield (e.g. a trap throw = TrapTool) is not disabled by an
-				-- empty or mismatched off hand, since the off hand carries no part of the skill.
+			elseif (skillTypes[SkillType.DualWieldOnly] or weapon2Info) and not activeSkill.summonSkill then
+				-- Pre-D-066 rule, matching upstream 3d6df1a66 (CalcActiveSkill.lua:581): any skill
+				-- with an incompatible off-hand weapon (weapon2Info present) is disabled, not just
+				-- DualWieldOnly ones. An empty off hand yields weaponData2 = {} -> early return
+				-- (nil, nil), so trap throws are unaffected.
 				skillFlags.disable = true
 				activeSkill.disableReason = activeSkill.disableReason or "Off Hand weapon is not usable with this skill"
 			elseif skillFlags.disable then

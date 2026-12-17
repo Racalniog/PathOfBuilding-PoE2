@@ -317,6 +317,65 @@ describe("TestOffence", function()
 		-- Faster attacks must LOWER the per-use term (the flawed draft raised it)
 		assert.is_true(fast.PoisonPerUseDamage < base.PoisonPerUseDamage)
 	end)
+	it("RF2: unarmed-fallback weapon-type substitution applies to TrapTool only", function()
+		-- D-066's slotItem checkType substitution applied to every weaponData that falls back to
+		-- unarmed, so caster staves (no weapon table) satisfied Falling Thunder's Staff-only
+		-- restriction. Only TrapTool bases legitimately lack a weapon table.
+		local function skillFlags(skill)
+			local ae = skill.activeEffect
+			return (ae.statSetCalcs and ae.statSetCalcs.skillFlags) or (ae.statSet and ae.statSet.skillFlags)
+		end
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nAshen Staff\nQuality: 0")
+		build.itemsTab:AddDisplayItem()
+		build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
+		build.skillsTab:PasteSocketGroup("Falling Thunder 20/0  1")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+
+		local as = build.calcsTab.mainEnv.player.activeSkillList[1]
+		assert.is_not_nil(as)
+		assert.are.same("FallingThunderPlayer", as.activeEffect.grantedEffect.id)
+		assert.is_true(skillFlags(as).disable, "caster staff must not satisfy a Staff-only skill")
+		assert.are.same("Main Hand weapon is not usable with this skill", as.disableReason)
+
+		-- Trap tools still pass: Mechanised Trap has no weapon table and relies on the substitution.
+		newBuild()
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nMechanised Trap\nQuality: 0")
+		build.itemsTab:AddDisplayItem()
+		build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
+		build.skillsTab:PasteSocketGroup("Cluster Trap 20/20  1")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		as = build.calcsTab.mainEnv.player.activeSkillList[1]
+		assert.is_not_nil(as)
+		assert.are.same("ClusterTrapThrowPlayer", as.activeEffect.grantedEffect.id)
+		assert.falsy(skillFlags(as).disable, "trap tool must still enable the throw")
+	end)
+	it("RF3: a weaponTypes skill is disabled by an incompatible off hand", function()
+		-- D-066 narrowed the off-hand disable to DualWieldOnly for all skills, so Viper Strike
+		-- (Dagger-only) ran main-hand-only with a Shortsword in the off hand. The rule is the
+		-- pre-D-066 one, which upstream 3d6df1a66 still carries (CalcActiveSkill.lua:581):
+		-- (DualWieldOnly or weapon2Info).
+		local function skillFlags(skill)
+			local ae = skill.activeEffect
+			return (ae.statSetCalcs and ae.statSetCalcs.skillFlags) or (ae.statSet and ae.statSet.skillFlags)
+		end
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nKris Knife\nQuality: 0")
+		build.itemsTab:AddDisplayItem()
+		build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nShortsword\nQuality: 0")
+		build.itemsTab:AddDisplayItem()
+		build.itemsTab.slots["Weapon 2"]:SetSelItemId(build.itemsTab.items[2].id)
+		build.skillsTab:PasteSocketGroup("Viper Strike 20/0  1")
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+
+		local as = build.calcsTab.mainEnv.player.activeSkillList[1]
+		assert.is_not_nil(as)
+		assert.are.same("ViperStrikePlayer", as.activeEffect.grantedEffect.id)
+		assert.is_true(skillFlags(as).disable, "incompatible off hand must disable a weaponTypes skill")
+		assert.are.same("Off Hand weapon is not usable with this skill", as.disableReason)
+	end)
 	it("L1: models the per-second rage cost of a talisman skill", function()
 		build.itemsTab:CreateDisplayItemFromRaw([[
 		New Item

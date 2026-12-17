@@ -2186,9 +2186,13 @@ local function optimizeWeaponPair(ctx, mainSlot, offSlot, allowUniques)
 	if bestMain and (bestMain.rarity == "UNIQUE" or bestMain.rarity == "RELIC") then
 		t_insert(candidates, { item = bestMain, score = bestMainScore })
 	end
-	-- Inc 5.2: also seed the leading 1H and 2H uniques so the 1H+off-hand pair competes against a 2H unique
+	-- Inc 5.2: also seed the leading 1H and 2H uniques so the 1H+off-hand pair competes against a 2H unique.
+	-- RF7: bestMain is itself one of those two when it is a unique - skip it here or the shortlist
+	-- wastes a weaponCombos slot trialing the same item twice
 	for _, entry in ipairs(topUniques or { }) do
-		t_insert(candidates, entry)
+		if not (bestMain and entry.item == bestMain) then
+			t_insert(candidates, entry)
+		end
 	end
 	t_sort(candidates, function(a, b) return a.score > b.score end)
 	-- Take the leading candidates, but make sure both one-handed and two-handed options are represented
@@ -2303,6 +2307,21 @@ end
 -- Two uniques can be worth equipping together although neither is on its own. For the leading
 -- rejected uniques of every slot (all of them in thorough mode), put the unique on and see whether
 -- any unique in any other slot then lifts the build above where it is now
+-- Removes an item the slot no longer selects (PopulateSlots clears a slot an equip invalidates):
+-- mirrors unequip()'s removal so the item list and uniqueCount stay consistent.
+local function dropOrphan(ctx, itemId)
+	local item = ctx.build.itemsTab.items[itemId]
+	if not item then return end
+	ctx.build.itemsTab.items[itemId] = nil
+	for index, id in ipairs(ctx.build.itemsTab.itemOrderList) do
+		if id == itemId then
+			t_remove(ctx.build.itemsTab.itemOrderList, index)
+			break
+		end
+	end
+	countUnique(ctx, item, -1)
+	item.id = nil
+end
 local function optimizeUniquePairs(ctx)
 	local anchorSlots, partnerSlots = { }, { "Weapon 1", "Weapon 2" }
 	for _, slotName in ipairs(gearSlots) do
@@ -2338,12 +2357,24 @@ local function optimizeUniquePairs(ctx)
 			for index = 1, ctx.opts.thorough and #ranked or m_min(#ranked, ctx.opts.uniquePairAnchors) do
 				local anchor = ranked[index]
 				if anchor.score > 0 then
-					equip(ctx, anchorSlot, anchor.item)
 					-- A two-handed anchor leaves no room for an off hand: clear Weapon 2 for the pair
-					-- evaluations and put it back afterwards (a pinned Weapon 2 stays, unequip() vetoed)
+					-- evaluations and put it back afterwards. Read the off hand BEFORE the equip:
+					-- PopulateSlots clears a slot the new anchor invalidates inside equip(), so reading
+					-- it afterwards finds nothing (review finding 1). The populate check is the decider:
+					-- if Weapon 2 was cleared, the anchor invalidated the off hand - no need to guess
+					-- from tags.twohand, and a bow keeps its quiver (a quiver is a valid off hand).
+					local offSlot = anchorSlot == "Weapon 1" and slotFor(ctx, "Weapon 2") or nil
+					local offItemId = offSlot and offSlot.selItemId or 0
+					equip(ctx, anchorSlot, anchor.item)
 					local savedOff
-					if anchorSlot == "Weapon 1" and anchor.item.base and anchor.item.base.tags.twohand then
-						savedOff = unequip(ctx, "Weapon 2")
+					if offItemId > 0 then
+						local offItem = ctx.build.itemsTab.items[offItemId]
+						if offItem and (offSlot.selItemId or 0) == 0 and not pinBlocks(ctx, "Weapon 2", nil) then
+							-- The anchor invalidated the off hand and populate cleared it; a pinned
+							-- Weapon 2 stays, as before
+							dropOrphan(ctx, offItemId)
+							savedOff = offItem
+						end
 					end
 					for _, partnerSlot in ipairs(partnerSlots) do
 						if partnerSlot ~= anchorSlot then
@@ -2360,7 +2391,11 @@ local function optimizeUniquePairs(ctx)
 									and uniqueLimitKey(partnerSlotItem) == partnerKey then
 									partnerInUse = partnerInUse - 1
 								end
-								if not (partner.limit and partnerInUse >= partner.limit) then
+							-- review fix #4: the partner list is cached per slot under the ORIGINAL main
+							-- hand; a rule-changing anchor (e.g. 2H) can invalidate a Weapon 2 partner.
+							-- IsItemValidForSlot reads the current Weapon 1, i.e. the anchor just equipped.
+							if ctx.build.itemsTab:IsItemValidForSlot(partner, partnerSlot)
+								and not (partner.limit and partnerInUse >= partner.limit) then
 									local score = evalItem(ctx, partnerSlot, partner)
 									if better(ctx, score, best and best.score or cur) then
 										best = { anchorSlot = anchorSlot, anchor = anchor.item, partnerSlot = partnerSlot, partner = partner, score = score }
@@ -2369,10 +2404,12 @@ local function optimizeUniquePairs(ctx)
 							end
 						end
 					end
+					equip(ctx, anchorSlot, old)
+					-- Restore the off hand AFTER the anchor: while the 2H anchor is still in Weapon 1
+					-- the off hand is invalid again and PopulateSlots would clear it at once
 					if savedOff then
 						equip(ctx, "Weapon 2", savedOff)
 					end
-					equip(ctx, anchorSlot, old)
 				end
 			end
 		end
@@ -2384,8 +2421,17 @@ local function optimizeUniquePairs(ctx)
 		if best.anchorSlot == "Weapon 1" and best.anchor.base and best.anchor.base.tags.twohand then
 			unequip(ctx, "Weapon 2")
 		end
+		-- A committed Weapon 1 partner can itself be 2H and invalidate the off hand: PopulateSlots
+		-- clears Weapon 2 inside that equip, leaving an orphan. Capture the off hand and mirror
+		-- unequip()'s removal if the commit cleared it (same rule as the anchor-loop capture).
+		local offItemId = ctx.build.itemsTab.slots["Weapon 2"].selItemId or 0
 		equip(ctx, best.anchorSlot, best.anchor)
 		equip(ctx, best.partnerSlot, best.partner)
+		if offItemId > 0 and best.partnerSlot == "Weapon 1"
+			and (ctx.build.itemsTab.slots["Weapon 2"].selItemId or 0) == 0
+			and not pinBlocks(ctx, "Weapon 2", nil) then
+			dropOrphan(ctx, offItemId)
+		end
 		cur = eval(ctx)
 		log(ctx, "  unique pair: %s + %s -> %.1f", best.anchor.name, best.partner.name, cur)
 	end
@@ -4449,6 +4495,8 @@ optimizer.AttributeAssignments = attributeAssignments -- for specs: the attribut
 optimizer.RadiusAffectedNodes = radiusAffectedNodes -- for specs: the node ids inside any equipped radius jewel's radius
 optimizer.RepairGemRequirements = repairGemRequirements -- for specs: lower/remove aux gems whose attribute requirements can't be met
 optimizer.RankBases = rankBases -- for specs: rank the item bases worth crafting for a slot (review fix #2)
+optimizer.OptimizeUniquePairs = optimizeUniquePairs -- for specs: the unique-pair anchor pass (review fixes RF1/RF4)
+optimizer.UniquesForSlot = uniquesForSlot -- for specs: the per-slot unique pool, weaponTypes-filtered (RF9)
 
 local function gearStep(ctx, round, allowUniques)
 	local score

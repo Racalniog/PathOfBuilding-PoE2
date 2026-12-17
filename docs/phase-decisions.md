@@ -3853,3 +3853,62 @@ offered unique quarterstaves/trap tools.
   prior. The optimizer picked Bleed I / Zerphi's Infamy / Runic Infusion / Heft /
   Concentrated Area (only Heft overlaps GGG's list; community poison builds lean on
   Deadly Poison / Bursting Plague / Swift Affliction / Magnified Effect / Heavy Swing).
+
+## D-067 — Phase F: review-feedback fixes RF1–RF9 on top of the D-066 weapon-type alignment
+
+### What
+Phase F of `docs/forwardPlan.md` — the nine review findings (RF1–RF9) raised
+against the D-066 weaponTypes alignment, fixed red-spec-first as one gated
+increment.
+
+- **RF1 + RF5** (`BuildOptimizer.optimizeUniquePairs`): the anchor loop now
+  captures `offSlot`/`offItemId` before `equip(anchor)` and restores them after
+  the anchor is put back; a new `dropOrphan(ctx,itemId)` helper clears any slot
+  whose committed item no longer satisfies `IsItemValidForSlot` + the weapon
+  restrictions. A committed two-hand Weapon-1 anchor no longer strands a stale
+  off-hand item (the orphan the review flagged).
+- **RF2** (`CalcActiveSkill.getWeaponFlags`): the `weaponData.type=="None"`
+  fallback consults the equipped slot item's type **only when it is a TrapTool
+  base**. Non-TrapTool bases that lack a `weapon` table stay "None" and are
+  correctly unusable — pre-fix, any slot item leaked its type into the check.
+- **RF3** (`CalcActiveSkill.getWeaponFlags`): off-hand disable rule reverted from
+  D-066's `DualWieldOnly`-only back to the upstream `(DualWieldOnly or
+  weapon2Info)` form, and pinned with a spec (Viper Strike + Kris Knife +
+  Shortsword → disabled, "Off Hand weapon is not usable with this skill").
+- **RF4** (`optimizeUniquePairs`): a Weapon-2 partner that is invalid under the
+  committed anchor (slot validity + weapon restrictions) is skipped, not equipped.
+- **RF6**: **no code change.** `optimizeWeaponPair` already gates the commit on a
+  strict gain (`bestPairScore` vs a freshly-evaluated `startScore`) and restores
+  the start pair otherwise, so the caller-side assignment is consistent; a
+  caller-side check would be dead code. Probed four vehicles (rf6b): all improve
+  or neutral (SW-Spark +12804/+9999, War-Titan +15762, Sha-Assa-Viper 0).
+- **RF7** (`topUniques` seeding): the committed `bestMain` is skipped so it is not
+  re-seeded as a duplicate candidate. Cosmetic candidate-pool artifact — the
+  probe found no clean red vehicle; the fix is preventive.
+- **RF8**: **investigated, rejected.** Forcing `includeInFullDPS` on a count=1
+  group is a no-op (identical score/flag) and contradicts the single-Spell
+  selected-skill convention pinned by the Cast-on-Block spec; the round-2 block's
+  purpose is the secondary-Spell drag (count ≥ 2), where round 1 already sets the
+  flag. Source left as-is.
+- **RF9** (spec-only): the `uniquesForSlot` weaponTypes filter is pinned via the
+  newly exported `optimizer.UniquesForSlot`, driven on a Lightning Arrow (Bow)
+  vehicle — every pooled unique must be a Bow.
+
+### Verification
+- Red-first specs: TestOffence (RF2, RF3), TestBuildOptimizer (RF1/RF4, RF9).
+  RF9's red was confirmed by temporarily nil-ing the weaponTypes filter.
+- Proof harness (`probe_weapontypes`, real optimizer RankBases): Viper Strike →
+  Dagger-only, Cluster Trap → TrapTool-only, Lightning Arrow → Bow-only — 3/3 PASS.
+- Gates: harness 5/0/0/0; full suite **1379/0/0/0 exit=0** (2393s; the +4 over D-066 1375 are the RF2/RF3 and RF1-RF4/RF9 specs); reload per-fix rc=0.
+- **Reload baseline updated** (8 fixtures): the six Cluster Trap fixtures now
+  recalc **enabled** — Weapon 1 = Mechanised Trap (TrapTool) reaches the slot and
+  the RF2 TrapTool slot check enables the throw (CombinedDPS 70815–182017). The
+  D-066 baseline had them disabled: the known slot round-trip issue leaves
+  `weaponData1`="None" and the hand read as unarmed. Lightning Arrow fixtures
+  bit-identical.
+
+### Follow-ups (not in this increment)
+- Slot round-trip issue (trap weapon lands in `itemsTab`/slot but `weaponData1`
+  stays "None") remains open — D-066 follow-up. RF2 works around it for the
+  throw-enable check; the underlying round-trip still needs its own investigation.
+- RF7's duplicate seeding has no clean red vehicle; revisit if a real vehicle shows up.

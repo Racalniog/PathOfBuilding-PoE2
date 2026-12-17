@@ -1046,4 +1046,50 @@ Item Level: 80
 			assert.are.equals("Talisman", entry.base.type)
 		end
 	end)
+	it("RF1/RF4: the unique-pair anchor pass leaves no orphaned off hand", function()
+		-- Pre-fix the anchor pass equipped a 2H unique, PopulateSlots cleared the invalid off hand
+		-- inside that equip, and the follow-up unequip found nothing to save: the shield was left
+		-- in the item list with an empty Weapon 2 (orphaned, uniqueCount stale). Post-fix the off
+		-- hand is either still equipped (restored after the anchor) or fully removed by a committed
+		-- 2H pair - never a cleared slot with the item still in the list.
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Sorceress", ascendancy = "Stormweaver", skill = "Spark" }))
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nSplintered Tower Shield\nQuality: 0")
+		build.itemsTab:AddDisplayItem()
+		local shieldId = build.itemsTab.items[1].id
+		build.itemsTab.slots["Weapon 2"]:SetSelItemId(shieldId)
+		-- Drive the anchor pass directly: a full Optimize run would legitimately equip a 2H staff
+		-- through the weapon pass and remove the shield for real, which this spec cannot tell apart
+		-- from the bug (and the item ids get reused).
+		local ctx = optimizer.NewContext(build, quickOptions)
+		assert.is_not_nil(ctx)
+		optimizer.OptimizeUniquePairs(ctx)
+		-- Post-fix the off hand is either still equipped (restored after the anchor) or fully
+		-- removed by a committed 2H pair - never a cleared slot with the item still in the list.
+		for id, item in pairs(build.itemsTab.items) do
+			local selected = false
+			for _, slot in pairs(build.itemsTab.slots) do
+				if slot.selItemId == id then
+					selected = true
+					break
+				end
+			end
+			assert.is_true(selected, "orphaned item after the anchor pass: " .. tostring(item.name))
+		end
+	end)
+
+	it("RF9: the Weapon 1 unique pool is restricted to the skill's weapon types", function()
+		-- D-066 part 2 pin: uniquesForSlot filters by gemData.grantedEffect.weaponTypes (baseCouldFitSlot
+		-- alone only checks hand count, so an unfiltered pool offers every 2H weapon unique). Lightning
+		-- Arrow is Bow-only: the pool must hold bows and no staff/spear/sceptre uniques. A trap-skill
+		-- vehicle would be vacuous - the data has no trap tool uniques at all. Red evidence: with the
+		-- weaponTypes filter disabled the pool picks up non-bow uniques.
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Ranger", ascendancy = "Deadeye", skill = "Lightning Arrow" }))
+		local ctx = optimizer.NewContext(build, quickOptions)
+		assert.is_not_nil(ctx)
+		local pool = optimizer.UniquesForSlot(ctx, "Weapon 1")
+		assert.is_true(#pool > 0)
+		for _, item in ipairs(pool) do
+			assert.are.equals("Bow", item.base.type)
+		end
+	end)
 end)

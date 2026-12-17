@@ -30,6 +30,8 @@ of 1.0 wording is upstream.
 
 ## Phase F — fix the review findings (before anything else)
 
+**Status: LANDED 2026-12-17 (D-067).** Suite 1379/0/0/0, per-fix reload rc=0 (baseline updated — the six Cluster Trap fixtures now recalc enabled). RF6 and RF8 needed no code change; see D-067 for the per-finding dispositions.
+
 The 2026-12-17 independent review of Inc 5.2a–d + D-066 found nine defects; findings 1–3 were
 re-checked against the code, 4–8 rest on the reviewer's probes (trace before patching). Full traces:
 [archive/buildOptimizerReviewPlan.md](archive/buildOptimizerReviewPlan.md) (search "Post-landing review").
