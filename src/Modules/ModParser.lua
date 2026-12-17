@@ -600,6 +600,7 @@ local modNameList = {
 	["to impale enemies on hit"] = "ImpaleChance",
 	["to impale on spell hit"] = { "ImpaleChance", flags = ModFlag.Spell },
 	["impale effect"] = "ImpaleEffect",
+	["impale magnitude"] = "ImpaleEffect", -- 1.0 wording of Impale effect
 	["effect of impales you inflict"] = "ImpaleEffect",
 	["effects of impale inflicted"] = "ImpaleEffect", -- typo / old wording change
 	["effect of impales inflicted"] = "ImpaleEffect",
@@ -2393,6 +2394,12 @@ local specialModList = {
 	["(%d+)%% chance for slam skills to cause an additional aftershock"] = function(num) return { mod("AftershockChance", "BASE", num, { type = "SkillType", skillType = SkillType.Slam }) } end,
 	["(%d+)%% chance for mace slam skills you use yourself to cause an additional aftershock"] = function(num) return { mod("AftershockChance", "BASE", num, nil, ModFlag.Mace, { type = "SkillType", skillType = SkillType.Slam }) } end,
 	["slam skills you use yourself cause an additional aftershock"] = { mod("AftershockChance", "BASE", 100, { type = "SkillType", skillType = SkillType.Slam }) },
+	-- 1.0 wording: the same Aftershock chance is a "Surpassing chance" (every 100% is a guaranteed extra Aftershock, the remainder rolls, so the expected value is chance/100)
+	["(%d+)%% surpassing chance for slam skills you use yourself to cause an aftershock"] = function(num) return { mod("AftershockChance", "BASE", num, { type = "SkillType", skillType = SkillType.Slam }) } end,
+	["(%d+)%% surpassing chance for slam skills to cause an aftershock"] = function(num) return { mod("AftershockChance", "BASE", num, { type = "SkillType", skillType = SkillType.Slam }) } end,
+	["(%d+)%% surpassing chance for mace slam skills you use yourself to cause an aftershock"] = function(num) return { mod("AftershockChance", "BASE", num, nil, ModFlag.Mace, { type = "SkillType", skillType = SkillType.Slam }) } end,
+	["(%d+)%% surpassing chance for shapeshift slam skills you use yourself to cause an aftershock"] = function(num) return { mod("AftershockChance", "BASE", num, { type = "SkillType", skillType = SkillType.Slam }, { type = "SkillType", skillType = SkillType.Shapeshift }) } end,
+	["(%d+)%% surpassing chance for empowered slams to cause an aftershock"] = function(num) return { mod("AftershockChance", "BASE", num, { type = "SkillType", skillType = SkillType.Slam }, { type = "Condition", var = "Empowered" }) } end,
 	-- More sources of Critical Weakness
 	["critical hits with spells apply %d+ stacks? of critical weakness"] = { flag("ApplyCriticalWeakness") },
 	["warcries inflict %d+ critical weakness on enemies"] = { flag("ApplyCriticalWeakness") },
@@ -2676,6 +2683,9 @@ local specialModList = {
 	["ignites you inflict spread to other enemies that stay within ([%d%.]+) metres? for ([%d%.]+) seconds?"] = { flag("IgniteSpreads") }, -- 1.0 data: 1.5 metres for 0.5 seconds
 	-- Fissure count channel (SkillStatMap base_number_of_additional_fissures -> FissureCount, read in CalcOffence): a chance for one more is its expected value
 	["skills which create fissures have a (%d+)%% chance to create an additional fissure"] = function(num) return { mod("FissureCount", "BASE", num / 100, { type = "SkillType", skillType = SkillType.CreatesFissure }) } end,
+	-- 1.0 wording: a Surpassing chance for one more is likewise its expected value; "branch an additional time" adds to the same branching-fissure count (number_of_branching_fissures -> FissureCount)
+	["(%d+)%% surpassing chance to create an additional fissure"] = function(num) return { mod("FissureCount", "BASE", num / 100, { type = "SkillType", skillType = SkillType.CreatesFissure }) } end,
+	["(%d+)%% surpassing chance for fissures to branch an additional time"] = function(num) return { mod("FissureCount", "BASE", num / 100, { type = "SkillType", skillType = SkillType.CreatesFissure }) } end,
 	["shocking hits have a (%d+)%% chance to also shock enemies in a 1%.5 metre radius"] = function(num) return { mod("ShockSpreadChance", "BASE", num) } end,
 	-- overkill_damage_%_as_physical_to_nearby_enemies: pack-only, like the spreads above
 	["deal (%d+)%% of overkill damage to enemies within 2 metres of the enemy killed"] = function(num) return { mod("OverkillToNearbyPercent", "BASE", num) } end,
@@ -4407,6 +4417,10 @@ local specialModList = {
 	["(%d+)%% chance on hitting an enemy for all impales on that enemy to last for an additional hit"] = function(num) return {
 		mod("ImpaleAdditionalDurationChance", "BASE", num)
 	} end,
+	-- Scaled Impale Magnitude: the engine has no impale-extraction event and no Necrotic Poison stack count, so these stay unread
+	-- (empty mod list + extra) instead of letting the generic "impale magnitude" name apply the per-stack value unconditionally
+	["(%d+)%% increased impale magnitude per impale you have extracted in the past (%d+) seconds, up to (%d+)%%"] = function() return { }, "Impale Magnitude per extracted Impale" end,
+	["(%d+)%% increased impale magnitude per necrotic poison on target, up to a maximum of (%d+)%%"] = function() return { }, "Impale Magnitude per Necrotic Poison" end,
 	-- Poison and Bleed
 	["(%d+)%% increased damage with bleeding inflicted on poisoned enemies"] = function(num) return {
 		mod("Damage", "INC", num, nil, 0, KeywordFlag.Bleed, { type = "ActorCondition", actor = "enemy", var = "Poisoned" })
@@ -4990,6 +5004,11 @@ local specialModList = {
 	-- Hazards
 	["(%d+)%% increased damage for each hazard triggered recently, up to (%d+)%%"] = function(num, _, limit) return { mod("Damage", "INC", tonumber(num), { type = "Multiplier", var = "HazardsTriggeredRecently", globalLimit = tonumber(limit), globalLimitKey = "DmgPerHazardRecently" }) } end,
 	["hazards have (%d+)%% chance to rearm after they are triggered"] = function(num) return { mod("HazardRearmChance", "BASE", tonumber(num), { type = "SkillType", skillType = SkillType.Hazard })} end,
+	-- ponytail: Slow Magnitude scales only the Chill slow (CalcPerform ailments); other slowing debuffs (Temporal Chains, presence slows) are not scaled. Upgrade path = scale every slow the player inflicts.
+	["debuffs you inflict have (%d+)%% increased slow magnitude"] = function(num) return { mod("SlowMagnitude", "INC", num) } end,
+	["debuffs you inflict have (%d+)%% reduced slow magnitude"] = function(num) return { mod("SlowMagnitude", "INC", -num) } end,
+	["hazards have (%d+)%% surpassing chance to rearm"] = function(num) return { mod("HazardRearmChance", "BASE", tonumber(num), { type = "SkillType", skillType = SkillType.Hazard })} end,
+	["traps have (%d+)%% surpassing chance to rearm"] = function(num) return { mod("HazardRearmChance", "BASE", tonumber(num), { type = "SkillType", skillType = SkillType.ThrowsTrap })} end,
 	-- Totems
 	["can have up to (%d+) additional totems? summoned at a time"] = function(num) return { mod("ActiveTotemLimit", "BASE", num) } end,
 	["attack skills can have (%d+) additional totems? summoned at a time"] = function(num) return { mod("ActiveTotemLimit", "BASE", num, nil, 0, KeywordFlag.Attack) } end,
@@ -5232,6 +5251,7 @@ local specialModList = {
 	["bow attacks fire an additional arrow"] = { mod("ProjectileCount", "BASE", 1, nil, 0, KeywordFlag.Arrow) },
 	["%+(%d+)%% surpassing chance to fire an additional arrow"] = function(num) return { mod("SurpassingProjectileChance", "BASE", num, nil, 0, KeywordFlag.Arrow) } end,
 	["%+(%d+)%% surpassing chance to fire an additional projectile"] = function(num) return { mod("SurpassingProjectileChance", "BASE", num) } end,
+	["bow attacks have %+(%d+)%% surpassing chance to fire an additional projectile"] = function(num) return { mod("SurpassingProjectileChance", "BASE", num, nil, ModFlag.Bow) } end,
 	["bow attacks fire (%d+) additional arrows"] = function(num) return { mod("ProjectileCount", "BASE", num, nil, 0, KeywordFlag.Arrow) } end,
 	["bow attacks fire (%d+) additional arrows if you haven't cast dash recently"] = function(num) return { mod("ProjectileCount", "BASE", num, nil, 0, KeywordFlag.Arrow, { type = "Condition", var = "CastDashRecently", neg = true }) } end,
 	["wand attacks fire an additional projectile"] = { mod("ProjectileCount", "BASE", 1, nil, ModFlag.Wand) },
@@ -5252,6 +5272,7 @@ local specialModList = {
 	["projectiles pierce enemies with fully broken armour"] = { mod("PierceCount", "BASE", 1, { type = "Condition", var = "ArmourFullyBroken" }) },
 	["projectiles pierce (%d+) targets?"] = function(num) return { mod("PierceCount", "BASE", num) } end,
 	["projectiles pierce (%d+) additional targets?"] = function(num) return { mod("PierceCount", "BASE", num) } end,
+	["%+(%d+)%% surpassing chance to pierce a target"] = function(num) return { mod("PierceChance", "BASE", num) } end,
 	["projectiles pierce (%d+) additional targets while you have phasing"] = function(num) return { mod("PierceCount", "BASE", num, { type = "Condition", var = "Phasing" }) } end,
 	["projectiles pierce all targets while you have phasing"] = { flag("PierceAllTargets", { type = "Condition", var = "Phasing" }) },
 	["projectiles pierce all burning enemies"] = { flag("PierceAllTargets", { type = "ActorCondition", actor = "enemy", var = "Burning" }) },
