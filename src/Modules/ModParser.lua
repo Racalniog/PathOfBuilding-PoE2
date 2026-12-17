@@ -174,6 +174,9 @@ local modNameList = {
 	["tribute"] = "Tribute",
 	-- Life/Mana/Spirit/Runic Ward/Nightguard
 	["maximum nightguard"] = "Nightguard",
+	-- Darkness (Assassin: Shade, Eclipse) is its own pool in 1.0, apart from the Nightguard keystone pool (the stat text still has base_old_darkness for the
+	-- retired keystone wording; TestDefence "independently of Darkness"). The only reader is Eclipse's drain pool in CalcTriggers (D-030).
+	["maximum darkness"] = "Darkness",
 	["spirit"] = "Spirit",
 	["maximum spirit"] = "Spirit",
 	["life"] = "Life",
@@ -820,7 +823,6 @@ local modNameList = {
 	["magnitude of ailments you inflict"] = "AilmentMagnitude",
 	["magnitude of damaging ailments"] = { "AilmentMagnitude", keywordFlags = bor(KeywordFlag.Poison, KeywordFlag.Bleed, KeywordFlag.Ignite) },
 	["magnitude of damaging ailments you inflict"] = { "AilmentMagnitude", keywordFlags = bor(KeywordFlag.Poison, KeywordFlag.Bleed, KeywordFlag.Ignite) },
-	["magnitude of damaging ailments"] = { "AilmentMagnitude", keywordFlags = bor(KeywordFlag.Poison, KeywordFlag.Bleed, KeywordFlag.Ignite) },
 	["effect of lightning ailments"] = "EnemyShockMagnitude",
 	["effect of chill and shock on you"] = { "SelfChillEffect", "SelfShockEffect" },
 	["chill effect"] = "EnemyChillMagnitude",
@@ -934,7 +936,6 @@ local modNameList = {
 	["to ignore enemy armour"] = "ChanceToIgnoreEnemyArmour",
 	["weapon swap speed"] = "WeaponSwapSpeed",
 	["to chain an additional time from terrain"] = "TerrainChainChance",
-	["to apply lightning exposure on hit"] = "LightningExposureChance",
 	["to pierce an enemy"] = "PierceChance",
 	["to chain an additional time"] = "ChainChance",
 	["penalty to accuracy rating at range"] = "AccuracyPenalty",
@@ -2007,7 +2008,6 @@ local modTagList = {
 	["if you[' ]h?a?ve hit a cursed enemy recently"] = { tagList = { { type = "Condition", var = "HitRecently" }, { type = "ActorCondition", actor = "enemy", var = "Cursed" } } },
 	["if you[' ]h?a?ve dealt a projectile attack hit in the past eight seconds"] = { tag = { type = "Condition", var = "HitProjectileRecently" } },
 	["if you[' ]h?a?ve dealt a melee hit in the past eight seconds"] = { tag = { type = "Condition", var = "HitMeleeRecently" } },
-	["if you[' ]h?a?ve dealt a melee hit in the past eight seconds"] = { tag = { type = "Condition", var = "HitMeleeRecently" } },
 	["if you[' ]h?a?ve hit an enemy with a melee attack recently"] = { tag = { type = "Condition", var = "HitMeleeRecently" } },
 	["if you[' ]h?a?ve triggered a skill recently"] = { tag = { type = "Condition", var = "TriggeredSkillRecently" } },
 	["when you or your totems hit an enemy with a spell"] = { tag = { type = "Condition", varList = { "HitSpellRecently","TotemsHitSpellRecently" } }, },
@@ -2093,7 +2093,6 @@ local modTagList = {
 	["if you[' ]h?a?ve warcried recently"] = { tag = { type = "Condition", var = "UsedWarcryRecently" } },
 	["for each time you[' ]h?a?ve warcried recently"] = { tag = { type = "Multiplier", var = "WarcryUsedRecently" } },
 	["for each time you[' ]h?a?ve been stunned recently"] = { tag = { type = "Multiplier", var = "StunnedRecently" } },
-	["when you warcry"] = { tag = { type = "Condition", var = "UsedWarcryRecently" } },
 	["if you[' ]h?a?ve warcried in the past 8 seconds"] = { tag = { type = "Condition", var = "UsedWarcryInPast8Seconds" } },
 	["for each second you've been affected by a warcry buff, up to a maximum of (%d+)%%"] = function(num) return { tag = { type = "Multiplier", var = "AffectedByWarcryBuffDuration", limit = num, limitTotal = true } } end,
 	["for each of your mines detonated recently, up to (%d+)%%"] = function(num) return { tag = { type = "Multiplier", var = "MineDetonatedRecently", limit = num, limitTotal = true } } end,
@@ -2385,10 +2384,6 @@ local dmgTypes
 local specialModList = {
 	-- Meta skills' Energy (CalcTriggers.lua, metaEnergyTrigger)
 	["energy generation is doubled"] = { mod("EnergyGenerated", "MORE", 100) },
-	["(%d+)%% chance for trigger skills to refund half of energy spent"] = function(num) return { mod("EnergyRefundChance", "BASE", num) } end,
-	["trigger skills refund half of energy spent"] = { mod("EnergyRefundChance", "BASE", 100) },
-	["invocated skills have (%d+)%% increased maximum energy"] = function(num) return { mod("MaximumEnergy", "INC", num, { type = "SkillType", skillType = SkillType.Invocation }) } end,
-	["invocated spells have (%d+)%% chance to consume half as much energy"] = function(num) return { mod("EnergyRefundChance", "BASE", num, { type = "SkillType", skillType = SkillType.Invocation }) } end,
 	-- Glory spent a short while ago
 	["consuming glory grants you (%d+)%% increased attack damage per glory consumed for (%d+) seconds, up to (%d+)%%"] = function(num, _, _, limit) return {
 		mod("Damage", "INC", num, nil, ModFlag.Attack, { type = "Multiplier", var = "GloryConsumedRecently", limit = tonumber(limit), limitTotal = true }),
@@ -2678,7 +2673,9 @@ local specialModList = {
 	["chance to poison is calculated from your base chance to inflict bleeding instead"] = { flag("PoisonChanceFromBleedChance") },
 	["chance to inflict bleeding is calculated from your base chance to poison instead"] = { flag("BleedChanceFromPoisonChance") },
 	-- Spread to other enemies: pack-only, reported with Use approximations (CalcPerform doAilmentApprox), never in single-target DPS
-	["ignites you inflict spread to other enemies that stay within ([%d%.]+) metres? for 1 second"] = { flag("IgniteSpreads") },
+	["ignites you inflict spread to other enemies that stay within ([%d%.]+) metres? for ([%d%.]+) seconds?"] = { flag("IgniteSpreads") }, -- 1.0 data: 1.5 metres for 0.5 seconds
+	-- Fissure count channel (SkillStatMap base_number_of_additional_fissures -> FissureCount, read in CalcOffence): a chance for one more is its expected value
+	["skills which create fissures have a (%d+)%% chance to create an additional fissure"] = function(num) return { mod("FissureCount", "BASE", num / 100, { type = "SkillType", skillType = SkillType.CreatesFissure }) } end,
 	["shocking hits have a (%d+)%% chance to also shock enemies in a 1%.5 metre radius"] = function(num) return { mod("ShockSpreadChance", "BASE", num) } end,
 	-- overkill_damage_%_as_physical_to_nearby_enemies: pack-only, like the spreads above
 	["deal (%d+)%% of overkill damage to enemies within 2 metres of the enemy killed"] = function(num) return { mod("OverkillToNearbyPercent", "BASE", num) } end,
@@ -2750,6 +2747,14 @@ local specialModList = {
 	["physical damage taken bypasses energy shield"] = {
 		mod("PhysicalEnergyShieldBypass", "BASE", 100),
 	},
+	-- "below half" is not Low Energy Shield (data.misc.LowPoolThreshold = 0.35), so it has its own config condition
+	["(%d+)%% of damage taken from hits bypasses energy shield if energy shield is below half"] = function(num) return {
+		mod("PhysicalEnergyShieldBypass", "BASE", num, { type = "Condition", var = "BelowHalfEnergyShield" }),
+		mod("LightningEnergyShieldBypass", "BASE", num, { type = "Condition", var = "BelowHalfEnergyShield" }),
+		mod("ColdEnergyShieldBypass", "BASE", num, { type = "Condition", var = "BelowHalfEnergyShield" }),
+		mod("FireEnergyShieldBypass", "BASE", num, { type = "Condition", var = "BelowHalfEnergyShield" }),
+		mod("ChaosEnergyShieldBypass", "BASE", num, { type = "Condition", var = "BelowHalfEnergyShield" }),
+	} end,
 	["(%d+)%% of damage taken bypasses energy shield"] = function(num) return {
 		mod("PhysicalEnergyShieldBypass", "BASE", num),
 		mod("LightningEnergyShieldBypass", "BASE", num),
@@ -2806,12 +2811,10 @@ local specialModList = {
 		mod("ElementalDamageReduction", "BASE", 1, { type = "PerStat", stat = "ChaosResist", div = 2 })
 	},
 	["life recovery from flasks also applies to energy shield"] = { flag("LifeFlaskAppliesToEnergyShield") },
-	["maximum amount of guard is based on maximum energy shield instead"] = { flag("GuardMaximumBasedOnEnergyShield") },
 	["life recovery from flasks applies to energy shield instead"] = { flag("LifeFlaskAppliesToEnergyShield"), flag("LifeFlaskDoesNotApply") },
 	["(%d+)%% life recovery from flasks also applies to runic ward"] = function(num) return { mod("LifeFlaskRecoveryAppliesToWard", "BASE", num) } end,
 	["using a mana flask grants guard equal to (%d+)%% of flask's recovery amount for 4 seconds"] = function(num) return { mod("GuardFromManaFlaskRecovery", "BASE", num) } end,
 	["life flasks applied to you grant guard for 4 seconds equal to (%d+)%% of the life recovery they apply"] = function(num) return { mod("GuardFromLifeFlaskRecovery", "BASE", num) } end,
-	["also grants (%d+) guard"] = function(num) return { mod("GuardAbsorbRate", "BASE", 100), mod("GuardAbsorbLimit", "MAX", num) } end,
 	["non%-instant mana recovery from flasks is also recovered as life"] = { flag("ManaFlaskAppliesToLife") },
 	["life leech effects recover energy shield instead while on full life"] = { flag("ImmortalAmbition", { type = "Condition", var = "FullLife" }, { type = "Condition", var = "LeechingLife" }) },
 	["shepherd of souls"] = { mod("Damage", "MORE", -30, { type = "SkillType", skillType = SkillType.Vaal, neg = true }) },
@@ -3760,6 +3763,7 @@ local specialModList = {
 	["hits can't be evaded"] = { flag("CannotBeEvaded", { type = "Condition", var = "{Hand}Attack" }) },
 	["always hits"] = { flag("CannotBeEvaded", { type = "Condition", var = "{Hand}Attack" }) },
 	["causes bleeding on hit"] = { mod("BleedChance", "BASE", 100, { type = "Condition", var = "{Hand}Attack" }) },
+	["inflicts bleeding on hit"] = { mod("BleedChance", "BASE", 100, { type = "Condition", var = "{Hand}Attack" }) }, -- 1.0 wording of the line above
 	["dazes on hit"] = { mod("DazeChance", "BASE", 100, { type = "Condition", var = "{Hand}Attack" }) },
 	["poisonous hit"] = { mod("PoisonChance", "BASE", 100, { type = "Condition", var = "{Hand}Attack" }) },
 	["attacks with this weapon deal double damage"] = { mod("DoubleDamageChance", "BASE", 100, nil, ModFlag.Hit, { type = "Condition", var = "{Hand}Attack" }, { type = "SkillType", skillType = SkillType.Attack }) },
@@ -3938,6 +3942,7 @@ local specialModList = {
 	["increases and reductions to cast speed also apply to trap throwing speed"] = { flag("CastSpeedAppliesToTrapThrowingSpeed") },
 	["increases and reductions to armour also apply to energy shield recharge rate at (%d+)%% of their value"] = function(num) return { flag("ArmourAppliesToEnergyShieldRecharge"), mod("ImprovedArmourAppliesToEnergyShieldRecharge", "MAX", num) } end,
 	["increases and reductions to projectile speed also apply to damage with bows"] = { flag("ProjectileSpeedAppliesToBowDamage") },
+	["increases and reductions to projectile speed also apply to projectile damage"] = { flag("ProjectileSpeedAppliesToProjectileDamage") }, -- CalcOffence, same flag as the skill stat
 	["increases and reductions to mana regeneration rate also apply to energy shield recharge rate"] = { flag("ManaRegenAppliesToEnergyShieldRecharge") },
 	["modifiers to maximum (%a+) resistance also [ga][rp][ap][nl][ty] ?t?o? maximum (%a+) and (%a+) resistances?"] = function(_, resFrom, resTo1, resTo2) return {
 		mod((resFrom:gsub("^%l", string.upper)).."MaxResConvertTo"..(resTo1:gsub("^%l", string.upper)), "BASE", 100),
@@ -4170,6 +4175,7 @@ local specialModList = {
 	["your lightning damage can freeze but not shock"] = { flag("LightningCanFreeze"), flag("LightningCannotShock") },
 	["your chaos damage can shock"] = { flag("ChaosCanShock") },
 	["chaos damage from hits also contributes to shock chance"] = { flag("ChaosCanShock") },
+	["physical damage from hits also contributes to shock chance"] = { flag("PhysicalCanShock") },
 	["your chaos damage can chill"] = { flag("ChaosCanChill") },
 	["your chaos damage can ignite"] = { flag("ChaosCanIgnite") },
 	["chaos damage can ignite, chill and shock"] = { flag("ChaosCanIgnite"), flag("ChaosCanChill"), flag("ChaosCanShock") },
@@ -5480,6 +5486,8 @@ local specialModList = {
 	["damage blocked is recouped as mana"] = { mod("BlockedManaRecoup", "BASE", 100) },
 	-- Guard (pool in CalcDefence): every source needs the "Do you have Guard?" config. Sources whose amount depends on how an
 	-- event plays out also need approximations on, and count one occurrence of the event in an assumed state (noted per line).
+	-- fork Guard pool; upstream's GuardAbsorbRate/GuardAbsorbLimit key for this line was shadowed since the 1.0 merge and is dropped (D-069 open item: two Guard models;
+	-- the fork gates charm Guard on the "Do you have Guard?" config, TestDefenceMechanics asserts it). GuardAbsorb* still comes from flasks and the config in CalcPerform
 	["also grants (%d+) guard"] = function(num) return { mod("Guard", "MAX", num, { type = "Condition", var = "HaveGuard" }) } end,
 	["every (%d+) seconds, gain guard equal to (%d+)%% of maximum runic ward for (%d+) seconds"] = function(_, _, num) return { mod("Guard", "MAX", 1, { type = "PercentStat", stat = "Ward", percent = tonumber(num) }, { type = "Condition", var = "HaveGuard" }) } end,
 	["using a mana flask grants guard equal to (%d+)%% of flask's recovery amount for (%d+) seconds"] = function(num) return { mod("Guard", "MAX", num / 100, { type = "Multiplier", var = "ManaFlaskRecovery" }, { type = "Condition", var = "HaveGuard" }) } end,
@@ -7544,6 +7552,10 @@ local jewelOtherFuncs = {
 	["Increases and Reductions to Physical Damage in Radius are Transformed to apply to Cold Damage"] = getSimpleConv({ "PhysicalDamage" }, "ColdDamage", "INC", true),
 	["Increases and Reductions to Cold Damage in Radius are Transformed to apply to Physical Damage"] = getSimpleConv({ "ColdDamage" }, "PhysicalDamage", "INC", true),
 	["Increases and Reductions to other Damage Types in Radius are Transformed to apply to Fire Damage"] = getSimpleConv({ "PhysicalDamage","ColdDamage","LightningDamage","ChaosDamage","ElementalDamage" }, "FireDamage", "INC", true),
+	-- 1.0 radius jewel prefixes (ModJewel "JewelRadiusInc...To..."): the two named types' increases move to the third
+	["Increases and Reductions to Cold and Fire Damage in Radius are transformed to apply to Lightning Damage"] = getSimpleConv({ "ColdDamage", "FireDamage" }, "LightningDamage", "INC", true),
+	["Increases and Reductions to Cold and Lightning Damage in Radius are transformed to apply to Fire Damage"] = getSimpleConv({ "ColdDamage", "LightningDamage" }, "FireDamage", "INC", true),
+	["Increases and Reductions to Fire and Lightning Damage in Radius are transformed to apply to Cold Damage"] = getSimpleConv({ "FireDamage", "LightningDamage" }, "ColdDamage", "INC", true),
 	["Passives granting Lightning Resistance or all Elemental Resistances in Radius also grant Chance to Block Spells at (%d+)%% of its value"] = function(num)
 		return getSimpleConv({ "LightningResist","ElementalResist" }, "SpellBlockChance", "BASE", false, num / 100)
 	end,

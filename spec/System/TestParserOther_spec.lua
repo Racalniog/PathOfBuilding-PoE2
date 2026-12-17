@@ -258,4 +258,69 @@ describe("TestParserOther", function()
 		check(list[1], "SlowPotency", "INC", -10)
 		check(list[2], "MovementSpeedPenalty", "INC", -5)
 	end)
+
+	-- Phase G merge-regression close-out (docs/build-optimizer/census/merge-regressions.tsv)
+	it("reads Maximum Darkness as the Darkness pool, apart from Nightguard", function()
+		check(parse("+5 to Maximum Darkness")[1], "Darkness", "BASE", 5)
+		check(parse("+3 to Maximum Nightguard")[1], "Nightguard", "BASE", 3)
+	end)
+
+	it("reads the 1.0 wording of lines the parser already knew", function()
+		-- Ignite spread: data changed from "for 1 second" to "for 0.5 seconds"
+		check(parse("Ignites you inflict spread to other Enemies that stay within 1.5 metres for 0.5 seconds")[1], "IgniteSpreads", "FLAG", true)
+		check(parse("Ignites you inflict spread to other Enemies that stay within 1.5 metres for 1 second")[1], "IgniteSpreads", "FLAG", true)
+		-- "Inflicts" instead of "Causes"
+		local bleed = parse("Inflicts Bleeding on Hit")
+		assert.are.equals(1, #bleed)
+		check(bleed[1], "BleedChance", "BASE", 100)
+		assert.are.equals("{Hand}Attack", bleed[1][1].var)
+		check(parse("Physical Damage from Hits also Contributes to Shock Chance")[1], "PhysicalCanShock", "FLAG", true)
+		check(parse("Increases and reductions to Projectile speed also apply to Projectile Damage")[1], "ProjectileSpeedAppliesToProjectileDamage", "FLAG", true)
+	end)
+
+	it("reads a chance to create an additional Fissure as its expected Fissure count", function()
+		local list = parse("Skills which create Fissures have a 50% chance to create an additional Fissure")
+		assert.are.equals(1, #list)
+		check(list[1], "FissureCount", "BASE", 0.5)
+		assert.are.equals(SkillType.CreatesFissure, list[1][1].skillType)
+	end)
+
+	it("reads the below-half Energy Shield bypass as five conditional bypass mods", function()
+		local list = parse("20% of Damage taken from Hits bypasses Energy Shield if Energy Shield is below half")
+		assert.are.equals(5, #list)
+		for _, mod in ipairs(list) do
+			assert.is_truthy(mod.name:match("EnergyShieldBypass$"), mod.name)
+			assert.are.equals(20, mod.value)
+			assert.are.equals("BelowHalfEnergyShield", mod[1].var)
+		end
+	end)
+
+	it("keeps the single surviving Energy and Guard-cap lines after the duplicate keys were removed", function()
+		-- specialModList had these keys twice; the later silently won (see OptimizeBuild.py --gaps --selftest)
+		local half = parse("Invocated Spells have 20% chance to consume half as much Energy")
+		check(half[1], "EnergyConsumeHalfChance", "BASE", 20)
+		assert.are.equals(SkillType.Invocation, half[1][1].skillType)
+		local guard = parse("Maximum amount of Guard is based on maximum Energy Shield instead")
+		assert.are.equals(2, #guard)
+	end)
+
+	it("reads the 1.0 radius jewel damage-type transforms as jewel functions", function()
+		for _, line in ipairs({
+			"Increases and Reductions to Cold and Fire Damage in Radius are transformed to apply to Lightning Damage",
+			"Increases and Reductions to Cold and Lightning Damage in Radius are transformed to apply to Fire Damage",
+			"Increases and Reductions to Fire and Lightning Damage in Radius are transformed to apply to Cold Damage",
+		}) do
+			local list = parse(line)
+			assert.are.equals("JewelFunc", list[1].name, line)
+			assert.are.equals("Other", list[1].value.type, line)
+		end
+	end)
+
+	it("reads the item line the game wraps over two lines (Cracklecreep's Ignite spread) as one modifier", function()
+		local item = new("Item"):Item("Rarity: Unique\nCracklecreep\nRuby Ring\nImplicits: 0\nIgnites you inflict spread to other Enemies that\nstay within 1.5 metres for 0.5 seconds")
+		assert.is_true(item.baseModList:Flag(nil, "IgniteSpreads"))
+		for _, modLine in ipairs(item.explicitModLines) do
+			assert.is_nil(modLine.extra, modLine.line)
+		end
+	end)
 end)

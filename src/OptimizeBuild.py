@@ -120,7 +120,27 @@ def selftest():
         ("Gain (8-12)% of Life", "1", "1", "+1.5", "1", "4.1"),
         ("Bonded: Gain (5-10)% of Life", "1", "0", "", "5", "3.5"),
         ("Gain 7% of Mana", "0", "0", "", "5", "0.5")], got
+    duplicate_parser_keys()
     print("selftest ok")
+
+
+def duplicate_parser_keys():
+    """A Lua table constructor with a repeated key silently keeps the later entry (it is how the fork's Guard lines shadowed
+    upstream's, D-069), so ModParser's string-keyed pattern tables must not repeat a key. Entries sit at one tab, 'local name = {' to '}'."""
+    table, seen, dups = None, {}, []
+    with open(os.path.join(SRC, "Modules", "ModParser.lua"), encoding="utf-8", newline="") as f:
+        for n, line in enumerate(f.read().split("\r\n"), 1):
+            m = re.match(r"(?:local )?(\w+) = \{(?!.*\}$)", line)
+            if m:
+                table, seen = m.group(1), {}
+            elif line == "}":
+                table = None
+            elif table:
+                for key in re.findall(r'(?:^\t|, )\["(.*?)"\]\s*=', line):
+                    if (table, key) in seen:
+                        dups.append("%s[%r] lines %d and %d" % (table, key, seen[table, key], n))
+                    seen[table, key] = n
+    assert not dups, "duplicate keys in ModParser.lua (the later silently wins): " + "; ".join(dups)
 
 
 def run(script, args):

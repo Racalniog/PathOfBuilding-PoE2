@@ -155,4 +155,12 @@ describe("TestDefenceMechanics", function()
 		near(base.TotalNumberOfHits + 1 / (1 - output.ConfiguredNotHitChance / 100), output.TotalNumberOfHits)
 		assert.are.equals(base.PhysicalMaximumHitTaken, output.PhysicalMaximumHitTaken)
 	end)
+
+	it("bypasses Energy Shield only while the below-half condition is set", function()
+		local line = "20% of Damage taken from Hits bypasses Energy Shield if Energy Shield is below half"
+		assert.are.equals(0, setup(line).PhysicalEnergyShieldBypass)
+		assert.are.equals(20, setup(line, { conditionBelowHalfEnergyShield = true }).PhysicalEnergyShieldBypass)
+		-- Low Energy Shield (35%) is a different condition
+		assert.are.equals(0, setup(line, { conditionBelowHalfEnergyShield = false, conditionLowEnergyShield = true }).PhysicalEnergyShieldBypass)
+	end)
 end)

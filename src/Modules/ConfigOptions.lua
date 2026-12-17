@@ -279,6 +279,9 @@ local configSettings = {
 	{ var = "conditionLowEnergyShield", type = "check", label = "Are you always on Low ^x88FFFFEnergy Shield?", ifCond = "LowEnergyShield", tooltip = "You will automatically be considered to be on Low ^x88FFFFEnergy Shield ^7if you have at least 50% ^x88FFFFES ^7reserved,\nbut you can use this option to force it if necessary.", apply = function(val, modList, enemyModList)
 		modList:NewMod("Condition:LowEnergyShield", "FLAG", true, "Config")
 	end },
+	{ var = "conditionBelowHalfEnergyShield", type = "check", label = "Is your ^x88FFFFEnergy Shield ^7below half?", ifCond = "BelowHalfEnergyShield", tooltip = "Low ^x88FFFFEnergy Shield ^7is below 35%, so \"below half\" is its own condition.", apply = function(val, modList, enemyModList)
+		modList:NewMod("Condition:BelowHalfEnergyShield", "FLAG", true, "Config")
+	end },
 	{ var = "conditionHaveEnergyShield", type = "check", label = "Do you always have ^x88FFFFEnergy Shield?", ifCond = "HaveEnergyShield", apply = function(val, modList, enemyModList)
 		modList:NewMod("Condition:HaveEnergyShield", "FLAG", true, "Config")
 	end },

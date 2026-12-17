@@ -34163,6 +34163,10 @@ skills["ShrapnelTrapThrowPlayer"] = {
 	color = 4,
 	description = "Throw a Trap that sprays shards of metal when Triggered, damaging and Impaling nearby enemies.",
 	skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.TriggersOtherSkill] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true, },
+	-- fork: Phase U close-out; trap throws restricted to Trap bases (user decision 2026-12-17, f0e97e8f9)
+	weaponTypes = {
+		["Trap"] = true,
+	},
 	castTime = 1,
 	qualityStats = {
 	},

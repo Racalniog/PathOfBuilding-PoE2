@@ -235,6 +235,24 @@ describe("TestShadowCompanions", function()
 			string.format("expected Eclipse uptime ~0.12, got %s", tostring(uptime)))
 	end)
 
+	it("Eclipse: +N to Maximum Darkness adds to the pool it drains, Nightguard stays apart", function()
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike", config = eclipseConfig }))
+		optimizer.Optimize(build, quickOptions)
+		socketEclipse(build)
+		socketStealthSupply(build)
+		local function uptime(customMods)
+			build.configTab.input.customMods = customMods
+			build.configTab:BuildModList()
+			build.buildFlag = true
+			runCallback("OnFrame")
+			return build.calcsTab.mainOutput.EclipseUptime
+		end
+		local base = uptime("")
+		local more = uptime("+300 to Maximum Darkness")
+		assert.is_true(more > base, string.format("Darkness pool should lengthen the drain: %s vs %s", tostring(more), tostring(base)))
+		assert.are.equals(0, build.calcsTab.mainOutput.Nightguard or 0)
+	end)
+
 	it("Eclipse: approximations off means no supply, so no uptime", function()
 		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike", config = { useApproximations = false } }))
 		optimizer.Optimize(build, quickOptions)

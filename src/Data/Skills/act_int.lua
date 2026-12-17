@@ -25541,6 +25541,10 @@ skills["ClusterTrapThrowPlayer"] = {
 	color = 3,
 	description = "Throw a Trap that fires a mass of small bomb Projectiles when Triggered. The bombs explode after a delay, or when Detonated. Both the Trap and the bombs Impale enemies with shrapnel when they explode.",
 	skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.TriggersOtherSkill] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true, },
+	-- fork: Phase U close-out; trap throws restricted to Trap bases (user decision 2026-12-17, f0e97e8f9)
+	weaponTypes = {
+		["Trap"] = true,
+	},
 	castTime = 1,
 	qualityStats = {
 	},
@@ -25977,6 +25981,10 @@ skills["ConcussiveTrapThrowPlayer"] = {
 	color = 3,
 	description = "Throw a Trap that emits a forceful blast wave when Triggered, causing significant Heavy Stun buildup. Frozen targets Hit have their icy coating shattered into an explosion, Ignited targets release a cone of embers that Spread the Ignite as Ignited Ground, and any gas clouds in the area are expanded.",
 	skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.Duration] = true, [SkillType.TriggersOtherSkill] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true, },
+	-- fork: Phase U close-out; trap throws restricted to Trap bases (user decision 2026-12-17, f0e97e8f9)
+	weaponTypes = {
+		["Trap"] = true,
+	},
 	castTime = 1,
 	qualityStats = {
 		{ "dummy_stat_display_nothing", 0, {  } },
@@ -27118,6 +27126,10 @@ skills["ElectrocutionTrapThrowPlayer"] = {
 	color = 3,
 	description = "Throw a Trap that discharges a blast of electricity when Triggered, Electrocuting targets caught in the blast. Any Impale on targets Hit is Electrified, causing it to deal extra Lightning damage and also Electrocute when Extracted.",
 	skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.TriggersOtherSkill] = true, [SkillType.Lightning] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true, },
+	-- fork: Phase U close-out; trap throws restricted to Trap bases (user decision 2026-12-17, f0e97e8f9)
+	weaponTypes = {
+		["Trap"] = true,
+	},
 	castTime = 1,
 	qualityStats = {
 		{ "dummy_stat_display_nothing", 0, {  } },
@@ -27563,6 +27575,10 @@ skills["FireTrapThrowPlayer"] = {
 	color = 3,
 	description = "Throw a Trap that deals Fire damage when Triggered and is particularly effective at Igniting targets.",
 	skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.TriggersOtherSkill] = true, [SkillType.Fire] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true, },
+	-- fork: Phase U close-out; trap throws restricted to Trap bases (user decision 2026-12-17, f0e97e8f9)
+	weaponTypes = {
+		["Trap"] = true,
+	},
 	castTime = 1,
 	qualityStats = {
 	},
@@ -27796,6 +27812,10 @@ skills["FreezingTrapThrowPlayer"] = {
 	color = 3,
 	description = "Throw a Trap that emits an icy burst followed by a series of smaller explosions when Triggered, with very high potential to Freeze targets. Extracting Impale from a target Triggers Ice Fragments.",
 	skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.TriggersOtherSkill] = true, [SkillType.Cold] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true, },
+	-- fork: Phase U close-out; trap throws restricted to Trap bases (user decision 2026-12-17, f0e97e8f9)
+	weaponTypes = {
+		["Trap"] = true,
+	},
 	castTime = 1,
 	qualityStats = {
 	},
@@ -29144,6 +29164,10 @@ skills["NullTrapThrowPlayer"] = {
 	color = 3,
 	description = "Throws a Trap that rips a hole in space when Triggered, dealing chaos damage and Triggering Grasp of Darkness on each target Hit.",
 	skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.TriggersOtherSkill] = true, [SkillType.Chaos] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true, },
+	-- fork: Phase U close-out; trap throws restricted to Trap bases (user decision 2026-12-17, f0e97e8f9)
+	weaponTypes = {
+		["Trap"] = true,
+	},
 	castTime = 1,
 	qualityStats = {
 	},
@@ -29645,6 +29669,10 @@ skills["PoisonTrapThrowPlayer"] = {
 	color = 3,
 	description = "Throw a Trap that spews Poisonous gas when Triggered. The cloud will explode if hit by a Detonator Skill, creating a fiery blast.",
 	skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.TriggersOtherSkill] = true, [SkillType.Limit] = true, [SkillType.Cooldown] = true, [SkillType.Chaos] = true, [SkillType.Fire] = true, },
+	-- fork: Phase U close-out; trap throws restricted to Trap bases (user decision 2026-12-17, f0e97e8f9)
+	weaponTypes = {
+		["Trap"] = true,
+	},
 	castTime = 1,
 	qualityStats = {
 	},
@@ -31858,6 +31886,10 @@ skills["WeaverTrapThrowPlayer"] = {
 	color = 3,
 	description = "Throws all Socketed Traps at once, expending their cooldowns. Traps that Trigger immediately on arming do so in the order they are Socketed, from left to right. If a Socketed Skill has no Cooldowns available or this Skill throws more Traps than the number of Socketed Skills, the next Trap in order is thrown.",
 	skillTypes = { [SkillType.ThrowsTrap] = true, [SkillType.Hazard] = true, [SkillType.Attack] = true, [SkillType.TriggersOtherSkill] = true, [SkillType.Meta] = true, },
+	-- fork: Phase U close-out; trap throws restricted to Trap bases (user decision 2026-12-17, f0e97e8f9)
+	weaponTypes = {
+		["Trap"] = true,
+	},
 	castTime = 1,
 	qualityStats = {
 	},

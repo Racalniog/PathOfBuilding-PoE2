@@ -97,9 +97,9 @@ for _, node in pairs(build.spec.tree.nodes) do
 		for i, line in ipairs(node.sd) do
 			local mods = node.mods[i]
 			local text = mods.text or line
-			-- Skill-grant and selection lines are tree mechanics, not modifiers (tracked under G5)
+			-- Skill-grant and selection lines are tree mechanics, not modifiers (tracked under G5), as are the option names of multiple-choice nodes ("Target: Cadigan's Forge")
 			if not text:match("^Grants Skill") and not text:match("^Select ") and not text:match("^Enables a set of passives")
-					and not mods.combined and (not mods.list or mods.extra) then
+					and not mods.combined and not mods.isVariantName and (not mods.list or mods.extra) then
 				record(source, text)
 			end
 		end
