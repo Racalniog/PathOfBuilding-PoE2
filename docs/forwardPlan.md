@@ -108,6 +108,14 @@ its output), then:
    wins, the TrapTool fallback in `CalcActiveSkill` becomes dead code after the merge and the
    TrapTool `weaponTypes` entries go with it. RF2 is still right now (live regression), but must
    not be re-applied by hand at merge time. **On the G1 conflict list.**
+
+   > **DECIDED 2026-12-17 (user): upstream model wins — the engine uses weapon stats.** Take
+   > upstream's `weapon={...}` table + `type="Trap"` + the `weaponTypeInfo["Trap"]={oneHand=false,
+   > melee=false,flag="Trap"}` entry (our Data.lua:611 has no Trap/TrapTool entry today — traps run
+   > on the unarmed fallback and contribute no weapon stats). Combine the fork-only extras as
+   > cleanly as possible (legacy bases, socketLimit, per-base implicits, D-027 ExileData names).
+   > Flip the skill `weaponTypes ["TrapTool"]→["Trap"]` in shadow_1_0.lua. RF2's TrapTool fallback
+   > goes inert at the swap (weaponData.type becomes "Trap", not "None") — leave it, do not re-apply.
 2. **Diff sweep of hand edits vs upstream's export:** for each fork-only skill-file edit
    (`shadow_1_0.lua` entries, `sup_*.lua` lines), drop what upstream supersedes and port only
    what's left.
