@@ -6677,69 +6677,54 @@ function calcs.offence(env, actor, activeSkill)
 			output.ImpaleChanceOnCrit = 0
 		end
 
-		-- Calculate impale chance and modifiers
+		-- Calculate impale chance and stored damage (1.0 model — F1a, D-073 gate G1)
 		if canDeal.Physical and (output.ImpaleChance + output.ImpaleChanceOnCrit) > 0 then
 			skillFlags.impale = true
 			local critChance = output.CritChance / 100
-			local impaleChance =  (m_min(output.ImpaleChance/100, 1) * (1 - critChance) + m_min(output.ImpaleChanceOnCrit/100, 1) * critChance)
+			local impaleChance = (m_min(output.ImpaleChance/100, 1) * (1 - critChance) + m_min(output.ImpaleChanceOnCrit/100, 1) * critChance)
 			local maxStacks = skillModList:Sum("BASE", cfg, "ImpaleStacksMax") * (1 + skillModList:Sum("BASE", cfg, "ImpaleAdditionalDurationChance") / 100)
-			local configStacks = enemyDB:Sum("BASE", cfg, "Multiplier:ImpaleStacks")
-			-- "# of Impales on enemy (if not maximum)": 0/unset means use the maximum
-			local impaleStacks = configStacks > 0 and m_min(maxStacks, configStacks) or maxStacks
-
-			local baseStoredDamage = data.misc.ImpaleStoredDamageBase
-			local storedExpectedDamageIncOnBleed = skillModList:Sum("INC", cfg, "ImpaleEffectOnBleed")*skillModList:Sum("BASE", cfg, "BleedChance")/100
-			local storedExpectedDamageInc = (skillModList:Sum("INC", cfg, "ImpaleEffect") + storedExpectedDamageIncOnBleed)/100
+			-- CalcPerform defaults Multiplier:ImpaleStacks to max when unset and caps it there, so an
+			-- explicit config 0 reaches here as 0 (F1a: the old "0/unset means maximum" fallback ate it).
+			local impaleStacks = m_min(maxStacks, enemyDB:Sum("BASE", cfg, "Multiplier:ImpaleStacks"))
+			-- 1.0 model: stored damage per impale = ImpalePercentage (30%) x physical hit x effectiveness.
+			-- This skill inflicts the impale; other skills' Attack Hits extract it (F1b credits the
+			-- extracting skill). The PoE1 model (10% base credited to every hit of the inflicting skill,
+			-- armour/resist chain folded into a per-hit multiplier) is gone.
+			local storedExpectedDamageIncOnBleed = skillModList:Sum("INC", cfg, "ImpaleEffectOnBleed") * skillModList:Sum("BASE", cfg, "BleedChance") / 100
+			local storedExpectedDamageInc = (skillModList:Sum("INC", cfg, "ImpaleEffect") + storedExpectedDamageIncOnBleed) / 100
 			local storedExpectedDamageMore = round(skillModList:More(cfg, "ImpaleEffect"), 2)
 			local storedExpectedDamageModifier = (1 + storedExpectedDamageInc) * storedExpectedDamageMore
-			local impaleStoredDamage = baseStoredDamage * storedExpectedDamageModifier
-			local impaleHitDamageMod = impaleStoredDamage * impaleStacks  -- Source: https://www.reddit.com/r/pathofexile/comments/chgqqt/impale_and_armor_interaction/
-
-			local enemyArmour = m_max(calcLib.val(enemyDB, "Armour"), 0)
-			local impaleArmourReduction = calcs.armourReductionF(enemyArmour, impaleHitDamageMod * output.PhysicalStoredCombinedAvg)
-			local impaleResist = m_min(m_max(0, enemyDB:Sum("BASE", nil, "PhysicalDamageReduction") + skillModList:Sum("BASE", cfg, "EnemyImpalePhysicalDamageReduction") + impaleArmourReduction), data.misc.EnemyPhysicalDamageReductionCap)
-			if skillModList:Flag(cfg, "IgnoreEnemyImpalePhysicalDamageReduction") then
-				impaleResist = 0
-			end
-			local impaleTakenCfg = { flags = ModFlag.Hit }
-			local impaleTaken = (1 + enemyDB:Sum("INC", impaleTakenCfg, "DamageTaken", "PhysicalDamageTaken", "ReflectedDamageTaken") / 100)
-								* enemyDB:More(impaleTakenCfg, "DamageTaken", "PhysicalDamageTaken", "ReflectedDamageTaken")
-			local impaleDMGModifier = impaleHitDamageMod * (1 - impaleResist / 100) * impaleChance * impaleTaken
-
-			globalOutput.ImpaleStacksMax = maxStacks
-			globalOutput.ImpaleStacks = impaleStacks
-			--ImpaleStoredDamage should be named ImpaleEffect or similar
-			--Using the variable name ImpaleEffect breaks the calculations sidebar (?!)
-			output.ImpaleStoredDamage = impaleStoredDamage * 100
-			output.ImpaleModifier = 1 + impaleDMGModifier
+			local impaleStoredPerImpale = output.PhysicalStoredCombinedAvg * data.gameConstants.ImpalePercentage * storedExpectedDamageModifier
+			local impaleStoredTotal = impaleStoredPerImpale * impaleStacks
+			output.ImpaleStacksMax = maxStacks
+			output.ImpaleStacks = impaleStacks
+			output.ImpaleStoredPerImpale = impaleStoredPerImpale
+			output.ImpalesPerSecond = output.HitChance / 100 * output.DpsMultiplier * impaleChance
+			output.ImpaleModifier = 1
+			activeSkill.infoMessage2 = "Impale damage is dealt when other skills' Attack Hits extract the Impale, not by this skill"
 			-- 1.0.0 impale explosion [NEEDS OFFICIAL CONFIRMATION; source: 1.0 mirror EN L819-823 / CN L813-817]:
 			-- extracting Impale from a Poisoned enemy explodes for secondary Physical damage equal to the stored
 			-- Impale damage (all stacks), to the target and all enemies within 1.5 m, unaffected by damage
 			-- modifiers. Hits that can inflict Impale can never remove it.
-			-- Ponytail: PoB has no impale-extraction event and averages one skill; the configured share
-			-- (default 0) approximates the fraction of extractions that occur while the enemy is Poisoned.
+			-- Ponytail: F1a keeps the configured-share approximation (default 0) on the stored total; F1b
+			-- replaces the term with extraction rate x ImpaleStoredPerImpale x PoisonImpaleAoEDamagePercentage.
 			-- 1.5 m splash not modelled (single target); dual-wield uses the last impale block (per-hand split
 			-- not modelled - the share approximation dominates). Phase 6: calibrate in game.
-			-- Gated on the enemy Poisoned condition at read time (config mods cannot carry an ActorCondition gate here).
 			local explosionShare = enemyDB:GetCondition("Poisoned") and enemyDB:Sum("BASE", cfg, "ImpaleExplosionShare") or 0
-			output.ImpaleExplosionDamage = impaleHitDamageMod * explosionShare / 100
-			globalOutput.ImpaleExplosionDamage = output.ImpaleExplosionDamage -- carry out of the pass loop, as ImpaleStacks above does
-
+			output.ImpaleExplosionDamage = impaleStoredTotal * explosionShare / 100
+			-- ponytail: explosion DPS approximates explosions-per-second with the inflictor's impale rate;
+			-- F1b credits the extracting skill's own extraction rate.
+			output.ImpaleExplosionDPS = output.ImpaleExplosionDamage * output.ImpalesPerSecond
 			if breakdown then
-				breakdown.ImpaleStoredDamage = {}
-				t_insert(breakdown.ImpaleStoredDamage, "10% ^8(base value)")
-				t_insert(breakdown.ImpaleStoredDamage, s_format("x %.2f ^8(increased effectiveness)", storedExpectedDamageModifier))
-				t_insert(breakdown.ImpaleStoredDamage, s_format("= %.1f%%", output.ImpaleStoredDamage))
-
-				breakdown.ImpaleModifier = {}
-				t_insert(breakdown.ImpaleModifier, s_format("%d ^8(number of stacks, can be overridden in the Configuration tab)", impaleStacks))
-				t_insert(breakdown.ImpaleModifier, s_format("x %.3f ^8(stored damage)", impaleStoredDamage))
-				t_insert(breakdown.ImpaleModifier, s_format("x %.2f ^8(impale chance)", impaleChance))
-				t_insert(breakdown.ImpaleModifier, s_format("x %.2f ^8(impale enemy physical damage reduction)", (1 - impaleResist / 100)))
-				if impaleTaken ~= 1 then
-					t_insert(breakdown.ImpaleModifier, s_format("x %.2f ^8(impale enemy damage taken)", impaleTaken))
-				end
-				t_insert(breakdown.ImpaleModifier, s_format("= %.3f ^8(impale damage multiplier)", impaleDMGModifier))
+				breakdown.ImpaleStoredPerImpale = {}
+				t_insert(breakdown.ImpaleStoredPerImpale, s_format("%.1f ^8(average physical hit)", output.PhysicalStoredCombinedAvg))
+				t_insert(breakdown.ImpaleStoredPerImpale, s_format("x %.2f ^8(base Impale percentage)", data.gameConstants.ImpalePercentage))
+				t_insert(breakdown.ImpaleStoredPerImpale, s_format("x %.2f ^8(impale effectiveness)", storedExpectedDamageModifier))
+				t_insert(breakdown.ImpaleStoredPerImpale, s_format("= %.1f", impaleStoredPerImpale))
+				breakdown.ImpalesPerSecond = {}
+				t_insert(breakdown.ImpalesPerSecond, s_format("%.2f ^8(landed hits per second)", output.HitChance / 100 * output.DpsMultiplier))
+				t_insert(breakdown.ImpalesPerSecond, s_format("x %.2f ^8(impale chance)", impaleChance))
+				t_insert(breakdown.ImpalesPerSecond, s_format("= %.2f", output.ImpalesPerSecond))
 			end
 		end
 	end
@@ -6768,7 +6753,17 @@ function calcs.offence(env, actor, activeSkill)
 		combineStat("FreezeDurationMod", "AVERAGE")
 		combineStat("ImpaleChance", "AVERAGE")
 		combineStat("ImpaleStoredDamage", "AVERAGE")
-		combineStat("ImpaleModifier", "CHANCE", "ImpaleChance")
+		-- F1a: merge the 1.0 impale stats to the top level; ImpaleModifier is the constant 1
+		-- (stored damage is modelled separately), so the PoE1 chance-weighted merge is gone.
+		if skillFlags.impale then
+			combineStat("ImpaleStacks", "DPS")
+			combineStat("ImpaleStacksMax", "AVERAGE")
+			combineStat("ImpaleStoredPerImpale", "AVERAGE")
+			combineStat("ImpalesPerSecond", "DPS")
+			combineStat("ImpaleExplosionDamage", "DPS")
+			combineStat("ImpaleExplosionDPS", "DPS")
+			output.ImpaleModifier = 1
+		end
 	end
 
 	-- Decay debuff (1.0): totals are calculated for the whole build in calcs.perform

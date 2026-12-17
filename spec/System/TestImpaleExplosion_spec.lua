@@ -26,8 +26,16 @@ describe("TestImpaleExplosion", function()
 		local output = setup(impale, impaleConfig)
 		assert.are.equals(0, output.ImpaleExplosionDamage)
 		assert.is.True(output.ImpaleExplosionDPS == nil or output.ImpaleExplosionDPS == 0)
-		-- sanity: the impale term itself still works
-		assert.is.True(output.ImpaleDPS and output.ImpaleDPS > 0)
+		-- sanity: the 1.0 stored-damage export works, and the inflicting skill is not credited
+		-- (F1a / D-073: other skills' Attack Hits extract the impale)
+		assert.is.True(output.ImpaleStoredPerImpale and output.ImpaleStoredPerImpale > 0)
+		assert.are.equals(0, output.ImpaleDPS)
+	end)
+
+	it("scales the explosion with the inflicting skill's physical hit", function()
+		local base = setup(impale, { conditionEnemyPoisoned = true, multiplierImpalesOnEnemy = 5, multiplierImpaleExplosionShare = 100 })
+		local doubled = setup(impale .. "\n100% increased physical damage", { conditionEnemyPoisoned = true, multiplierImpalesOnEnemy = 5, multiplierImpaleExplosionShare = 100 })
+		assert.are.near(2 * base.ImpaleExplosionDPS, doubled.ImpaleExplosionDPS, 1e-6)
 	end)
 
 	it("scales explosion DPS with the configured share while the enemy is Poisoned", function()

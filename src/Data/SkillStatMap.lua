@@ -2653,6 +2653,15 @@ return function(mod, flag, skill)
 ["spell_impale_on_crit_%_chance"] = {
 	mod("ImpaleChance", "BASE", nil, ModFlag.Spell, 0, { type = "Condition", var = "CriticalStrike" })
 },
+-- ponytail: correct 1.0 flag data, but gem statList flags (e.g. BladeVortex) live in statSets[2]
+-- while the calcs path consumes statSetCalcs.index (=1), so these never reach skillModList yet.
+-- Application blocked on the PoE2 multi-statSet gem-data architecture. F1b follow-up (D-073).
+["cannot_extract_impale"] = {
+	flag("CannotExtractImpale")
+},
+["cannot_impale"] = {
+	flag("CannotImpale")
+},
 --
 -- Spell modifiers
 --
