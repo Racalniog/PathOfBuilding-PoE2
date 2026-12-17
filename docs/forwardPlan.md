@@ -68,6 +68,11 @@ increment (docs included); LF-normalise before commit (autocrlf) and verify the 
 
 ## Phase G0 — census tooling (runs before Phase U)
 
+**Status: LANDED 2026-12-17 (D-068).** Fork census 1,333 instances / 825 templates (upstream
+1,746 / 1,012); cross-probe: upstream closes 241 fork lines (179 of them tree lines), residual
+1,167 lines / 700 templates; dead-mod census: 322 dead candidates over 939 cache lines out of a
+1,130-name universe. Outputs: [census/summary.md](build-optimizer/census/summary.md).
+
 Small, and Phase U's verify step depends on it: the merge gate needs a census delta and a fresh
 census, and the portable census that produced the 1,367 / 215 / 1,344 numbers currently exists
 only in the reviewer's session scratchpad. **First task: put that census into the repo** (script +

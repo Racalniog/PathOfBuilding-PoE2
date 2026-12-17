@@ -3912,3 +3912,66 @@ increment.
   stays "None") remains open — D-066 follow-up. RF2 works around it for the
   throw-enable check; the underlying round-trip still needs its own investigation.
 - RF7's duplicate seeding has no clean red vehicle; revisit if a real vehicle shows up.
+
+## D-068 — Phase G0: census tooling + fresh 2026-12-17 census (fork 1,333/825, upstream 1,746/1,012)
+
+### What landed
+- `src/CalcGaps.lua` refinement (commit `5fc0990d5`): skips all 34 non-modifier lines (26
+  "Grants Skill: …", 7 "Select …", 1 "Enables a set of passives" — tree mechanics, tracked under
+  G5), including the 2 unique-item "Grants Skill" lines (the old code skipped those only in the
+  non-`extra` branch); per-group template counts via `template()` (en-dash→hyphen, ranges and
+  numbers→`#`, whitespace collapse, lower); portability guards (`pcall(LoadModule, "Modules/BuildOptimizer")`,
+  `pcall` around `CoverageReport`, `wrapsInto` fallback — fork-only, called with two args in
+  `joinWrapped`) so the file runs against `upstream/dev` unmodified.
+- `src/run_census.py`: runs a census Lua script inside either tree's engine without touching its
+  entry points (upstream has no `--gaps` flag and no BuildOptimizer module).
+- `src/CalcDeadMods.lua` + `--deadmods` flag in `OptimizeBuild.py`: wraps the ModStore query
+  methods (Sum/More/Flag/Override/List/Tabulate/Max/Combine/SumPositiveValues/SumNegativeValues/
+  HasMod/GetStat) on **every registered class** — `newClass` copies parent methods at
+  class-definition time, so ModDB/ModList carry their own copies and wrapping ModStore alone
+  would miss them; replays the 5.0 proof-harness fixtures through a busted stub (the spec
+  registers describe/it/hooks, we execute them — no fixture duplication); records every string
+  argument; diffs against the universe (deep walk of ModCache names ∪ the `modNameList`
+  vocabulary, text-scanned — the list is local to ModParser.lua).
+- Census outputs committed under `docs/build-optimizer/census/` (summary + four tsv).
+
+### Numbers (the new reference — the December re-measure's raw outputs were never kept)
+- Fork: **1,333 instances / 825 templates** (baseline `--gaps` 1,367/856; −34 non-modifiers).
+- Upstream (`upstream/dev` @ `3d6df1a66`, release 0.26.0): **1,746 / 1,012**.
+- Cross-probe (template level, `OptimizeBuild.py normalise` key): upstream closes 241 fork lines
+  / 125 templates (179 of them tree lines); we read 579 of upstream's lines; residual 1,167
+  lines / 700 templates (affix 182, ascendancy 141, keystone 16, notable 289, small passive 195,
+  rune 90, unique 254).
+- Dead mods: universe **1,130 names** (980 in ModCache — matching the plan's static-scan count —
+  474 in modNameList, 324 both); 2,329 name strings recorded; **322 dead candidates covering 939
+  ModCache lines**. Top by covered lines: TotemPlacementSpeed (36), WarcrySpeed (36),
+  FlaskRecovery (30), FlaskLifeRecovery (27), FlaskCharges (25), All (24),
+  EvasionAndEnergyShield (23), ArmourAndEnergyShield (22), ExplodeMod (14), SlowPotency (12).
+- The plan's 7 static-scan candidates split 3/4: dead = ExplodeMod, ManaCostAsPhysical,
+  TrapDuration; alive (queried during the fixtures) = PhysicalDamageTakenFromAttacks,
+  FreezeThreshold, LowManaPercentage, LifeCostEfficiency. The static scan's noise is real; the
+  runtime census separates the two groups.
+
+### Decisions
+- Skip **all 34** non-modifier lines, not just the 24 tree-sourced ones: the 2 unique-item
+  "Grants Skill" lines are not modifiers either. Tracked under G5.
+- Template parity is a hard requirement: the census Lua `template()` matches
+  `OptimizeBuild.py normalise` (825 = 825 on the refined tsv) — the two census halves must speak
+  the same key language for the cross-probe's set operations.
+- `wrapsInto` gets a fallback rather than removal: it is called with two args in `joinWrapped`;
+  the fallback keeps the file upstream-runnable.
+- The dead-mod tool reads `common.classes` after boot and never reloads classes: a probe showed
+  class tables are stable across `newBuild()` but an explicit `LoadModule` on a class **replaces**
+  the table (orphaning any wrapper installed on the old one).
+- A dead name is a candidate, not a verdict: names built at run time (attribute pairs,
+  `damageType.."DamageGainAs"..`) never appear as literals, and GetStat stat names count as
+  queries — both errs toward fewer dead names.
+
+### Verification
+- `--gaps --selftest` and `--deadmods --selftest` ok; template parity 825 = 825.
+- Planted-name check (plan requirement): added `["__census_planted__"] = "CensusPlantedName"` to
+  `modNameList`, reran `--deadmods` → present in the dead list (universe 1,131 / dead 323, +1 on
+  both), ModParser reverted.
+- Harness spec under busted: 5/0/0/0 (302s).
+- Full suite: **1379/0/0/0 exit=0** (2291.6s — same count as Phase F; the G0 increment adds no specs).
+- LF-only committed blobs verified (autocrlf).

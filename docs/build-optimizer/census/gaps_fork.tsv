@@ -1,0 +1,1333 @@
+affix	Ailments	Chill Nearby Enemies when you Block
+affix	Ailments	Poison you inflict is Reflected to you
+affix	Ailments	Poison you inflict is Reflected to you
+affix	Ailments	Poison you inflict is Reflected to you
+affix	Charges	(10-15)% chance when a Charm is used to use another Charm without consuming Charges
+affix	Charges	(10-18)% chance for Charms you use to not consume Charges
+affix	Charges	(10-30)% chance to gain a Power Charge when you Stun
+affix	Charges	(21-25)% Chance to gain a Charge when you kill an enemy
+affix	Charges	(21-25)% Chance to gain a Charge when you kill an enemy
+affix	Charges	(26-30)% Chance to gain a Charge when you kill an enemy
+affix	Charges	(26-30)% Chance to gain a Charge when you kill an enemy
+affix	Charges	(31-35)% Chance to gain a Charge when you kill an enemy
+affix	Charges	(31-35)% Chance to gain a Charge when you kill an enemy
+affix	Charges	25% chance to gain a Power Charge when you Block
+affix	Curses, marks, exposure	Bears the Mark of the Abyssal Lord
+affix	Curses, marks, exposure	Bears the Mark of the Abyssal Lord
+affix	Curses, marks, exposure	Inflict Elemental Exposure on Hit while you have a Ruby and an Emerald socketed in your tree
+affix	Curses, marks, exposure	Socketed Non-Curse Aura Gems have 20% increased Aura Effect
+affix	Curses, marks, exposure	When your Marks are Consumed, they have (10-19)% chance to Mark another Enemy within 3 metres
+affix	Curses, marks, exposure	When your Marks are Consumed, they have (20-29)% chance to Mark another Enemy within 3 metres
+affix	Flasks, charms	(17-25)% reduced Slowing Potency of Debuffs on You if you've used a Charm Recently
+affix	Minions, companions, totems	Grants (51-56)% of Life Recovery to Minions
+affix	Minions, companions, totems	Grants (57-62)% of Life Recovery to Minions
+affix	Minions, companions, totems	Grants (63-68)% of Life Recovery to Minions
+affix	Minions, companions, totems	Grants (69-74)% of Life Recovery to Minions
+affix	Minions, companions, totems	Grants (75-80)% of Life Recovery to Minions
+affix	Minions, companions, totems	Minions' Strikes have Melee Splash
+affix	Minions, companions, totems	Minions' Strikes have Melee Splash
+affix	Movement, sprint, dodge roll	+(0.1-0.2) metres to Dodge Roll distance
+affix	Movement, sprint, dodge roll	+(0.3-0.4) metres to Dodge Roll distance
+affix	Movement, sprint, dodge roll	+(0.4-0.5) metres to Dodge Roll distance
+affix	On kill, on hit, triggers	(10-15)% chance to Maim on Hit
+affix	On kill, on hit, triggers	(15-25)% chance to Crush on Hit
+affix	On kill, on hit, triggers	(2-3)% chance to gain Volatility on Kill
+affix	On kill, on hit, triggers	(20-39)% chance to build an additional Combo on Hit
+affix	On kill, on hit, triggers	(25-40)% chance to build an additional Combo on Hit
+affix	On kill, on hit, triggers	(40-50)% Surpassing Chance to gain a Puppet Master stack whenever you use a Command Skill
+affix	On kill, on hit, triggers	(40-60)% chance to build an additional Combo on Hit
+affix	On kill, on hit, triggers	Blind Enemies on Hit while you have a Ruby and a Sapphire socketed in your tree
+affix	On kill, on hit, triggers	Debilitate Enemies on Hit while you have an Emerald and a Sapphire socketed in your tree
+affix	On kill, on hit, triggers	Inflict Anaemia on Hit
+affix	On kill, on hit, triggers	Inflict Anaemia on Hit
+affix	On kill, on hit, triggers	Projectiles have (25-44)% chance to Fork
+affix	On kill, on hit, triggers	Projectiles have (45-64)% chance to Fork if you've dealt a Melee Hit in the past eight seconds
+affix	On kill, on hit, triggers	Projectiles have (45-65)% chance to Fork
+affix	On kill, on hit, triggers	Projectiles have (65-85)% chance to Fork if you've dealt a Melee Hit in the past eight seconds
+affix	On kill, on hit, triggers	Skills which create Fissures have a (15-25)% chance to create an additional Fissure
+affix	On kill, on hit, triggers	Skills which create Fissures have a (25-31)% chance to create an additional Fissure
+affix	Other	(10-15)% increased Quantity of Gold Dropped by Slain Enemies
+affix	Other	(10-20)% increased Armour Break Duration
+affix	Other	(100-150)% increased Armour Break Duration
+affix	Other	(15-20)% increased Quantity of Fish Caught
+affix	Other	(15-20)% increased Quantity of Gold Dropped by Slain Enemies
+affix	Other	(15-30)% reduced Fishing Pool Consumption
+affix	Other	(20-30)% chance for Skills to retain 40% of Glory on use
+affix	Other	(20-40)% increased Fishing Line Strength
+affix	Other	(21-25)% increased Quantity of Gold Dropped by Slain Enemies
+affix	Other	(25-40)% increased Rarity of Fish Caught
+affix	Other	(26-30)% increased Quantity of Gold Dropped by Slain Enemies
+affix	Other	(28-56)% increased Magnitude of Unholy Might buffs you grant
+affix	Other	(30-50)% increased Fishing Range
+affix	Other	(5-10)% increased Quantity of Gold Dropped by Slain Enemies
+affix	Other	(50-99)% increased Armour Break Duration
+affix	Other	(60-75)% chance for Skills to retain 40% of Glory on use
+affix	Other	+(3-4) maximum stacks of Puppet Master
+affix	Other	+(4-5) maximum stacks of Puppet Master
+affix	Other	Anaemia allows +(2-3) Corrupted Blood debuffs to be inflicted on enemies
+affix	Other	Anaemia allows +(2-3) Corrupted Blood debuffs to be inflicted on enemies
+affix	Other	Debuffs you inflict have (20-30)% increased Slow Magnitude
+affix	Other	Enemies killed by your Hits are destroyed
+affix	Other	Enemies killed by your Hits are destroyed
+affix	Other	Grants Immunity to Corrupted Blood for (6-8) seconds if used while affected by Corrupted Blood
+affix	Other	Grants Level 20 Aspect of the Avian Skill
+affix	Other	Grants Level 20 Aspect of the Cat Skill
+affix	Other	Grants Level 20 Aspect of the Crab Skill
+affix	Other	Grants Level 20 Aspect of the Spider Skill
+affix	Other	Increases and Reductions to Cold and Fire Damage in Radius are transformed to apply to Lightning Damage
+affix	Other	Increases and Reductions to Cold and Lightning Damage in Radius are transformed to apply to Fire Damage
+affix	Other	Increases and Reductions to Fire and Lightning Damage in Radius are transformed to apply to Cold Damage
+affix	Other	Karui Stone Hook
+affix	Other	Melee Attacks fire 2 additional Projectiles
+affix	Other	Melee Attacks fire 3 additional Projectiles
+affix	Other	Melee Attacks fire an additional Projectile
+affix	Other	Offerings have (15-25)% increased Maximum Life
+affix	Other	On Corruption, Item gains two Enchantments
+affix	Other	Projectiles have (10-15)% chance for an additional Projectile when Forking
+affix	Other	Projectiles have (25-50)% chance for an additional Projectile when Forking
+affix	Other	Projectiles have (51-100)% chance for an additional Projectile when Forking
+affix	Other	Remnants can be collected from (12-19)% further away
+affix	Other	Remnants can be collected from (20-27)% further away
+affix	Other	Remnants can be collected from (20-30)% further away
+affix	Other	Remnants can be collected from (28-35)% further away
+affix	Other	Remnants can be collected from (35-50)% further away
+affix	Other	Remnants can be collected from (36-43)% further away
+affix	Other	Remnants can be collected from (44-51)% further away
+affix	Other	Rhoa Feather Lure
+affix	Other	Sealed Skills have (21-35)% increased Seal gain frequency
+affix	Other	Sealed Skills have (21-35)% increased Seal gain frequency
+affix	Other	Sealed Skills have +1 to maximum Seals
+affix	Other	Sealed Skills have +1 to maximum Seals
+affix	Other	Tempest Bells are destroyed after an additional (4-5) Hits
+affix	Recovery, leech, regeneration	(51-60)% more Recovery if used while on Low Mana
+affix	Recovery, leech, regeneration	(61-70)% more Recovery if used while on Low Mana
+affix	Recovery, leech, regeneration	(71-80)% more Recovery if used while on Low Mana
+affix	Recovery, leech, regeneration	(81-90)% more Recovery if used while on Low Mana
+affix	Recovery, leech, regeneration	(91-100)% more Recovery if used while on Low Mana
+affix	Recovery, leech, regeneration	10% chance to Recover 10% of maximum Mana when you use a Skill
+affix	Recovery, leech, regeneration	Recover (115-145) Mana when Used
+affix	Recovery, leech, regeneration	Recover (134-180) Life when Used
+affix	Recovery, leech, regeneration	Recover (150-180) Mana when Used
+affix	Recovery, leech, regeneration	Recover (16-24) Mana when Used
+affix	Recovery, leech, regeneration	Recover (185-225) Mana when Used
+affix	Recovery, leech, regeneration	Recover (185-230) Life when Used
+affix	Recovery, leech, regeneration	Recover (2-3)% of maximum Life when you use a Warcry
+affix	Recovery, leech, regeneration	Recover (230-300) Mana when Used
+affix	Recovery, leech, regeneration	Recover (235-280) Life when Used
+affix	Recovery, leech, regeneration	Recover (285-350) Life when Used
+affix	Recovery, leech, regeneration	Recover (32-45) Runic Ward when a Charm is used
+affix	Recovery, leech, regeneration	Recover (33-50) Mana when Used
+affix	Recovery, leech, regeneration	Recover (35-52) Life when Used
+affix	Recovery, leech, regeneration	Recover (4-5)% of maximum Life when you use a Warcry
+affix	Recovery, leech, regeneration	Recover (4-6)% of Maximum Mana when you expend at least 10 Combo
+affix	Recovery, leech, regeneration	Recover (5-10)% of maximum Mana when a Charm is used
+affix	Recovery, leech, regeneration	Recover (55-75) Mana when Used
+affix	Recovery, leech, regeneration	Recover (6-12)% of Maximum Life when you expend at least 10 Combo
+affix	Recovery, leech, regeneration	Recover (63-92) Life when Used
+affix	Recovery, leech, regeneration	Recover (8-12) Life when Used
+affix	Recovery, leech, regeneration	Recover (80-110) Mana when Used
+affix	Recovery, leech, regeneration	Recover (96-130) Life when Used
+affix	Recovery, leech, regeneration	Removes 15% of Life Recovered from Mana when used
+affix	Recovery, leech, regeneration	Removes 15% of Life Recovered from Mana when used
+affix	Recovery, leech, regeneration	Removes 15% of Life Recovered from Mana when used
+affix	Recovery, leech, regeneration	Removes 15% of Life Recovered from Mana when used
+affix	Recovery, leech, regeneration	Removes 15% of Life Recovered from Mana when used
+affix	Recovery, leech, regeneration	Removes 15% of Mana Recovered from Life when used
+affix	Recovery, leech, regeneration	Removes 15% of Mana Recovered from Life when used
+affix	Recovery, leech, regeneration	Removes 15% of Mana Recovered from Life when used
+affix	Recovery, leech, regeneration	Removes 15% of Mana Recovered from Life when used
+affix	Recovery, leech, regeneration	Removes 15% of Mana Recovered from Life when used
+affix	Spirit, reservation, auras, Presence	+3 to maximum number of Spectral Spirits
+affix	Stun, block, parry, Guard	Shield Skills fully Break Armour when they Heavy Stun targets
+affix	Stun, block, parry, Guard	You take (8-15)% of damage from Blocked Hits with a raised Shield
+affix	Stun, block, parry, Guard	Your Heavy Stun buildup empties (30-40)% faster
+ascendancy	Ailments	35% Surpassing chance for Slam Skills you use yourself to cause an Aftershock
+ascendancy	Ailments	Cannot inflict non-Necrotic Poison on targets already inflicted with non-Necrotic Poison
+ascendancy	Ailments	Every Third Slam skill that doesn't create Fissures which you use yourself causes 3 additional Aftershocks ahead and to each side of the initial area
+ascendancy	Ailments	Freeze you inflict can be Consumed +1 times before being removed
+ascendancy	Ailments	Ignites you inflict spread to other Enemies that stay within 1.5 metres for 0.5 seconds
+ascendancy	Ailments	Lightning damage from Hits does not Contribute to Shock Chance
+ascendancy	Ailments	Non-Necrotic Poison you inflict has 50% chance to be re-inflicted as Necrotic Poison after expiring, with an unscalable duration of 16 seconds
+ascendancy	Ailments	Stags have 20% more Shock Magnitude per leap
+ascendancy	Ailments	Targets you Electrocute are Shocked
+ascendancy	Charges	-0.2 seconds to current Energy Shield Recharge delay per Combo expended when using Skills
+ascendancy	Charges	Can instead consume 20% of maximum Mana to trigger Charms with insufficient charges
+ascendancy	Charges	Sacrificing Energy Shield does not interrupt Recharge
+ascendancy	Charges	Spells which do not already consume Power Charges consume a Power Charge if able to deal 40% more Damage
+ascendancy	Charges	When you Consume a Charge, Trigger Elemental Surge to gain 1 Cold Surge
+ascendancy	Charges	When you Consume a Charge, Trigger Elemental Surge to gain 1 Cold Surge
+ascendancy	Charges	When you Consume a Charge, Trigger Elemental Surge to gain 1 Fire Surge
+ascendancy	Charges	When you Consume a Charge, Trigger Elemental Surge to gain 1 Fire Surge
+ascendancy	Charges	When you Consume a Charge, Trigger Elemental Surge to gain 1 Lightning Surge
+ascendancy	Charges	When you Consume a Charge, Trigger Elemental Surge to gain 1 Lightning Surge
+ascendancy	Curses, marks, exposure	Curses you inflict have infinite Duration
+ascendancy	Ground surfaces	Central Projectile of Owl Feather-Empowered Skills leaves a trail of Soaring Ground
+ascendancy	Minions, companions, totems	50% increased Cost Efficiency of Skills used by Totems
+ascendancy	Minions, companions, totems	Totems die 6 seconds after their Life is reduced to 0
+ascendancy	Minions, companions, totems	Totems only use Skills when you fire an Attack Projectile
+ascendancy	Movement, sprint, dodge roll	4% increased Movement Speed while in Stealth
+ascendancy	Movement, sprint, dodge roll	Unique Tamed Beasts have 30% increased movement speed
+ascendancy	On kill, on hit, triggers	Break enemy Concentration on Hit equal to 100% of Damage Dealt
+ascendancy	On kill, on hit, triggers	Cascadable Spells have 20% chance to Echo
+ascendancy	On kill, on hit, triggers	Conduit of the Stormy Seas also Triggers Brinerot Arc when you use a Strike within the its radius
+ascendancy	On kill, on hit, triggers	Enemies regain 10% of Concentration every second if they haven't lost Concentration in the past 5 seconds
+ascendancy	On kill, on hit, triggers	Expend all Vivid Wisps to trigger Vivid Stampede when you Attack
+ascendancy	On kill, on hit, triggers	Expend an Owl Feather when you Dodge to trigger Primal Bounty
+ascendancy	On kill, on hit, triggers	Gain 4 Valour every 2 seconds while a Rare or Unique monster is in your Presence
+ascendancy	On kill, on hit, triggers	Gain a Primal Owl Feather every 4 seconds, up to a maximum of 3
+ascendancy	On kill, on hit, triggers	Gain a Vivid Wisp for every 10 metres you move, up to a maximum of 3
+ascendancy	On kill, on hit, triggers	Gain a stack of Jade every second
+ascendancy	On kill, on hit, triggers	Generate 1 Glory when you kill an enemy
+ascendancy	On kill, on hit, triggers	Intimidate enemies in your Presence on kill
+ascendancy	On kill, on hit, triggers	Lose a Mountain's Teaching when you are Hit, or when you use or Sustain an Attack that benefits from Mountain's Teachings
+ascendancy	On kill, on hit, triggers	Molten Eruptions grant Redblade-Forged on Hit
+ascendancy	On kill, on hit, triggers	Projectiles have 50% additional chance to Chain
+ascendancy	On kill, on hit, triggers	Repeatable Attacks have 20% chance to Repeat an additional time
+ascendancy	On kill, on hit, triggers	Repeatable Spells have 20% chance to Repeat an additional time
+ascendancy	On kill, on hit, triggers	Sacrifice 5% of maximum Energy Shield when you Cast a Spell
+ascendancy	On kill, on hit, triggers	Skills which require Glory generate 1 Glory every 2 seconds
+ascendancy	On kill, on hit, triggers	Skills which require Glory generate 1 Glory every 2 seconds
+ascendancy	On kill, on hit, triggers	Skills which require Glory generate 3 Glory every 2 seconds
+ascendancy	On kill, on hit, triggers	Tempests destroyed by Projectiles Trigger Icy Slam under enemies within their radius
+ascendancy	On kill, on hit, triggers	Trigger Dart Traps when one of your Hazards detonate
+ascendancy	On kill, on hit, triggers	Unique Tamed Beasts are Possessed by random Azmeri Spirits, changing every 20 seconds
+ascendancy	On kill, on hit, triggers	When you become Honourbound, gain a random non-damaging Shrine buff for 20 seconds
+ascendancy	On kill, on hit, triggers	When you gain Combo, gain an additional Combo
+ascendancy	On kill, on hit, triggers	Your Strikes are Vampirically Boosted once every 6 seconds
+ascendancy	Other	+1 to maximum Runic Ward per 5 Armour and Evasion on Equipped Body Armour
+ascendancy	Other	+2 to maximum Runic Ward per 5 Energy Shield on Equipped Body Armour
+ascendancy	Other	10% less Damage taken of each Elemental Damage Type per matching Adaptation
+ascendancy	Other	100% Surpassing chance per enemy Power to gain Mountain's Teachings on Immobilising an enemy, up to a maximum of 30
+ascendancy	Other	100% increased Effect of bonuses gained from Socketed Jewel
+ascendancy	Other	15% increased Impale Magnitude
+ascendancy	Other	15% increased Impale Magnitude
+ascendancy	Other	15% more Damage against Enemies affected by Blood Boils
+ascendancy	Other	20% increased Damage with Ambushing Skills
+ascendancy	Other	20% increased Effect of Arcane Surge on you per ten percent missing Mana
+ascendancy	Other	20% of Damage from Hits is taken from your nearest Shade's Life before you
+ascendancy	Other	4 seconds after being Damaged by an Enemy Hit, take Damage equal to 30% of that Hit's Damage
+ascendancy	Other	Adapt to the highest Elemental Damage Type of each Hit you take
+ascendancy	Other	Adaptations have a duration of 5 seconds
+ascendancy	Other	Ambushing Hits inflict Corrupted Blood equal to 30% of Damage
+ascendancy	Other	Attacks gain added Physical damage equal to 15% of their Life Cost
+ascendancy	Other	Attribute Passive Skills can instead grant 5% increased Armour, Evasion and Energy Shield
+ascendancy	Other	Attribute Passive Skills can instead grant 5% increased Cost Efficiency
+ascendancy	Other	Attribute Passive Skills can instead grant 5% increased Damage
+ascendancy	Other	Brinerot Arc Chains an additional time
+ascendancy	Other	Can have up to one Unique Tamed Beast summoned
+ascendancy	Other	Can only use a Normal Body Armour
+ascendancy	Other	Chance is doubled against Undead and Demons
+ascendancy	Other	Chaos area damage dealt when Extracting Impales inflicts Neurotoxin
+ascendancy	Other	Choose a culture from which to learn and unlock passive benefits
+ascendancy	Other	Conduit of the Stormy Seas creates two Conduits
+ascendancy	Other	Consuming Redblade-Forged causes a Forged Mirage to Echo the Strike
+ascendancy	Other	Create 3 Tempests with 40% less Durability
+ascendancy	Other	Damage of Enemies Hitting you is Unlucky
+ascendancy	Other	Darkness Remnants you create also grant 5 Shadowcloak
+ascendancy	Other	Deal up to 40% more Damage to Enemies based on their missing Concentration
+ascendancy	Other	Debuffs you inflict have 6% increased Slow Magnitude
+ascendancy	Other	Decimating Strike
+ascendancy	Other	Dodging can expend up to 3 Owl Feathers, granting Primal Bounty 100% more
+ascendancy	Other	Double Adaptation Effect
+ascendancy	Other	Empowerment effect per additional Feather expended
+ascendancy	Other	Enemies have Maximum Concentration equal to 30% of their Maximum Life
+ascendancy	Other	Enemies within 10 metres have 15% reduced Stealth detection range
+ascendancy	Other	Final Strikes can be performed twice in succession
+ascendancy	Other	Fissures Branch an additional time
+ascendancy	Other	Gain 1 Killstreak per Power of slain enemies
+ascendancy	Other	Gain 4 Valour per 10 Glory consumed
+ascendancy	Other	Gain Combo from all Attack Hits
+ascendancy	Other	Gain Owl Feathers 50% faster
+ascendancy	Other	Gain a Vivid Wisp when Vivid Stampede ends
+ascendancy	Other	Gain added Cold Attack damage equal to 30% of thrown weapon's Cold damage
+ascendancy	Other	Gain added Fire Attack damage equal to 30% of thrown weapon's Fire damage
+ascendancy	Other	Gain added Lightning Attack damage equal to 30% of thrown weapon's Lightning damage
+ascendancy	Other	Gain an additional Weapon Set
+ascendancy	Other	Gloves you equip have their Base Type transformed to Fists of Stone while equipped, and their Explicit Modifiers are transformed into more powerful related Modifiers
+ascendancy	Other	Grants Sands of Time
+ascendancy	Other	Hit damage is taken from Mana before Life if your current Mana is higher than your current Life
+ascendancy	Other	Hits from your Sand Disks inflict 1 Wind Blade
+ascendancy	Other	Hits with Empowered Attacks Impale
+ascendancy	Other	Ignore Attribute Requirements to equip Gloves
+ascendancy	Other	Impales inflicted are Spectral
+ascendancy	Other	Martial Weapons have 20% reduced Attribute Requirements
+ascendancy	Other	Martial Weapons have 30% reduced Attribute Requirements
+ascendancy	Other	Non-Instant Skills with Cooldowns have +1 Cooldown Use
+ascendancy	Other	Non-Persistent Area Fire Skills are Detonators
+ascendancy	Other	Parried Debuff lasts for an additional +1 second
+ascendancy	Other	Pinned enemies cannot perform actions
+ascendancy	Other	Remnants can be collected from 25% further away
+ascendancy	Other	Remnants can be collected from 25% further away
+ascendancy	Other	Remnants can be collected from 50% further away
+ascendancy	Other	Remnants can be collected from 50% further away
+ascendancy	Other	Reveal Weaknesses against Rare and Unique enemies
+ascendancy	Other	Shades have 20% increased maximum Life
+ascendancy	Other	Skills can build and retain Combo regardless of Weapon Set
+ascendancy	Other	Skills can store up to double their maximum Glory
+ascendancy	Other	Skills detonated by Detonators deal 20% more Damage
+ascendancy	Other	Skills that consume Darkness count as consuming 8% increased amount of Darkness
+ascendancy	Other	Stags deal 20% more damage per leap
+ascendancy	Other	Strikes deal Splash Damage
+ascendancy	Other	Summon 2 additional Infernal Hounds
+ascendancy	Other	Tame Beast can capture Unique Beasts
+ascendancy	Other	Tempests no longer copy Projectiles
+ascendancy	Other	Unique Bosses drop Prospero's Coins when slain
+ascendancy	Other	Unlocks: Soul Contracts
+ascendancy	Other	Vivid Stags leap towards enemies
+ascendancy	Other	Warcries do not expend their Cooldown when used
+ascendancy	Other	You and your Keeper of the Flame Melee Hits grant the other Flame Training
+ascendancy	Other	You can equip up to 2 Prospero's Coins
+ascendancy	Other	You discovered Maligaro's Workshop and stole the Black Venom, granting:
+ascendancy	Other	You infiltrated the forges of Kalguur, and returned with the secrets of Runeforging:
+ascendancy	Other	You secretly entered the Lord's Labyrinth, taking its defences for your own:
+ascendancy	Other	Your Hits are Crushing Blows
+ascendancy	Recovery, leech, regeneration	10% increased Life Recovery rate per 5% missing Unreserved Life
+ascendancy	Recovery, leech, regeneration	20% of Blood Loss on enemies Leeched as Life on Killing Blow
+ascendancy	Recovery, leech, regeneration	Life Flask Effects do not Queue
+ascendancy	Recovery, leech, regeneration	Life Flasks also recover Mana
+ascendancy	Recovery, leech, regeneration	Mana Flasks also recover Life
+ascendancy	Recovery, leech, regeneration	Regenerate 3 Darkness per second
+ascendancy	Spirit, reservation, auras, Presence	Banners gain 5 Glory per second
+ascendancy	Spirit, reservation, auras, Presence	Bear Spirit gains Embrace of the Wild
+ascendancy	Spirit, reservation, auras, Presence	Chosen Skill has 100% increased Runic Ward Cost Efficiency and no Reservation
+ascendancy	Spirit, reservation, auras, Presence	You have Stolen Sight while a Blinded enemy is in your Presence
+ascendancy	Stun, block, parry, Guard	Gain Guard for 4 seconds equal to 25% of Damage Blocked
+keystone	Ailments	Modifiers which add a percentage of maximum Energy Shield to your Stun or Ailment Threshold add a percentage of maximum Mana to your Stun or Ailment Threshold instead
+keystone	Charges	Grenade Skills require consuming 10 Mana Flask charges
+keystone	Charges	No Charge requirement for placing Totems
+keystone	Minions, companions, totems	Your Companions use your Life Flasks when reaching Low Life
+keystone	Movement, sprint, dodge roll	Movement Speed bonus from Sprinting is halved
+keystone	On kill, on hit, triggers	Deal 20% more Damage for 8 seconds when you are Hit by an Enemy when on Low Life
+keystone	On kill, on hit, triggers	Invocation Skills cannot gain Energy while Triggering Spells
+keystone	On kill, on hit, triggers	Invocation Skills instead Trigger Spells every 2 seconds
+keystone	Other	50% less bonuses gained from Equipped Wand
+keystone	Other	Invoked Spells consume 50% less Energy
+keystone	Other	Take 50% less Damage over Time if you've started taking Damage over Time in the past second
+keystone	Other	Take 50% more Damage over Time if you haven't started taking Damage over Time in the past second
+keystone	Other	You can equip a Wand while wielding a Bow
+keystone	Other	You can use Grenade Skills with any Main Hand Martial Weapon
+keystone	Recovery, leech, regeneration	5% of Physical Damage prevented Recouped as Energy Shield per monster Power
+keystone	Recovery, leech, regeneration	Regenerate 1 Rage per second per 4 Rage spent Recently
+keystone	Stun, block, parry, Guard	Hits taken while Sprinting only cause 35% Heavy Stun buildup
+keystone	Stun, block, parry, Guard	If you would lose Energy Shield or Life from taking Damage, Reserve that much Nightguard instead if able
+keystone	Stun, block, parry, Guard	Nightguard Reservation lasts for 5 seconds
+notable	Ailments	1% increased Magnitude of Poison you inflict per Impale on target
+notable	Ailments	10% Surpassing chance for Slam Skills you use yourself to cause an Aftershock
+notable	Ailments	10% Surpassing chance for Slam Skills you use yourself to cause an Aftershock
+notable	Ailments	10% Surpassing chance for Slam Skills you use yourself to cause an Aftershock
+notable	Ailments	10% chance for Attacks to Maim on Hit against Bleeding Enemies
+notable	Ailments	10% chance per Ailment on Enemies you kill to gain a Cooldown use of your Traps
+notable	Ailments	10% chance to Wither on Hit for 4 seconds per Necrotic Poison on targets
+notable	Ailments	15% Surpassing chance for Shapeshift Slam Skills you use yourself to cause an Aftershock
+notable	Ailments	15% Surpassing chance for Slam Skills you use yourself to cause an Aftershock
+notable	Ailments	15% increased Impale Magnitude per Necrotic Poison on target, up to a maximum of 45%
+notable	Ailments	2% increased Magnitude of Shock you inflict per Buried Blade in your Presence
+notable	Ailments	20% Surpassing chance for Mace Slam Skills you use yourself to cause an Aftershock
+notable	Ailments	20% increased Electrocution Duration
+notable	Ailments	25% chance for Attacks to Maim on Hit against Poisoned Enemies
+notable	Ailments	25% chance on Consuming a Shock on an Enemy to reapply it
+notable	Ailments	25% increased Magnitude of Bleeding you inflict if you have consumed Bleeding Recently
+notable	Ailments	4% increased Area of Effect for Attacks per Enemy you've Ignited in the past 8 seconds, up to 40%
+notable	Ailments	5% Surpassing chance for Slam Skills to cause an Aftershock
+notable	Ailments	5% Surpassing chance for Slam Skills you use yourself to cause an Aftershock
+notable	Ailments	5% Surpassing chance per monster Power for Freeze you inflict to be Consumable +1 time before being removed
+notable	Ailments	5% increased Magnitude of Bleeding for each time you have Hit an Enemy Recently, up to 50%
+notable	Ailments	50% chance to Knock Back Bleeding Enemies with Hits
+notable	Ailments	50% increased duration of Ailments on Beasts
+notable	Ailments	Add 12% of maximum Energy Shield to your Ailment Threshold
+notable	Ailments	Add 15% of maximum Energy Shield to your Ailment Threshold
+notable	Ailments	Add 20% of maximum Energy Shield to your Ailment Threshold
+notable	Ailments	Add 30% of maximum Energy Shield to your Ailment Threshold
+notable	Ailments	Add 50% of maximum Energy Shield to your Freeze Threshold
+notable	Ailments	Blue: Chill
+notable	Ailments	Damaging Ailments Cannot Be inflicted on you while you already have one
+notable	Ailments	Deflected Hits cannot inflict Bleeding on you
+notable	Ailments	Electrocute you inflict with Hazards can be Consumed an additional time
+notable	Ailments	Exposure you inflict does not expire on Enemies affected by an Elemental Ailment
+notable	Ailments	Fragment Skills have 25% increased Freeze Buildup
+notable	Ailments	Fragment Skills have 35% increased Freeze Buildup
+notable	Ailments	Freeze you inflict with Hazards can be Consumed an additional time
+notable	Ailments	Gain immunity to an Elemental Ailment if you have more socketed Support Gems of one colour than any other:
+notable	Ailments	Green: Shock
+notable	Ailments	Ignites you cause are reflected back to you
+notable	Ailments	Increases and reductions to Magnitude of Bleeding also apply to Blood Ground damage over time
+notable	Ailments	Lightning Damage from Hits against enemies on Shocked Ground Contributes to Electrocution Buildup
+notable	Ailments	Red: Ignite
+notable	Ailments	Remove Ignite when you Warcry
+notable	Ailments	Remove all Damaging Ailments on you when you place a Banner
+notable	Ailments	Skills used while Readied have 40% increased Bleeding Magnitude
+notable	Ailments	Slam Skills you use yourself have 30% increased Aftershock Area of Effect
+notable	Ailments	Slams have 25% chance to cause an additional Aftershock
+notable	Ailments	Third Trap: 50% increased Magnitude of Non-Damaging Ailments
+notable	Ailments	Unaffected by Bleeding
+notable	Ailments	You are Unaffected by Chill while Dodge Rolling
+notable	Ailments	You cannot be Electrocuted
+notable	Ailments	Your Molten Fissures Aftershock every 4 seconds
+notable	Ailments	Your Warcries cause your Molten Fissures to Aftershock
+notable	Charges	-1 second to Energy Shield Recharge Delay when you enter Stealth
+notable	Charges	12% increased Skill Speed if you've consumed a Frenzy Charge in the past 8 seconds
+notable	Charges	20% chance for Charms you use to not consume Charges
+notable	Charges	20% chance to gain a Power Charge when your Shades die
+notable	Charges	20% increased Critical Damage Bonus if you've consumed a Power Charge in the past 8 seconds
+notable	Charges	25% increased Damage if you've consumed a Frenzy Charge in the past 8 seconds
+notable	Charges	30% increased Flask Charges gained on kill from High Alert Enemies
+notable	Charges	35% increased Damage if you've consumed a Frenzy Charge in the past 8 seconds
+notable	Charges	5% increased Skill Speed if you've consumed a Frenzy Charge in the past 8 seconds
+notable	Charges	Gain 15% of Damage as Extra Fire Damage if you've consumed an Endurance Charge in the past 8 seconds
+notable	Charges	Gain an Endurance Charge when you Heavy Stun a Rare or Unique Enemy
+notable	Charges	Mana Flasks gain 0.5 charges per Second while they have less than 10 charges
+notable	Charges	Recover 3% of maximum Life for each Endurance Charge consumed
+notable	Charges	Recover 3% of maximum Mana when you consume a Power Charge
+notable	Charges	Skills that have consumed a Frenzy Charge Gain 15% of Damage as Extra Cold Damage
+notable	Charges	Skills that have consumed a Frenzy Charge Gain 15% of Damage as Extra Fire Damage
+notable	Charges	Skills that have consumed a Frenzy Charge Gain 15% of Damage as Extra Lightning Damage
+notable	Charges	When you create a Shade consume all your Power Charges to create an additional Shade per Power Charge consumed
+notable	Curses, marks, exposure	2% increased Magnitude of Curses you inflict on targets per Impale on them up to 20%
+notable	Curses, marks, exposure	Curses on Enemies Pinned by you do not expire
+notable	Curses, marks, exposure	Enemies near Enemies you Mark are Blinded
+notable	Curses, marks, exposure	Remove a Curse after Channelling for 2 seconds
+notable	Flasks, charms	10% increased Attack Speed if you've used a Flask in the past 8 seconds
+notable	Flasks, charms	50% increased Elemental Damage with Attack Skills if you've used a Flask in the past 8 seconds
+notable	Flasks, charms	6% increased Attack Speed if you've used a Flask in the past 8 seconds
+notable	Flasks, charms	Charms applied to you have 100% increased Effect per empty Charm slot
+notable	Flasks, charms	Gain Onslaught when you use a Flask
+notable	Flasks, charms	Overgrow allied Plants in your Presence when you use a Flask
+notable	Ground surfaces	20% more Area of Effect of Ground Surfaces you create
+notable	Ground surfaces	Enemies you kill on Blood Ground have a 10% chance to explode, dealing a tenth of their maximum Life as Physical Damage
+notable	Ground surfaces	Fissures created by Empowered Attacks create Jagged Ground with a radius of 2 metres at the end of the Fissures
+notable	Ground surfaces	Gain 1 Satiated each second while standing on Blood Ground
+notable	Ground surfaces	Your Blood Ground applies Blood Fever on enemies, causing them to gain 2% of their maximum Life as Corrupted Blood per second
+notable	Infusion / Archon	30% chance to gain a random Elemental Infusion when you use a Mana Flask
+notable	Infusion / Archon	Gain a Power Charge when you consume an Elemental Infusion
+notable	Infusion / Archon	Grant Elemental Archon to your Minions for 5 seconds when they Revive
+notable	Minions, companions, totems	+1 to Ballista Totem Limit
+notable	Minions, companions, totems	+1 to maximum number of Summoned Totems which use Melee Attacks
+notable	Minions, companions, totems	+1% to Maximum Elemental Resistances while you have a Totem
+notable	Minions, companions, totems	10% increased Mana Cost Efficiency of Skills used by Totems
+notable	Minions, companions, totems	10% increased Reservation Efficiency of non-Minion Skills
+notable	Minions, companions, totems	25% Chance to revive a random Permanent Minion whenever you use a Command Skill
+notable	Minions, companions, totems	30% increased Mana Cost Efficiency of Skills used by Totems
+notable	Minions, companions, totems	50% more Armour from Equipped Boots while you have a Totem
+notable	Minions, companions, totems	50% reduced Slowing Potency of Debuffs on You while you have a Totem
+notable	Minions, companions, totems	50% reduced duration of Chill inflicted on you while you have a Totem
+notable	Minions, companions, totems	50% reduced duration of Ignites inflicted on you while you have a Totem
+notable	Minions, companions, totems	50% reduced duration of Shock inflicted on you while you have a Totem
+notable	Minions, companions, totems	Enemies Cannot Leech Life From you while you have a Totem
+notable	Minions, companions, totems	Enemies killed by your Melee Totems have a 10% chance to Explode, dealing 25% of their maximum Life as Fire Damage
+notable	Minions, companions, totems	Enemies your Undead Minions Critically Hit have 75% reduced Life Regeneration Rate for 4 seconds
+notable	Minions, companions, totems	Leeching Life from your Hits causes your Companion to also Leech the same amount of Life
+notable	Minions, companions, totems	Life Recovery from your Flasks also applies to your Companions
+notable	Minions, companions, totems	Minions gain 20% increased Movement Speed if they have dealt a Critical Hit Recently
+notable	Minions, companions, totems	Skills used by Overgrown Totems have:
+notable	Minions, companions, totems	Totems Regenerate 2% of maximum Life per second
+notable	Minions, companions, totems	Totems' Action Speed cannot be modified to below base value
+notable	Minions, companions, totems	Your Melee Totems can be Overgrown
+notable	Minions, companions, totems	Your Totems apply Ravenous on Hit for 8 seconds
+notable	Minions, companions, totems	Your Totems cannot die if they have been Summoned Recently
+notable	Minions, companions, totems	Your Totems grant Onslaught to allies in their Presence if they have been Summoned for 4 seconds
+notable	Movement, sprint, dodge roll	+0.5 metres to Dodge Roll distance while Surrounded
+notable	Movement, sprint, dodge roll	25% reduced Movement Speed Penalty while Readied
+notable	Movement, sprint, dodge roll	5% increased Movement Speed Penalty from using Skills while moving
+notable	Movement, sprint, dodge roll	8% increased Movement Speed while in Stealth
+notable	On kill, on hit, triggers	10% increased Damage for each Hazard triggered in the last 8 seconds, up to 50%
+notable	On kill, on hit, triggers	15% Surpassing Chance to create an additional Fissure
+notable	On kill, on hit, triggers	15% chance to Hinder Enemies on Hit with Spells
+notable	On kill, on hit, triggers	15% chance to not destroy Corpses when Consuming them
+notable	On kill, on hit, triggers	20% Chance to build an additional Combo on Hit
+notable	On kill, on hit, triggers	20% Surpassing Chance to create an additional Fissure
+notable	On kill, on hit, triggers	25% Surpassing Chance to gain a Puppet Master stack whenever you use a Command Skill
+notable	On kill, on hit, triggers	25% Surpassing chance to extract an additional Impale
+notable	On kill, on hit, triggers	25% Surpassing chance to extract an additional Impale
+notable	On kill, on hit, triggers	30% Surpassing Chance to create an additional Fissure
+notable	On kill, on hit, triggers	35% Surpassing Chance to gain a Puppet Master stack whenever you use a Command Skill
+notable	On kill, on hit, triggers	4% chance that if you would gain Rage on Hit, you instead gain up to your maximum Rage
+notable	On kill, on hit, triggers	50% chance to Wither on Hit for 4 seconds with Ambushing Dagger Skills
+notable	On kill, on hit, triggers	Attacks have 10% chance to Maim on Hit
+notable	On kill, on hit, triggers	Attacks have 25% chance to Maim on Hit
+notable	On kill, on hit, triggers	Boosted Skills have a 50% chance to Intimidate on hit
+notable	On kill, on hit, triggers	Bow Attacks have +24% Surpassing chance to fire an additional Projectile
+notable	On kill, on hit, triggers	Dagger Skills have 20% chance to double number of Projectiles fired
+notable	On kill, on hit, triggers	Enemies are Intimidated for 4 seconds when you Immobilise them
+notable	On kill, on hit, triggers	Every 3 seconds, Consume a Corpse in your Presence to gain 1 Defiler
+notable	On kill, on hit, triggers	First Trap: +10% Surpassing chance to Rearm
+notable	On kill, on hit, triggers	Fragment Skills fire 3 additional Projectiles if no Fragments have been triggered Recently
+notable	On kill, on hit, triggers	Fragments have a 20% chance to Detonate a second time
+notable	On kill, on hit, triggers	Gain Arcane Surge when you Shapeshift to Human form after being Shapeshifted for at least 8 seconds
+notable	On kill, on hit, triggers	Gain Champion of Sarn for 8 seconds when you enter a Sand Stance
+notable	On kill, on hit, triggers	Gain Champion of Theopolis for 8 seconds when you enter a Blood Stance
+notable	On kill, on hit, triggers	Gain Onslaught for 8 seconds on Killing Blow with Boosted Skills
+notable	On kill, on hit, triggers	Hazards have 10% Surpassing Chance to Rearm
+notable	On kill, on hit, triggers	Hazards have 15% Surpassing Chance to Rearm
+notable	On kill, on hit, triggers	Lose 1 Defiler when you take Physical Damage from a Hit
+notable	On kill, on hit, triggers	Lose 3% of maximum Life and Energy Shield when you use a Chaos Skill
+notable	On kill, on hit, triggers	Plants have a 20% chance to immediately Overgrow
+notable	On kill, on hit, triggers	Projectiles have 25% chance to Fork if you've dealt a Melee Hit in the past eight seconds
+notable	On kill, on hit, triggers	Raise Shield inflicts Parried on Hit
+notable	On kill, on hit, triggers	Second Trap: +20% Surpassing chance to Rearm
+notable	On kill, on hit, triggers	Skills gain 1 Glory every 2 seconds for each Rare or Unique monster in your Presence
+notable	On kill, on hit, triggers	Skills gain 1 Glory when you use a Boosted Skill
+notable	On kill, on hit, triggers	Skills have a 15% chance to not consume Glory
+notable	On kill, on hit, triggers	Sword Skills used from Ready Stance have 20% chance to be Echoed
+notable	On kill, on hit, triggers	Third Trap: +40% Surpassing chance to Rearm
+notable	On kill, on hit, triggers	Traps Triggered by breaking Stealth gain bonuses based on order Triggered:
+notable	On kill, on hit, triggers	Traps Triggered by breaking Stealth grant bonuses to the skills they Trigger based on order Triggered:
+notable	On kill, on hit, triggers	Traps Triggered by breaking Stealth grant bonuses to the skills they Trigger based on order Triggered:
+notable	On kill, on hit, triggers	When you Shapeshift to Human form, gain 10% increased Spell Damage per second you were Shapeshifted, up to a maximum of 80%, for 8 seconds
+notable	On kill, on hit, triggers	When you have both Champion of Sarn and Champion of Theopolis become a Master of the Arena for 20 seconds instead
+notable	Other	+1 maximum stacks of Puppet Master
+notable	Other	+1 to Shade Limit
+notable	Other	+1 to Shade Limit
+notable	Other	+1 to Trap Limit
+notable	Other	+1% to Maximum Resistances of each Elemental Damage Type you have been Hit with Recently
+notable	Other	+3 to Buried Blade Limit
+notable	Other	1% Increased Blind Effect per Darkness spent in the last 8 seconds up to 30%
+notable	Other	1% Increased Chaos Damage per Darkness spent in the last 8 seconds up to 30%
+notable	Other	1% increased Attack Speed per 20 Dexterity, up to a maximum of 12%
+notable	Other	1% increased Chaos Damage over Time per 1% Capped Chaos Resistance
+notable	Other	10% increased Critical Damage Bonus for each Enemy you've Pinned in the past 8 seconds
+notable	Other	10% increased effect of Intimidate
+notable	Other	100% increased Armour Break Duration
+notable	Other	15% increased Sand Disk Travel Distance
+notable	Other	2% increased Attack Speed with Swords per Enemy killed Recently, up to a maximum of 20%
+notable	Other	20% chance for Damage of Enemies Hitting you to be Unlucky
+notable	Other	20% increased Damage with Ambushing Skills
+notable	Other	20% increased Pin Duration
+notable	Other	20% increased Sand Disk Travel Distance
+notable	Other	20% increased Shade duration
+notable	Other	20% increased Skill Effect Duration for Plant Skills
+notable	Other	20% increased Skill Effect Duration for Plant Skills
+notable	Other	20% increased effect of Intimidate
+notable	Other	200% faster start of inherent Rage loss
+notable	Other	25% chance for Damage of Enemies Hitting you to be Unlucky
+notable	Other	25% increased Armour Break Duration
+notable	Other	25% increased Critical Damage Bonus against High Alert Enemies
+notable	Other	25% increased Mana Cost Efficiency of Channelling Skills
+notable	Other	25% reduced Armour Break taken
+notable	Other	25% reduced Armour Break taken
+notable	Other	3% increased Attack Speed per Enemy within 2 metres
+notable	Other	30% Surpassing Chance for Fissures to Branch an additional time
+notable	Other	30% increased Damage against High Alert Enemies
+notable	Other	30% increased Spell Damage while wielding a Martial Weapon
+notable	Other	30% increased damage against Undead enemies
+notable	Other	30% increased effect of Intimidate inflicted by Boosted Skills
+notable	Other	30% reduced Sand Disk Travel Distance
+notable	Other	4% increased Impale Magnitude per Impale you have extracted in the past 8 seconds, up to 40%
+notable	Other	40% increased Critical Damage Bonus with Ambushing Skills
+notable	Other	40% increased Melee Damage with Hits on targets within 2 metres
+notable	Other	40% increased Spell Damage while wielding a Martial Weapon
+notable	Other	41% increased Decay inflicted
+notable	Other	50% chance for Projectiles to Pierce Enemies within 3m distance of you
+notable	Other	50% increased Damage with Shield Skills
+notable	Other	50% increased Immobilisation buildup against Constructs
+notable	Other	50% increased damage against Demons
+notable	Other	50% increased damage against Undead enemies
+notable	Other	50% reduced Armour Break taken
+notable	Other	8% increased Skill Effect Duration per Enemy you've Frozen in the past 8 seconds, up to 40%
+notable	Other	Arrows gain Critical Damage Bonus as they travel farther, up to 50% increased Critical Damage Bonus after 7 metres
+notable	Other	Blind you inflict with Hits against Enemies is also applied to You
+notable	Other	Bone Spells remove 1 Defiler if able to gain 30% increased Critical Hit Chance
+notable	Other	Critical Hits Break 25% increased Armour
+notable	Other	Debuffs inflicted by Hazards have 30% increased Slow Magnitude
+notable	Other	Debuffs you inflict have 10% increased Slow Magnitude
+notable	Other	Debuffs you inflict have 10% increased Slow Magnitude
+notable	Other	Debuffs you inflict have 10% increased Slow Magnitude
+notable	Other	Debuffs you inflict have 5% increased Slow Magnitude
+notable	Other	Defend with 120% of Armour against Projectile Attacks
+notable	Other	Defend with 150% of Armour against Hits from Enemies that are further than 6m away
+notable	Other	Defend with 200% of Armour against Critical Hits
+notable	Other	Deflected Hits cannot inflict Maim on you
+notable	Other	Echoed Spells have 25% increased Area of Effect
+notable	Other	Enemies Pinned by you cannot deal Critical Hits
+notable	Other	Enemies Pinned by you deal 25% reduced Damage
+notable	Other	Enemies are Maimed for 4 seconds after becoming Unpinned
+notable	Other	Enemies within 2 metres of your Shades are Haunted
+notable	Other	Enemies you Fully Armour Break are Maimed
+notable	Other	Enemies you Kill inflict 20% of their Decay on another enemy within 3 metres
+notable	Other	Final Echo of Cascadable Spells also Cascades to either side of the targeted Area along a random axis
+notable	Other	First Trap: 11% chance for Damage with Hits to be Lucky
+notable	Other	First Trap: 50% increased Damage
+notable	Other	Fissures Branch an additional time
+notable	Other	Fragment Skills deal 50% increased Damage
+notable	Other	Fragment Skills fire 1 additional Projectiles
+notable	Other	Fragment Skills have 10% increased Area of Effect per second of Detonation Time
+notable	Other	Fragment Skills have 30% increased Detonation Time
+notable	Other	Fragment Skills have 30% reduced Detonation Time
+notable	Other	Gain 25% of Cold Damage as Extra Fire Damage against Frozen targets
+notable	Other	Grants Thaumaturgical Dynamism
+notable	Other	Hazards gain 25% Critical Damage Bonus per second while armed, up to 100%
+notable	Other	Hits ignore Physical Damage Reduction of Pinned Enemy Monsters
+notable	Other	Impales inflicted on targets Pinned by you have 50% increased Magnitude
+notable	Other	Invocation Spells have 50% increased Critical Damage Bonus
+notable	Other	Offerings cannot be damaged if they have been created Recently
+notable	Other	Offerings have 30% increased Maximum Life
+notable	Other	Opening Blows deal 60% increased Damage
+notable	Other	Opening Blows have 45% increased Critical Damage Bonus
+notable	Other	Prevent +15% of Damage from Deflected Critical Hits
+notable	Other	Projectiles have 75% chance for an additional Projectile when Forking
+notable	Other	Remnants can be collected from 30% further away
+notable	Other	Remnants can be collected from 50% further away
+notable	Other	Remove Corrupted Blood equal to 2% of your maximum Life per second
+notable	Other	Sand Disks have 20% increased Area of Effect
+notable	Other	Sand Disks have 20% reduced Area of Effect
+notable	Other	Sealed Skills have 25% increased Seal gain frequency
+notable	Other	Second Trap: 33% chance for Damage with Hits to be Lucky
+notable	Other	Second Trap: 50% increased Immobilisation Buildup
+notable	Other	Shades have 25% increased maximum Life
+notable	Other	Shades have 25% increased maximum Life
+notable	Other	Skills consuming Heat Gain 15% of Damage as Extra Fire damage
+notable	Other	Skills lose Combo 20% slower
+notable	Other	Skills used while Readied Gain 5% of Damage as Extra Physical Damage
+notable	Other	Skills used while Readied have 10% increased Area of Effect
+notable	Other	Skills used while Readied have 50% increased Critical Damage Bonus
+notable	Other	Skills which Throw Traps have +1 Cooldown Use
+notable	Other	Strikes deal Splash Damage
+notable	Other	Strikes deal Splash Damage
+notable	Other	Sword Skills have 3% increased Area of Effect per Enemy killed Recently, up to a maximum of 30%
+notable	Other	Take -150 Physical Damage from Hits while you have Defiler
+notable	Other	The next Fire Spell you cast yourself after using a Warcry is Ancestrally Boosted
+notable	Other	Third Trap: 66% chance for Damage with Hits to be Lucky
+notable	Other	Withered also causes enemies to deal 1% reduced Damage
+notable	Other	You can apply +2 Maximum Impales on targets
+notable	Other	You can apply +5 Maximum Impales on targets
+notable	Other	You have Onslaught while at maximum Satiated
+notable	Other	Your Shades are Spectral
+notable	Recovery, leech, regeneration	10% increased Cast Speed if you've used a Mana Flask in the past 8 seconds
+notable	Recovery, leech, regeneration	10% increased Life Regeneration rate per Hazard Triggered in the past 8 seconds, up to 30%
+notable	Recovery, leech, regeneration	10% increased Mana Recovery Rate if you've used a Mana Flask in the past 8 seconds
+notable	Recovery, leech, regeneration	10% increased Mana Regeneration rate per Hazard Triggered in the past 8 seconds, up to 30%
+notable	Recovery, leech, regeneration	10% of Life Recovery from Flasks also applies to Mana
+notable	Recovery, leech, regeneration	20% increased Damage if you've used a Life Flask in the past 8 seconds
+notable	Recovery, leech, regeneration	20% increased Deflection Rating if you've used a Life Flask in the past 8 seconds
+notable	Recovery, leech, regeneration	20% increased Evasion Rating if you've used a Life Flask in the past 8 seconds
+notable	Recovery, leech, regeneration	20% of Damage is taken from Mana before Life if you've used a Mana Flask in the past 8 seconds
+notable	Recovery, leech, regeneration	20% reduced Life Regeneration Rate of targets per Impale you have Extracted from them in the past 8 seconds
+notable	Recovery, leech, regeneration	25% increased Damage if you've used a Life Flask in the past 8 seconds
+notable	Recovery, leech, regeneration	25% increased Mana Cost Efficiency of Attacks if you've used a Mana Flask in the past 8 seconds
+notable	Recovery, leech, regeneration	30% increased Mana Cost Efficiency of Attacks if you've used a Mana Flask in the past 8 seconds
+notable	Recovery, leech, regeneration	30% increased Spell Damage if you've used a Mana Flask in the past 8 seconds
+notable	Recovery, leech, regeneration	30% increased amount of Life Leeched if you've used a Life Flask in the past 8 seconds
+notable	Recovery, leech, regeneration	30% of Mana Recovery from Flasks also applies to Life
+notable	Recovery, leech, regeneration	40% increased Life Regeneration rate if you've used a Life Flask in the past 8 seconds
+notable	Recovery, leech, regeneration	40% increased Mana Regeneration rate while in Stealth
+notable	Recovery, leech, regeneration	40% of Life Flask Recovery applied Instantly when on Low Life
+notable	Recovery, leech, regeneration	50% increased Accuracy Rating if you've used a Life Flask in the past 8 seconds
+notable	Recovery, leech, regeneration	50% of Skill Mana costs Converted to Life Costs if you've used a Life Flask in the past 8 seconds
+notable	Recovery, leech, regeneration	Allies in your Presence Regenerate 5 Rage per second if you have gained Rage Recently
+notable	Recovery, leech, regeneration	Consume all Rage when Shapeshifting to Human form to recover 1% of maximum life per Rage Consumed
+notable	Recovery, leech, regeneration	Enemies you Fully Armour Break cannot Regenerate Life
+notable	Recovery, leech, regeneration	Increases and Reductions to Mana Regeneration Rate also apply to amount of Mana Recovered by Flasks
+notable	Recovery, leech, regeneration	Life Flasks applied to you grant Guard for 4 seconds equal to 8% of the Life Recovery they apply
+notable	Recovery, leech, regeneration	Mana Flask Effects are not removed when Unreserved Mana is Filled if used while on Low Mana
+notable	Recovery, leech, regeneration	Recover 2% of maximum Life and Mana when you use a Warcry
+notable	Recovery, leech, regeneration	Recover 2% of maximum Mana on kill against enemies affected by Necrotic Poison
+notable	Recovery, leech, regeneration	Recover 3% of maximum Life on Kill if you have used a Life Flask in the past 8 seconds
+notable	Recovery, leech, regeneration	Recover 3% of maximum Life on Killing a Bleeding Enemy
+notable	Recovery, leech, regeneration	Recover 3% of maximum Life when you create an Offering
+notable	Recovery, leech, regeneration	Recover 3% of maximum Life when you use a Mana Flask
+notable	Recovery, leech, regeneration	Recover 5% of maximum Mana when a Charm is used
+notable	Recovery, leech, regeneration	Recover 50% of maximum Life when you Heavy Stun a Rare or Unique Enemy
+notable	Recovery, leech, regeneration	Recover 8% of maximum Life when you place a Banner
+notable	Recovery, leech, regeneration	Recover 8% of maximum Mana when you place a Banner
+notable	Recovery, leech, regeneration	Regenerate 2% of maximum Life per second if you have collected a Remnant Recently
+notable	Recovery, leech, regeneration	Regenerate 2% of maximum Mana per second if you have collected a Remnant Recently
+notable	Recovery, leech, regeneration	Regenerate 3% of maximum Life over 1 second when Stunned
+notable	Recovery, leech, regeneration	Regenerate 5% of maximum Life over 1 second when Stunned
+notable	Recovery, leech, regeneration	Remove Bleeding on you when you use a Life Flask
+notable	Recovery, leech, regeneration	Remove Chill on you when you use a Mana Flask
+notable	Recovery, leech, regeneration	Remove Corrupted Blood from you when you use a Life Flask
+notable	Recovery, leech, regeneration	Remove Ignite on you when you use a Mana Flask
+notable	Recovery, leech, regeneration	Remove Ignite on you when you use a Mana Flask
+notable	Recovery, leech, regeneration	Remove Poison on you when you use a Life Flask
+notable	Recovery, leech, regeneration	Remove Shock on you when you use a Mana Flask
+notable	Recovery, leech, regeneration	Remove a Curse on you when you use a Mana Flask
+notable	Recovery, leech, regeneration	Skills used while Readied have 30% increased amount Leeched
+notable	Recovery, leech, regeneration	When a Banner expires, recover 15% of the Glory required for that Banner
+notable	Recovery, leech, regeneration	You Recoup 10% of damage taken by your Shades as Life
+notable	Recovery, leech, regeneration	Your next Strike Skill is Vampirically Boosted after using a Life Flask
+notable	Spirit, reservation, auras, Presence	2% increased Rage effect per Buried Blade in your Presence
+notable	Spirit, reservation, auras, Presence	35% increased Damage while at least 5 Buried Blades are in your Presence
+notable	Spirit, reservation, auras, Presence	35% increased Lightning Damage while at least 5 Buried Blades are in your Presence
+notable	Spirit, reservation, auras, Presence	5% increased Physical Damage per Blinded Enemy in your Presence
+notable	Spirit, reservation, auras, Presence	Allies in your Presence have 30% increased Glory generation
+notable	Spirit, reservation, auras, Presence	Banner Buffs linger on you for 2 seconds after you leave the Area
+notable	Spirit, reservation, auras, Presence	Banners also grant +25% to all Elemental Resistances for affected targets
+notable	Spirit, reservation, auras, Presence	Collect all Remnants in your Presence when Stealth breaks
+notable	Stun, block, parry, Guard	20% increased Daze Duration
+notable	Stun, block, parry, Guard	20% increased Magnitude of Daze
+notable	Stun, block, parry, Guard	25% increased Chance to Block if you've Blocked a Hit with a Blocking Skill Recently
+notable	Stun, block, parry, Guard	25% increased Magnitude of Daze
+notable	Stun, block, parry, Guard	3% increased Damage with Shield Skills per 2% Chance to Block Attack Damage
+notable	Stun, block, parry, Guard	30% increased Magnitude of Daze
+notable	Stun, block, parry, Guard	35% increased Daze Duration
+notable	Stun, block, parry, Guard	35% increased Magnitude of Daze
+notable	Stun, block, parry, Guard	80% less Knockback Distance for Blocked Hits
+notable	Stun, block, parry, Guard	Add 12% of maximum Energy Shield to your Stun Threshold
+notable	Stun, block, parry, Guard	Add 15% of maximum Energy Shield to your Stun Threshold
+notable	Stun, block, parry, Guard	Add 20% of maximum Energy Shield to your Stun Threshold
+notable	Stun, block, parry, Guard	Add 20% of maximum Energy Shield to your Stun Threshold
+notable	Stun, block, parry, Guard	Add 30% of maximum Energy Shield to your Stun Threshold
+notable	Stun, block, parry, Guard	Blind enemies 3 metres in front of you every 0.25 seconds while Blocking
+notable	Stun, block, parry, Guard	Enemies you Heavy Stun while Shapeshifted are Intimidated for 6 seconds
+notable	Stun, block, parry, Guard	Successfully Parrying a Melee Hit grants 40% increased damage to your next Projectile Attack
+notable	Stun, block, parry, Guard	Successfully Parrying a Projectile Hit grants 40% increased Damage to your next Melee Attack
+notable	Stun, block, parry, Guard	The next Attack you use within 4 seconds after Heavy Stunning a Rare or Unique Enemy is Ancestrally Boosted
+notable	Stun, block, parry, Guard	Your Heavy Stun buildup empties 50% faster
+notable	Stun, block, parry, Guard	Your Heavy Stun buildup empties 50% faster if you've successfully Parried Recently
+passive	Ailments	10% Surpassing chance for Shapeshift Slam Skills you use yourself to cause an Aftershock
+passive	Ailments	10% increased duration of Ailments on Beasts
+passive	Ailments	5% Surpassing chance for Slam Skills you use yourself to cause an Aftershock
+passive	Ailments	5% Surpassing chance for Slam Skills you use yourself to cause an Aftershock
+passive	Ailments	5% Surpassing chance for Slam Skills you use yourself to cause an Aftershock
+passive	Ailments	5% Surpassing chance for Slam Skills you use yourself to cause an Aftershock
+passive	Ailments	5% Surpassing chance for Slam Skills you use yourself to cause an Aftershock
+passive	Ailments	5% chance for Attacks to Maim on Hit against Bleeding Enemies
+passive	Ailments	8% Surpassing chance for Mace Slam Skills you use yourself to cause an Aftershock
+passive	Ailments	8% Surpassing chance for Slam Skills you use yourself to cause an Aftershock
+passive	Ailments	8% Surpassing chance for Slam Skills you use yourself to cause an Aftershock
+passive	Ailments	Add 12% of maximum Energy Shield to your Ailment Threshold
+passive	Ailments	Add 15% of maximum Energy Shield to your Freeze Threshold
+passive	Ailments	Add 15% of maximum Energy Shield to your Freeze Threshold
+passive	Ailments	Add 15% of maximum Energy Shield to your Freeze Threshold
+passive	Ailments	Add 8% of maximum Energy Shield to your Ailment Threshold
+passive	Ailments	Add 8% of maximum Energy Shield to your Ailment Threshold
+passive	Ailments	Add 8% of maximum Energy Shield to your Ailment Threshold
+passive	Ailments	Add 8% of maximum Energy Shield to your Ailment Threshold
+passive	Ailments	Add 8% of maximum Energy Shield to your Ailment Threshold
+passive	Ailments	Add 8% of maximum Energy Shield to your Ailment Threshold
+passive	Ailments	Add 8% of maximum Energy Shield to your Ailment Threshold
+passive	Ailments	Add 8% of maximum Energy Shield to your Ailment Threshold
+passive	Ailments	Add 8% of maximum Energy Shield to your Ailment Threshold
+passive	Ailments	Fragment Skills have 15% increased Freeze Buildup
+passive	Ailments	Fragment Skills have 15% increased Freeze Buildup
+passive	Ailments	Fragment Skills have 15% increased Freeze Buildup
+passive	Ailments	Fragment Skills have 15% increased Freeze Buildup
+passive	Charges	10% chance when a Charm is used to use another Charm without consuming Charges
+passive	Charges	10% chance when a Charm is used to use another Charm without consuming Charges
+passive	Charges	10% increased Armour if you've consumed an Endurance Charge in the past 8 seconds
+passive	Charges	10% increased Armour if you've consumed an Endurance Charge in the past 8 seconds
+passive	Charges	15% increased Damage if you've consumed a Frenzy Charge in the past 8 seconds
+passive	Charges	15% increased Damage if you've consumed a Frenzy Charge in the past 8 seconds
+passive	Charges	15% increased Damage if you've consumed a Frenzy Charge in the past 8 seconds
+passive	Charges	15% increased Damage if you've consumed a Frenzy Charge in the past 8 seconds
+passive	Charges	15% increased Damage if you've consumed a Frenzy Charge in the past 8 seconds
+passive	Charges	18% increased Fire Damage if you've consumed an Endurance Charge in the past 8 seconds
+passive	Charges	18% increased Fire Damage if you've consumed an Endurance Charge in the past 8 seconds
+passive	Charges	18% increased Fire Damage if you've consumed an Endurance Charge in the past 8 seconds
+passive	Charges	20% increased Armour if you've consumed an Endurance Charge in the past 8 seconds
+passive	Charges	20% increased Armour if you've consumed an Endurance Charge in the past 8 seconds
+passive	Charges	20% increased Armour if you've consumed an Endurance Charge in the past 8 seconds
+passive	Charges	20% increased Critical Damage Bonus if you've consumed a Power Charge in the past 8 seconds
+passive	Charges	20% increased Critical Damage Bonus if you've consumed a Power Charge in the past 8 seconds
+passive	Charges	20% increased Critical Damage Bonus if you've consumed a Power Charge in the past 8 seconds
+passive	Charges	Recover 1% of maximum Life for each Endurance Charge consumed
+passive	Charges	Recover 1% of maximum Life for each Endurance Charge consumed
+passive	Charges	Recover 1% of maximum Life for each Endurance Charge consumed
+passive	Charges	Recover 1% of maximum Mana when you consume a Power Charge
+passive	Charges	Recover 1% of maximum Mana when you consume a Power Charge
+passive	Charges	Recover 1% of maximum Mana when you consume a Power Charge
+passive	Minions, companions, totems	12% increased Mana Cost Efficiency of Skills used by Totems
+passive	Minions, companions, totems	12% increased Mana Cost Efficiency of Skills used by Totems
+passive	Minions, companions, totems	8% increased Mana Cost Efficiency of Skills used by Totems
+passive	Minions, companions, totems	8% increased Mana Cost Efficiency of Skills used by Totems
+passive	Movement, sprint, dodge roll	10% reduced Movement Speed Penalty while Readied
+passive	Movement, sprint, dodge roll	10% reduced Movement Speed Penalty while Readied
+passive	Movement, sprint, dodge roll	10% reduced Movement Speed Penalty while Readied
+passive	Movement, sprint, dodge roll	3% increased Movement Speed while in Stealth
+passive	Movement, sprint, dodge roll	3% increased Movement Speed while in Stealth
+passive	On kill, on hit, triggers	10% Chance to build an additional Combo on Hit
+passive	On kill, on hit, triggers	10% Chance to build an additional Combo on Hit
+passive	On kill, on hit, triggers	10% Surpassing Chance to create an additional Fissure
+passive	On kill, on hit, triggers	10% Surpassing Chance to create an additional Fissure
+passive	On kill, on hit, triggers	10% Surpassing Chance to create an additional Fissure
+passive	On kill, on hit, triggers	10% Surpassing Chance to create an additional Fissure
+passive	On kill, on hit, triggers	10% Surpassing Chance to create an additional Fissure
+passive	On kill, on hit, triggers	10% Surpassing Chance to create an additional Fissure
+passive	On kill, on hit, triggers	10% chance to Hinder Enemies on Hit with Spells
+passive	On kill, on hit, triggers	15% Surpassing Chance to gain a Puppet Master stack whenever you use a Command Skill
+passive	On kill, on hit, triggers	15% Surpassing Chance to gain a Puppet Master stack whenever you use a Command Skill
+passive	On kill, on hit, triggers	15% Surpassing Chance to gain a Puppet Master stack whenever you use a Command Skill
+passive	On kill, on hit, triggers	15% Surpassing Chance to gain a Puppet Master stack whenever you use a Command Skill
+passive	On kill, on hit, triggers	15% Surpassing Chance to gain a Puppet Master stack whenever you use a Command Skill
+passive	On kill, on hit, triggers	15% Surpassing chance to extract an additional Impale
+passive	On kill, on hit, triggers	15% Surpassing chance to extract an additional Impale
+passive	On kill, on hit, triggers	15% Surpassing chance to extract an additional Impale
+passive	On kill, on hit, triggers	15% Surpassing chance to extract an additional Impale
+passive	On kill, on hit, triggers	15% Surpassing chance to extract an additional Impale
+passive	On kill, on hit, triggers	15% Surpassing chance to extract an additional Impale
+passive	On kill, on hit, triggers	5% Chance to build an additional Combo on Hit
+passive	On kill, on hit, triggers	5% Chance to build an additional Combo on Hit
+passive	On kill, on hit, triggers	5% Chance to build an additional Combo on Hit
+passive	On kill, on hit, triggers	5% Chance to build an additional Combo on Hit
+passive	On kill, on hit, triggers	5% chance to not destroy Corpses when Consuming them
+passive	On kill, on hit, triggers	5% chance to not destroy Corpses when Consuming them
+passive	On kill, on hit, triggers	Boosted Skills have a 25% chance to Intimidate on hit
+passive	On kill, on hit, triggers	Boosted Skills have a 25% chance to Intimidate on hit
+passive	On kill, on hit, triggers	Bow Attacks have +10% Surpassing chance to fire an additional Projectile
+passive	On kill, on hit, triggers	Bow Attacks have +10% Surpassing chance to fire an additional Projectile
+passive	On kill, on hit, triggers	Bow Attacks have +8% Surpassing chance to fire an additional Projectile
+passive	On kill, on hit, triggers	Bow Attacks have +8% Surpassing chance to fire an additional Projectile
+passive	On kill, on hit, triggers	Hazards have 5% Surpassing Chance to Rearm
+passive	On kill, on hit, triggers	Traps have 5% Surpassing Chance to Rearm
+passive	On kill, on hit, triggers	Traps have 5% Surpassing Chance to Rearm
+passive	On kill, on hit, triggers	Traps have 5% Surpassing Chance to Rearm
+passive	Other	+1 to Buried Blade Limit
+passive	Other	+1 to Buried Blade Limit
+passive	Other	10% increased Damage if you have used a skill from Ready Stance Recently
+passive	Other	10% increased Immobilisation buildup against Constructs
+passive	Other	10% increased Pin Duration
+passive	Other	10% increased Pin Duration
+passive	Other	10% increased Pin Duration
+passive	Other	10% increased Pin Duration
+passive	Other	10% increased Pin Duration
+passive	Other	10% increased Pin Duration
+passive	Other	10% increased Pin Duration
+passive	Other	10% increased Pin Duration
+passive	Other	10% increased Pin Duration
+passive	Other	10% reduced additional Life Loss from Corrupted Blood
+passive	Other	12% Surpassing Chance for Fissures to Branch an additional time
+passive	Other	12% Surpassing Chance for Fissures to Branch an additional time
+passive	Other	12% increased Impale Magnitude
+passive	Other	12% increased Impale Magnitude
+passive	Other	12% increased Impale Magnitude
+passive	Other	12% increased Impale Magnitude
+passive	Other	12% increased Impale Magnitude
+passive	Other	12% increased damage with Shades
+passive	Other	12% increased damage with Shades
+passive	Other	12% increased damage with Shades
+passive	Other	12% increased damage with Shades
+passive	Other	12% increased damage with Shades
+passive	Other	15% increased Damage if you have used a skill from Ready Stance Recently
+passive	Other	15% increased Damage if you have used a skill from Ready Stance Recently
+passive	Other	15% increased Damage if you have used a skill from Ready Stance Recently
+passive	Other	15% increased Damage if you have used a skill from Ready Stance Recently
+passive	Other	15% increased Damage if you have used a skill from Ready Stance Recently
+passive	Other	15% increased Damage if you have used a skill from Ready Stance Recently
+passive	Other	15% increased Damage if you have used a skill from Ready Stance Recently
+passive	Other	15% increased Damage with Ambushing Skills
+passive	Other	15% increased Damage with Ambushing Skills
+passive	Other	15% increased Damage with Ambushing Skills
+passive	Other	15% increased Damage with Ambushing Skills
+passive	Other	15% increased Damage with Ambushing Skills
+passive	Other	15% increased Damage with Ambushing Skills
+passive	Other	15% increased Damage with Ambushing Skills
+passive	Other	15% increased Damage with Ambushing Skills
+passive	Other	15% increased Damage with Ambushing Skills
+passive	Other	15% increased Damage with Ambushing Skills
+passive	Other	15% increased Damage with Ambushing Skills
+passive	Other	15% increased Effect of Puppet Master
+passive	Other	15% increased Effect of Puppet Master
+passive	Other	15% increased Melee Damage with Hits on targets within 2 metres
+passive	Other	15% increased Melee Damage with Hits on targets within 2 metres
+passive	Other	15% increased Pin Duration
+passive	Other	15% increased Shade duration
+passive	Other	15% increased Shade duration
+passive	Other	15% increased Shade duration
+passive	Other	15% increased Shade duration
+passive	Other	15% increased Shade duration
+passive	Other	15% increased Shade duration
+passive	Other	15% increased Spell Damage while wielding a Martial Weapon
+passive	Other	15% increased Spell Damage while wielding a Martial Weapon
+passive	Other	15% increased Spell Damage while wielding a Martial Weapon
+passive	Other	15% increased Spell Damage while wielding a Martial Weapon
+passive	Other	17% increased Decay inflicted
+passive	Other	17% increased Decay inflicted
+passive	Other	17% increased Decay inflicted
+passive	Other	17% increased Decay inflicted
+passive	Other	17% increased Decay inflicted
+passive	Other	17% increased Decay inflicted
+passive	Other	17% increased Decay inflicted
+passive	Other	17% increased Decay inflicted
+passive	Other	17% increased Decay inflicted
+passive	Other	20% increased Armour Break Duration
+passive	Other	20% increased Armour Break Duration
+passive	Other	20% increased Effect of Puppet Master
+passive	Other	20% increased Hinder Duration
+passive	Other	20% increased Hinder Duration
+passive	Other	20% increased Immobilisation Buildup with Ambushing Skills
+passive	Other	20% increased damage against Demons
+passive	Other	20% increased damage against Undead enemies
+passive	Other	20% reduced additional Life Loss from Corrupted Blood
+passive	Other	20% reduced additional Life Loss from Corrupted Blood
+passive	Other	25% chance for Projectiles to Pierce Enemies within 3m distance of you
+passive	Other	25% chance for Projectiles to Pierce Enemies within 3m distance of you
+passive	Other	25% increased Duration of each Puppet Master stack
+passive	Other	5% increased Sand Disk Travel Distance
+passive	Other	5% increased Sand Disk Travel Distance
+passive	Other	6% increased Impale Magnitude
+passive	Other	6% increased Impale Magnitude
+passive	Other	6% increased Impale Magnitude
+passive	Other	8% increased Attack Area of Effect while wielding a Quarterstaff
+passive	Other	8% increased Damage with Ambushing Skills
+passive	Other	Boosted Skills deal 15% increased Damage
+passive	Other	Boosted Skills deal 15% increased Damage
+passive	Other	Boosted Skills deal 15% increased Damage
+passive	Other	Boosted Skills have 8% increased Area of Effect
+passive	Other	Boosted Skills have 8% increased Area of Effect
+passive	Other	Critical Hits Break 25% increased Armour
+passive	Other	Critical Hits Break 25% increased Armour
+passive	Other	Critical Hits Break 25% increased Armour
+passive	Other	Debuffs you inflict have 4% increased Slow Magnitude
+passive	Other	Debuffs you inflict have 4% increased Slow Magnitude
+passive	Other	Debuffs you inflict have 4% increased Slow Magnitude
+passive	Other	Debuffs you inflict have 5% increased Slow Magnitude
+passive	Other	Debuffs you inflict have 5% increased Slow Magnitude
+passive	Other	Debuffs you inflict have 5% increased Slow Magnitude
+passive	Other	Debuffs you inflict have 7% increased Slow Magnitude
+passive	Other	Debuffs you inflict have 7% increased Slow Magnitude
+passive	Other	Fragment Skills deal 10% increased Damage
+passive	Other	Fragment Skills deal 10% increased Damage
+passive	Other	Fragment Skills deal 10% increased Damage
+passive	Other	Fragment Skills have 10% increased Detonation Time
+passive	Other	Fragment Skills have 10% increased Detonation Time
+passive	Other	Fragment Skills have 10% reduced Detonation Time
+passive	Other	Fragment Skills have 10% reduced Detonation Time
+passive	Other	Fragment Skills have 10% reduced Detonation Time
+passive	Other	Fragment Skills have 8% increased Area of Effect
+passive	Other	Fragment Skills have 8% increased Area of Effect
+passive	Other	Fragment Skills have 8% increased Area of Effect
+passive	Other	Invocation Spells have 20% increased Critical Damage Bonus
+passive	Other	Offerings have 15% increased Maximum Life
+passive	Other	Offerings have 15% increased Maximum Life
+passive	Other	Offerings have 15% increased Maximum Life
+passive	Other	Offerings have 30% increased Maximum Life
+passive	Other	Offerings have 30% reduced Maximum Life
+passive	Other	Opening Blows deal 24% increased Damage
+passive	Other	Opening Blows deal 24% increased Damage
+passive	Other	Opening Blows have 30% increased Critical Damage Bonus
+passive	Other	Opening Blows have 30% increased Critical Damage Bonus
+passive	Other	Projectiles have 25% chance for an additional Projectile when Forking
+passive	Other	Remnants can be collected from 20% further away
+passive	Other	Remnants can be collected from 20% further away
+passive	Other	Remnants can be collected from 20% further away
+passive	Other	Remnants can be collected from 20% further away
+passive	Other	Remnants can be collected from 20% further away
+passive	Other	Remnants can be collected from 20% further away
+passive	Other	Sand Disks have 6% increased Area of Effect
+passive	Other	Sand Disks have 6% increased Area of Effect
+passive	Other	Sealed Skills have 10% increased Seal gain frequency
+passive	Other	Sealed Skills have 10% increased Seal gain frequency
+passive	Other	Shades have 15% increased maximum Life
+passive	Other	Shades have 15% increased maximum Life
+passive	Other	Shades have 15% increased maximum Life
+passive	Other	Shades have 15% increased maximum Life
+passive	Other	Shades have 15% increased maximum Life
+passive	Other	Shades have 15% increased maximum Life
+passive	Other	Shades have 15% increased maximum Life
+passive	Other	Shades have 15% increased maximum Life
+passive	Other	Sinister Jewel Socket
+passive	Other	Skills used while Readied have 10% increased Critical Damage Bonus
+passive	Other	Skills used while Readied have 20% increased Critical Damage Bonus
+passive	Other	Skills which create Fissures deal 12% increased Damage
+passive	Other	Skills which create Fissures deal 12% increased Damage
+passive	Other	Skills which create Fissures deal 12% increased Damage
+passive	Other	Skills which create Fissures deal 12% increased Damage
+passive	Other	Skills which create Fissures deal 12% increased Damage
+passive	Other	Skills which create Fissures have 10% increased Duration
+passive	Other	Skills which create Fissures have 10% increased Duration
+passive	Other	Skills which create Fissures have 10% increased Duration
+passive	Other	You can apply +2 Maximum Impales on targets
+passive	Other	You can apply +2 Maximum Impales on targets
+passive	Recovery, leech, regeneration	12% increased Spell Damage if you've used a Mana Flask in the past 8 seconds
+passive	Recovery, leech, regeneration	12% increased Spell Damage if you've used a Mana Flask in the past 8 seconds
+passive	Recovery, leech, regeneration	2% of Damage is taken from Mana before Life if you've used a Mana Flask in the past 8 seconds
+passive	Recovery, leech, regeneration	2% of Damage is taken from Mana before Life if you've used a Mana Flask in the past 8 seconds
+passive	Recovery, leech, regeneration	2% of Damage is taken from Mana before Life if you've used a Mana Flask in the past 8 seconds
+passive	Recovery, leech, regeneration	20% increased Mana Regeneration rate while in Stealth
+passive	Recovery, leech, regeneration	20% increased Mana Regeneration rate while in Stealth
+passive	Spirit, reservation, auras, Presence	12% increased Damage while a Buried Blade is in your Presence
+passive	Spirit, reservation, auras, Presence	12% increased Damage while a Buried Blade is in your Presence
+passive	Spirit, reservation, auras, Presence	12% increased Damage while a Buried Blade is in your Presence
+passive	Spirit, reservation, auras, Presence	12% increased Damage while a Buried Blade is in your Presence
+passive	Spirit, reservation, auras, Presence	12% increased Damage while a Buried Blade is in your Presence
+passive	Spirit, reservation, auras, Presence	12% increased Damage while a Buried Blade is in your Presence
+passive	Stun, block, parry, Guard	10% reduced Movement Speed Penalty while Blocking
+passive	Stun, block, parry, Guard	10% reduced Movement Speed Penalty while Blocking
+passive	Stun, block, parry, Guard	15% increased Magnitude of Daze
+passive	Stun, block, parry, Guard	15% increased Magnitude of Daze
+passive	Stun, block, parry, Guard	15% increased Magnitude of Daze
+passive	Stun, block, parry, Guard	20% increased Magnitude of Daze
+passive	Stun, block, parry, Guard	20% increased Magnitude of Daze
+passive	Stun, block, parry, Guard	5% reduced Movement Speed Penalty while Blocking
+passive	Stun, block, parry, Guard	Add 12% of maximum Energy Shield to your Stun Threshold
+passive	Stun, block, parry, Guard	Add 12% of maximum Energy Shield to your Stun Threshold
+passive	Stun, block, parry, Guard	Add 12% of maximum Energy Shield to your Stun Threshold
+passive	Stun, block, parry, Guard	Add 12% of maximum Energy Shield to your Stun Threshold
+passive	Stun, block, parry, Guard	Add 8% of maximum Energy Shield to your Stun Threshold
+passive	Stun, block, parry, Guard	Add 8% of maximum Energy Shield to your Stun Threshold
+passive	Stun, block, parry, Guard	Add 8% of maximum Energy Shield to your Stun Threshold
+passive	Stun, block, parry, Guard	Add 8% of maximum Energy Shield to your Stun Threshold
+passive	Stun, block, parry, Guard	Add 8% of maximum Energy Shield to your Stun Threshold
+passive	Stun, block, parry, Guard	Add 8% of maximum Energy Shield to your Stun Threshold
+passive	Stun, block, parry, Guard	Add 8% of maximum Energy Shield to your Stun Threshold
+passive	Stun, block, parry, Guard	Add 8% of maximum Energy Shield to your Stun Threshold
+passive	Stun, block, parry, Guard	Add 8% of maximum Energy Shield to your Stun Threshold
+rune	Ailments	Remove a Damaging Ailment when you use a Command Skill
+rune	Charges	Allies in your Presence share Charges with you
+rune	Charges	Energy Shield Recharge starts after spending a total of 2000 Mana, no more than once every 2 seconds
+rune	Charges	Gain 1 Endurance Charge on reaching Low Life, only once every 2 seconds
+rune	Charges	Recover 5% of maximum Life for each Endurance Charge consumed
+rune	Charges	Your Energy Shield Recharge starts when your Minions are Reformed
+rune	Curses, marks, exposure	Attacks with this Weapon have 10% chance to inflict Exposure
+rune	Minions, companions, totems	Companions in your Presence gain 1 Rage on hit
+rune	Minions, companions, totems	Minions in your Presence have Onslaught while you are on Low Runic Ward
+rune	Minions, companions, totems	One of your Persistent Minions revives when an Offering expires
+rune	Minions, companions, totems	Recover 3% of maximum Runic Ward when one of your Reviving Minions is Killed
+rune	Movement, sprint, dodge roll	+0.3 metres to Dodge Roll distance
+rune	Movement, sprint, dodge roll	Other Modifiers to Movement Speed except for Sprinting do not apply
+rune	On kill, on hit, triggers	50% chance to build an additional Combo on Hit
+rune	On kill, on hit, triggers	A random Skill that requires Glory generates 50% of its maximum Glory when your Marks Activate
+rune	On kill, on hit, triggers	Alternating every 5 seconds:
+rune	On kill, on hit, triggers	Gain 1 Druidic Prowess for every 20 total Rage spent
+rune	On kill, on hit, triggers	Gain Onslaught for 4 seconds when your Marks Activate
+rune	On kill, on hit, triggers	On Hitting an enemy, gains maximum added Cold damage equal to the enemy's Power for 20 seconds, up to a total of 32
+rune	On kill, on hit, triggers	On Hitting an enemy, gains maximum added Cold damage equal to the enemy's Power for 20 seconds, up to a total of 32
+rune	On kill, on hit, triggers	On Hitting an enemy, gains maximum added Cold damage equal to the enemy's Power for 20 seconds, up to a total of 32
+rune	On kill, on hit, triggers	On Hitting an enemy, gains maximum added Lightning damage equal to the enemy's Power for 20 seconds, up to a total of 120
+rune	On kill, on hit, triggers	Plants have a 25% chance to immediately Overgrow when they enter your Presence for the first time
+rune	On kill, on hit, triggers	Projectiles have 15% chance to Fork
+rune	Other	10% increased Quantity of Gold Dropped by Slain Enemies
+rune	Other	2% increased Experience gain
+rune	Other	25% increased Pin duration
+rune	Other	25% of Damage taken from Hits bypasses Energy Shield if Energy Shield is below half
+rune	Other	250% of Melee Physical Damage taken reflected to Attacker
+rune	Other	Attacks Break Armour equal to 15% of maximum Runic Ward
+rune	Other	Attacks spend 5% of your maximum Runic Ward if possible to gain that much added Physical damage
+rune	Other	Can have 1 additional Crafted Modifier
+rune	Other	Can have 1 additional Crafted Modifier
+rune	Other	Can have 1 additional Crafted Modifier
+rune	Other	Can roll Berserking modifiers
+rune	Other	Can roll Chronomancy modifiers
+rune	Other	Can roll Decay modifiers
+rune	Other	Can roll Destruction modifiers
+rune	Other	Can roll Destruction modifiers
+rune	Other	Can roll Marksman modifiers
+rune	Other	Can roll Soul modifiers
+rune	Other	Corrupting will always result in change
+rune	Other	Corrupting will always result in change
+rune	Other	Corrupting will always result in change
+rune	Other	Corrupting will always result in change
+rune	Other	Critical Hit chance is Lucky against Parried enemies
+rune	Other	Deflected no Hits Recently
+rune	Other	Destroys all Augment Sockets on the item to create a Jewel Socket
+rune	Other	Gain 1% of Damage as Extra Damage of a random Element per Rune Socketed in Equipped Items
+rune	Other	Gain 2% of Damage as Extra Physical Damage per ten percent missing Mana
+rune	Other	Gain Armour equal to 35% of Life Lost from Hits in the past 8 seconds
+rune	Other	Gain Maximum Energy Shield equal to 50% of total
+rune	Other	Gain maximum Runic Ward equal to 15% of this Weapon's maximum damage
+rune	Other	Maim on Critical Hit
+rune	Other	Off-hand Hits inflict Runefather's Challenge
+rune	Other	Prevent +5% of Damage from Deflected Hits if you've
+rune	Other	Remnants can be collected from 50% further away
+rune	Other	Remnants can be collected from 50% further away
+rune	Other	Rolls only the minimum or maximum Damage value for Physical Damage
+rune	Other	Rolls only the minimum or maximum Damage value for Physical Damage
+rune	Other	Strength Requirements of Equipped Armour Items
+rune	Other	Strikes deal Splash Damage
+rune	Other	Transforms all Cold and Lightning modifiers on the item into equivalent Fire modifiers
+rune	Other	Transforms all Cold and Lightning modifiers on the item into equivalent Fire modifiers
+rune	Other	Transforms all Fire and Cold modifiers on the item into equivalent Lightning modifiers
+rune	Other	Transforms all Fire and Cold modifiers on the item into equivalent Lightning modifiers
+rune	Other	Transforms all Fire, Cold and Lightning modifiers on the item into equivalent Chaos modifiers
+rune	Other	Transforms all Fire, Cold and Lightning modifiers on the item into equivalent Chaos modifiers
+rune	Other	Upgrades a socketed Rune
+rune	Other	Upgrades a socketed Rune
+rune	Other	Upgrades a socketed Rune
+rune	Other	When socketed into a Unique Kalguuran or Ezomyte item, destroys the item to create a Rune imbued with that item's power
+rune	Other	When socketed into a Unique Kalguuran or Ezomyte item, destroys the item to create a Rune imbued with that item's power
+rune	Other	When socketed into a Unique Kalguuran or Ezomyte item, destroys the item to create a Rune imbued with that item's power
+rune	Other	When socketed, transforms all Fire and Lightning modifiers to equivalent Cold modifiers
+rune	Other	When socketed, transforms all Fire and Lightning modifiers to equivalent Cold modifiers
+rune	Recovery, leech, regeneration	Enemies you Critically Hit get 100% reduced Life Regeneration Rate for 4 seconds
+rune	Recovery, leech, regeneration	Regenerate 5% of maximum Life per Second if you have used a Command Skill Recently
+rune	Recovery, leech, regeneration	You Recoup 50% of Damage taken by your Offerings as Life
+rune	Stun, block, parry, Guard	Gain 2 Druidic Prowess when you Heavy Stun a Rare or Unique Enemy
+rune	Stun, block, parry, Guard	Intimidate Enemies on Block for 8 seconds
+unique	Ailments	(80-100)% increased Chance to be afflicted by Ailments when Hit
+unique	Ailments	+25% chance to be Poisoned
+unique	Ailments	25% chance to be inflicted with Bleeding when Hit
+unique	Ailments	Aggravate Bleeding on Enemies when they Enter your Presence
+unique	Ailments	Aggravating any Bleeding with this Weapon also Aggravates all Ignites on the target
+unique	Ailments	All Damage taken from Hits Contributes to Magnitude of Chill inflicted on you
+unique	Ailments	All Damage taken from Hits while Bleeding Contributes to Magnitude of Chill on you
+unique	Ailments	All Damage taken from Hits while Bleeding Contributes to Magnitude of Chill on you
+unique	Ailments	All Damage taken from Hits while Poisoned Contributes to Magnitude of Chill on you
+unique	Ailments	All Damage taken from Hits while Poisoned Contributes to Magnitude of Chill on you
+unique	Ailments	Blind Chilled enemies on Hit
+unique	Ailments	Blind Targets when you Poison them
+unique	Ailments	Blocking Damage Poisons the Enemy as though dealing 100 Base Chaos Damage
+unique	Ailments	Blocking Damage Poisons the Enemy as though dealing 200 Base Chaos Damage
+unique	Ailments	Enemies Chilled by your Hits can be Shattered as though Frozen
+unique	Ailments	Enemies Chilled by your Hits can be Shattered as though Frozen
+unique	Ailments	Grants effect of Guided Freezing Shrine
+unique	Ailments	Moving while Bleeding doesn't cause you to take extra damage
+unique	Ailments	Trigger Spark Skill on killing a Shocked Enemy
+unique	Ailments	Used when you become Ignited
+unique	Ailments	Used when you become Poisoned
+unique	Ailments	Used when you become Shocked
+unique	Ailments	Used when you start Bleeding
+unique	Ailments	Wind Skills which can be boosted by Elemental Ground Surfaces count as being boosted by Chilled Ground
+unique	Ailments	Wind Skills which can be boosted by Elemental Ground Surfaces count as being boosted by Ignited Ground
+unique	Ailments	Wind Skills which can be boosted by Elemental Ground Surfaces count as being boosted by Ignited, Shocked, and Chilled Ground
+unique	Ailments	Wind Skills which can be boosted by Elemental Ground Surfaces count as being boosted by Shocked Ground
+unique	Ailments	Withered does not expire on Enemies Ignited by you
+unique	Ailments	Withered does not expire on Enemies Ignited by you
+unique	Ailments	You cannot be Chilled for 6 seconds after being Chilled
+unique	Ailments	You cannot be Ignited for 6 seconds after being Ignited
+unique	Ailments	You cannot be Shocked for 6 seconds after being Shocked
+unique	Ailments	You take Fire Damage instead of Physical Damage from Bleeding
+unique	Ailments	You take Fire Damage instead of Physical Damage from Bleeding
+unique	Charges	(10-15)% chance when a Charm is used to use another Charm without consuming Charges
+unique	Charges	(20-25)% Chance to gain a Charge when you kill an enemy
+unique	Charges	(20-25)% Chance to gain a Charge when you kill an enemy
+unique	Charges	20% chance for Energy Shield Recharge to start when you Kill an Enemy
+unique	Charges	50% of Charges consumed by used Charms are granted to your Life Flasks
+unique	Charges	50% of Charges consumed by used Life Flasks are granted to your Charms
+unique	Charges	Enemies you kill while they are affected by Abyssal Wasting  grant 100% increased Flask Charges
+unique	Charges	Energy Shield Recharge is not interrupted by Damage if Recharge began Recently
+unique	Charges	Energy Shield Recharge starts on use
+unique	Charges	Energy Shield Recharge starts when you use a Mana Flask
+unique	Charges	Gain a random Charge on reaching Maximum Rage, no more than once every (3-6) seconds
+unique	Charges	Grants a Frenzy Charge on use
+unique	Charges	Grants a Power Charge on use
+unique	Charges	Life Recharges
+unique	Charges	Recover 5% of maximum Life for each Endurance Charge consumed
+unique	Charges	Share Charges with Allies in your Presence
+unique	Charges	Shocks you when you reach maximum Power Charges
+unique	Charges	When you Consume a Charge Trigger Chaotic Surge to gain 2 Chaos Surges
+unique	Curses, marks, exposure	(-100-100)% reduced Duration of Curses on you
+unique	Curses, marks, exposure	50% reduced Duration of Curses on you
+unique	Curses, marks, exposure	50% reduced Duration of Curses on you
+unique	Curses, marks, exposure	Curses you inflict are reflected back to you
+unique	Curses, marks, exposure	Curses you inflict spread to enemies within 3 metres when Cursed enemy dies
+unique	Curses, marks, exposure	Curses you inflict spread to enemies within 3 metres when Cursed enemy dies
+unique	Curses, marks, exposure	Gain 1 Dark Whisper every second there is a Cursed Enemy in your Presence
+unique	Curses, marks, exposure	Gain 1 Dark Whisper every second there is a Cursed Enemy in your Presence
+unique	Curses, marks, exposure	Inflict Elemental Exposure to Enemies 3 metres in front of you for 4 seconds, every 0.25 seconds while raised
+unique	Curses, marks, exposure	Inflicts Elemental Exposure when this Weapon Fully Breaks Armour
+unique	Flasks, charms	(25-50)% increased Corrupted Charms effect duration
+unique	Flasks, charms	Skills from Corrupted Gems have (15-25)% increased Cost Efficiency during any Flask Effect
+unique	Flasks, charms	This Flask cannot be Used but applies its Effect constantly
+unique	Ground surfaces	Gain Tailwind on Critical Hit, no more than once per second
+unique	Ground surfaces	Lose all Tailwind when Hit
+unique	Ground surfaces	Wind Skills which can be boosted by Elemental Ground Surfaces can be boosted by multiple Elemental Ground Surfaces
+unique	Ground surfaces	Wind Skills which can be boosted by Elemental Ground Surfaces can be boosted by multiple Elemental Ground Surfaces
+unique	Ground surfaces	Wind Skills which can be boosted by Elemental Ground Surfaces count
+unique	Ground surfaces	Wind Skills which can be boosted by Elemental Ground Surfaces count
+unique	Ground surfaces	Wind Skills which can be boosted by Elemental Ground Surfaces count
+unique	Minions, companions, totems	10% chance to revive one of your Persistent Minions when you kill an  enemy affected by Abyssal Wasting
+unique	Minions, companions, totems	Inflicts a random Curse on you when your Totems die, ignoring Curse limit
+unique	Minions, companions, totems	Minions cannot Die while affected by a Life Flask
+unique	Minions, companions, totems	Minions have (10-20)% chance to inflict Gruelling Madness on Hit
+unique	Minions, companions, totems	Your Life Flask also applies to your Minions
+unique	Movement, sprint, dodge roll	(20-30)% faster Dodge Roll
+unique	Movement, sprint, dodge roll	+1 metre to Dodge Roll distance
+unique	Movement, sprint, dodge roll	+2 metres to Dodge Roll distance if you haven't Dodge Rolled Recently
+unique	Movement, sprint, dodge roll	-1 metre to Dodge Roll distance if you've Dodge Rolled Recently
+unique	Movement, sprint, dodge roll	10% less Movement and Skill Speed per Dodge Roll in the past 20 seconds
+unique	Movement, sprint, dodge roll	Dodge Roll avoids all Hits
+unique	Movement, sprint, dodge roll	Dodge Roll passes through Enemies
+unique	Movement, sprint, dodge roll	Gain Overencumbrance for 4 seconds when you Dodge Roll
+unique	Movement, sprint, dodge roll	Other Modifiers to Movement Speed except for Sprinting do not apply
+unique	Movement, sprint, dodge roll	Other Modifiers to Movement Speed except for Sprinting do not apply
+unique	Movement, sprint, dodge roll	Other Modifiers to Movement Speed except for Sprinting do not apply
+unique	On kill, on hit, triggers	(0-100)% chance to Intimidate Enemies for 4 seconds on Hit
+unique	On kill, on hit, triggers	(10-20)% chance to gain Onslaught for 3 seconds when you kill an  enemy affected by Abyssal Wasting
+unique	On kill, on hit, triggers	(10-20)% chance to load a bolt into all Crossbow skills on Kill
+unique	On kill, on hit, triggers	(15-25)% chance to Maim on Hit
+unique	On kill, on hit, triggers	25% chance to Intimidate Enemies for 4 seconds on Hit
+unique	On kill, on hit, triggers	25% chance to Intimidate Enemies for 4 seconds on Hit
+unique	On kill, on hit, triggers	25% chance to not destroy Corpses when Consuming Corpses
+unique	On kill, on hit, triggers	Abyssal Wasting you inflict also gives targets 10% chance to explode on death, dealing a tenth of their life as Physical Damage
+unique	On kill, on hit, triggers	Alternating every 5 seconds:
+unique	On kill, on hit, triggers	Alternating every 5 seconds:
+unique	On kill, on hit, triggers	Copy a random Modifier from each enemy in your Presence when you Shapeshift to an Animal form
+unique	On kill, on hit, triggers	Create a Fragment of Divinity in your Presence every 4 seconds
+unique	On kill, on hit, triggers	Every 10 seconds, gain a random non-damaging Shrine buff for 20 seconds
+unique	On kill, on hit, triggers	Every 3 seconds during Effect, deal 100% of Mana spent in those seconds as Chaos Damage to Enemies within 3 metres
+unique	On kill, on hit, triggers	Every 3 seconds during Effect, deal 50% of Mana spent in those seconds as Chaos Damage to Enemies within 3 metres
+unique	On kill, on hit, triggers	Every second Slam Skill you use while Shapeshifted is Ancestrally Boosted
+unique	On kill, on hit, triggers	Every second Strike Skill you use while Shapeshifted is Ancestrally Boosted
+unique	On kill, on hit, triggers	Gain 1 Druidic Prowess for every 20 total Rage spent
+unique	On kill, on hit, triggers	Gain 1 Explosive Rhythm every (2-3) times you use a Grenade Skill
+unique	On kill, on hit, triggers	Gain 1 Fear Incarnate when you Cull a target
+unique	On kill, on hit, triggers	Gain 1 Runic Binding on Hit with Spells, no more than once every 0.5 seconds
+unique	On kill, on hit, triggers	Gain 1 Volatility when you kill an enemy affected by Abyssal Wasting
+unique	On kill, on hit, triggers	Hits with this Weapon have 5% chance to Trigger Molten Shower per 25 Strength
+unique	On kill, on hit, triggers	Inflicts Runefather's Challenge on enemies 6 metres in front of you when raised, no more than once every 2 seconds
+unique	On kill, on hit, triggers	Knocks Back Enemies on Hit
+unique	On kill, on hit, triggers	Lose 5 Life when you use a Skill
+unique	On kill, on hit, triggers	Lose all Runic Bindings when you Shapeshift to gain that much Unbound Potential
+unique	On kill, on hit, triggers	Modifiers gained this way are lost after 30 seconds or when you next Shapeshift
+unique	On kill, on hit, triggers	On Hitting an enemy, gains maximum added Lightning damage equal to the enemy's Power for 20 seconds, up to a total of 500
+unique	On kill, on hit, triggers	Sacrifice (5-15)% of maximum Life to gain that much Energy Shield when you Cast a Spell
+unique	On kill, on hit, triggers	Skills which Empower an Attack have (10-20)% chance to not count that Attack
+unique	On kill, on hit, triggers	Skills which require Glory generate (2-5) Glory every 2 seconds
+unique	On kill, on hit, triggers	Spear Skills inflict a Bloodstone Lance on Hit, up to a maximum of 30 on each target
+unique	On kill, on hit, triggers	Spells have a 25% chance to inflict Withered for 4 seconds on Hit
+unique	On kill, on hit, triggers	Trigger Decompose every 1.2 metres travelled
+unique	On kill, on hit, triggers	Trigger Ember Fusillade Skill on casting a Spell
+unique	On kill, on hit, triggers	Trigger Lightning Bolt Skill on Critical Hit
+unique	On kill, on hit, triggers	Used when you are affected by a Slow
+unique	On kill, on hit, triggers	Used when you become Frozen
+unique	On kill, on hit, triggers	Used when you kill a Rare or Unique enemy
+unique	On kill, on hit, triggers	Used when you release a skill with Perfect Timing
+unique	On kill, on hit, triggers	Used when you take Chaos damage from a Hit
+unique	On kill, on hit, triggers	Used when you take Cold damage from a Hit
+unique	On kill, on hit, triggers	Used when you take Fire damage from a Hit
+unique	On kill, on hit, triggers	Used when you take Lightning damage from a Hit
+unique	On kill, on hit, triggers	When you kill a Rare monster, you gain its Modifiers for 60 seconds
+unique	On kill, on hit, triggers	When you reload, triggers Gemini Surge to alternately gain (2-6) Cold Surges or (2-6) Fire Surges
+unique	Other	(-30-30)% reduced Quantity of Gold Dropped by Slain Enemies
+unique	Other	(0-100)% increased maximum Divinity
+unique	Other	(0-60)% chance for Spell Damage with Critical Hits to be Lucky
+unique	Other	(10-15)% increased Quantity of Gold Dropped by Slain Enemies
+unique	Other	(10-15)% increased Quantity of Gold Dropped by Slain Enemies
+unique	Other	(15-25)% of Damage taken from Hits bypasses Energy Shield if Energy Shield is below half
+unique	Other	(15-30)% chance for Spell Damage with Critical Hits to be Lucky
+unique	Other	(15-30)% chance for Spell Damage with Critical Hits to be Lucky
+unique	Other	(20-30)% increased Rarity of Items Dropped by Enemies killed with a Critical Hit
+unique	Other	(28-56)% increased Magnitude of Unholy Might buffs you grant
+unique	Other	+(-15-15)% to Cold and Lightning Resistances per Equipped Item with a Fire Resistance Modifier
+unique	Other	+(-15-15)% to Fire and Cold Resistances per Equipped Item with a Lightning Resistance Modifier
+unique	Other	+(-15-15)% to Fire and Lightning Resistances per Equipped Item with a Cold Resistance Modifier
+unique	Other	+(5-10)% to Cold and Lightning Resistances per Equipped Item with a Fire Resistance Modifier
+unique	Other	+(5-10)% to Cold and Lightning Resistances per Equipped Item with a Fire Resistance Modifier
+unique	Other	+(5-10)% to Fire and Cold Resistances per Equipped Item with a Lightning Resistance Modifier
+unique	Other	+(5-10)% to Fire and Cold Resistances per Equipped Item with a Lightning Resistance Modifier
+unique	Other	+(5-10)% to Fire and Lightning Resistances per Equipped Item with a Cold Resistance Modifier
+unique	Other	+(5-10)% to Fire and Lightning Resistances per Equipped Item with a Cold Resistance Modifier
+unique	Other	10% of Physical damage dealt by your Hits causes Blood Loss
+unique	Other	20% reduced maximum Divinity per Corrupted Item Equipped
+unique	Other	250% of Melee Physical Damage taken reflected to Attacker
+unique	Other	5% increased Experience gain
+unique	Other	5% reduced Critical Spell Damage Bonus per Critical Hit you've dealt with Spells Recently
+unique	Other	50% reduced Projectile Range
+unique	Other	Abyssal Wasting you inflict has Infinite Duration
+unique	Other	Arrows Return if they have Pierced a target which had Fully Broken Armour
+unique	Other	Attack Hits inflict Spectral Fire for 8 seconds
+unique	Other	Attack Projectiles Return if they Pierced at least (2-4) times
+unique	Other	Cannot be Used manually
+unique	Other	Cold Resistance is unaffected by Area Penalties
+unique	Other	Convert 100% of maximum Energy Shield to maximum Divinity
+unique	Other	Critical Hits cannot Extract Impale
+unique	Other	Critical Hits inflict Impale
+unique	Other	Damage of Enemies Hitting you is Unlucky while you are on Low Life
+unique	Other	Damage over Time bypasses your Energy Shield
+unique	Other	Damage over Time cannot bypass your Energy Shield
+unique	Other	Deals 25% of current Mana as Chaos Damage to you when Effect ends
+unique	Other	Debuffs you inflict have (12-20)% increased Slow Magnitude
+unique	Other	Debuffs you inflict have (12-20)% increased Slow Magnitude
+unique	Other	Debuffs you inflict have (20-30)% increased Slow Magnitude
+unique	Other	Decimating Strike
+unique	Other	Divine Flight
+unique	Other	Each Arrow fired is a Crescendo, Splinter, Reversing, Diamond, Covetous, or Blunt Arrow
+unique	Other	Fire Resistance is unaffected by Area Penalties
+unique	Other	Fully Armour Broken enemies you kill with Hits Shatter
+unique	Other	Gain 1 Fragile Regrowth each second
+unique	Other	Gain 1 Runefather's Boast per Power of targets affected by Runefather's Challenge you kill
+unique	Other	Gain Finality for 0.5 seconds per Combo expended when using Skills
+unique	Other	Grants Onslaught during effect
+unique	Other	Grants effect of Dreaming Gloom Shrine
+unique	Other	Grants effect of Guided Meteoric Shrine
+unique	Other	Grants effect of Guided Tempest Shrine
+unique	Other	Grants up to your maximum Rage on use
+unique	Other	Has 4 Augment Sockets
+unique	Other	Has 4 Augment Sockets
+unique	Other	Hits Break (30-50) Armour
+unique	Other	Hits with this Weapon inflict (2-5) Gruelling Madness
+unique	Other	Ice Crystals have (-3-3)% reduced maximum Life per 5% Cold Resistance you have
+unique	Other	Lightning Damage of Enemies Hitting you is Unlucky
+unique	Other	Lightning Damage of Enemies Hitting you is Unlucky
+unique	Other	Lightning Damage of Enemies Hitting you is Unlucky during effect
+unique	Other	Lightning Resistance is unaffected by Area Penalties
+unique	Other	Lose all Fragile Regrowth when Hit
+unique	Other	Lose all Rage on reaching Maximum Rage
+unique	Other	Maim on Critical Hit
+unique	Other	Maximum 10 Fragile Regrowth
+unique	Other	No Inherent loss of Rage during effect
+unique	Other	Off-hand Hits inflict Runefather's Challenge
+unique	Other	On-Kill Effects happen twice
+unique	Other	Parried enemies take more Spell Damage instead of more Attack Damage
+unique	Other	Physical Damage of Enemies Hitting you is Unlucky
+unique	Other	Pin Enemies which are Primed for Pinning
+unique	Other	Projectiles have (40-50)% chance for an additional Projectile when Forking
+unique	Other	Projectiles have (40-50)% chance for an additional Projectile when Forking
+unique	Other	Projectiles have 50% chance for an additional Projectile when Forking
+unique	Other	Remove all Explosive Rhythm on reaching 10 to gain Explosive Fervour for 10 Seconds
+unique	Other	Rolls only the minimum or maximum Damage value for each Damage Type
+unique	Other	Sacrifice 300 Life to not consume the last bolt when firing
+unique	Other	Skills Cost Divinity instead of Mana or Life
+unique	Other	Skills have (80-120)% longer Perfect Timing window during effect
+unique	Other	Spells fire Projectiles in a circle
+unique	Other	Strikes deal Splash Damage
+unique	Other	Strikes deal Splash Damage
+unique	Other	Strikes deal Splash Damage
+unique	Other	Take (25-100)% of Mana Costs you pay for Skills as Physical Damage
+unique	Other	Withered you inflict also increases Fire Damage taken
+unique	Other	Withered you inflict also increases Fire Damage taken
+unique	Other	Withered you inflict has infinite Duration
+unique	Other	You can only Socket 1 Emerald Jewel in this item
+unique	Other	You can only Socket 1 Ruby Jewel in this item
+unique	Other	You can only Socket 1 Sapphire Jewel in this item
+unique	Other	You cannot be Frozen for 6 seconds after being Frozen
+unique	Other	You have a Smoke Cloud around you while stationary
+unique	Other	Your Critical Hit Chance cannot be Rerolled
+unique	Other	Your other Modifiers to Rarity of Items found do not apply
+unique	Other	until you take no Damage to Life for 3 seconds
+unique	Other	until you take no Damage to Life for 5 seconds
+unique	Recovery, leech, regeneration	50% of Chaos damage you prevent when Hit Recouped as Life and Mana during effect
+unique	Recovery, leech, regeneration	Allies in your Presence Regenerate (2-3)% of their Maximum Life per second
+unique	Recovery, leech, regeneration	Cannot use Life Flasks
+unique	Recovery, leech, regeneration	Every 3 seconds, Consume a nearby Corpse to Recover 20% of maximum Life
+unique	Recovery, leech, regeneration	Every 4 seconds, Recover 1 Life for every 0.2 Life Recovery per second from Regeneration
+unique	Recovery, leech, regeneration	Excess Life Recovery from Leech is applied to Energy Shield
+unique	Recovery, leech, regeneration	Flasks do not recover Life
+unique	Recovery, leech, regeneration	Leeches 1% of maximum Life when you Cast a Spell
+unique	Recovery, leech, regeneration	Leeching Life from your Hits causes Allies in your Presence to also Leech the same amount of Life
+unique	Recovery, leech, regeneration	Life Recovery from Flasks is instant
+unique	Recovery, leech, regeneration	Life Recovery other than Flasks cannot Recover Life to above Low Life
+unique	Recovery, leech, regeneration	Life and Mana Flasks can be equipped in either slot
+unique	Recovery, leech, regeneration	Mana Recovery other than Regeneration cannot Recover Mana
+unique	Recovery, leech, regeneration	Non-Unique Life Flasks apply their Effects constantly
+unique	Recovery, leech, regeneration	Recover (10-20)% of Missing Life before being Hit by an Enemy
+unique	Recovery, leech, regeneration	Recover (20-30)% of Missing Life before being Hit by an Enemy
+unique	Recovery, leech, regeneration	Recover (5-10)% of maximum Mana when a Charm is used
+unique	Recovery, leech, regeneration	Recover 10% of Missing Life before being Hit by an Enemy
+unique	Recovery, leech, regeneration	Recover 5% of Missing Life before being Hit by an Enemy
+unique	Recovery, leech, regeneration	Recover Life equal to (15-20)% of Mana Flask's Recovery Amount when used
+unique	Recovery, leech, regeneration	Recover Mana equal to (15-20)% of Life Flask's Recovery Amount when used
+unique	Recovery, leech, regeneration	Recover all Mana when Used
+unique	Recovery, leech, regeneration	Recovery from Life Flasks cannot be Instant
+unique	Recovery, leech, regeneration	Recovery from your Life Flasks cannot be applied to anything other than you
+unique	Recovery, leech, regeneration	Sacrifice 20% of Mana and they Leech that Mana
+unique	Spirit, reservation, auras, Presence	(80-100)% increased Reservation Efficiency of Remnant Skills
+unique	Spirit, reservation, auras, Presence	Banners always have maximum Valour
+unique	Spirit, reservation, auras, Presence	Effect is not removed when Unreserved Life is Filled
+unique	Spirit, reservation, auras, Presence	Effect is not removed when Unreserved Life is Filled
+unique	Spirit, reservation, auras, Presence	Enemies in your Presence count as having double Power
+unique	Spirit, reservation, auras, Presence	Enemies in your Presence gain 1 Gruelling Madness each second
+unique	Spirit, reservation, auras, Presence	Enemies in your Presence have additional Power equal to their Gruelling Madness
+unique	Spirit, reservation, auras, Presence	Enemies in your Presence killed by anyone count as being killed by you instead
+unique	Spirit, reservation, auras, Presence	Possessed by Spirit Of The Bear for (10-20) seconds on use
+unique	Spirit, reservation, auras, Presence	Possessed by Spirit Of The Boar for (10-20) seconds on use
+unique	Spirit, reservation, auras, Presence	Possessed by Spirit Of The Cat for (10-20) seconds on use
+unique	Spirit, reservation, auras, Presence	Possessed by Spirit Of The Owl for (10-20) seconds on use
+unique	Spirit, reservation, auras, Presence	Possessed by Spirit Of The Ox for (10-20) seconds on use
+unique	Spirit, reservation, auras, Presence	Possessed by Spirit Of The Primate for (10-20) seconds on use
+unique	Spirit, reservation, auras, Presence	Possessed by Spirit Of The Serpent for (10-20) seconds on use
+unique	Spirit, reservation, auras, Presence	Possessed by Spirit Of The Stag for (10-20) seconds on use
+unique	Spirit, reservation, auras, Presence	Possessed by Spirit Of The Wolf for (10-20) seconds on use
+unique	Spirit, reservation, auras, Presence	Remnants you create affect Allies in your Presence as well as you when collected
+unique	Spirit, reservation, auras, Presence	Repeatable Attacks with this Bow Repeat +1 time if no enemies are in your Presence
+unique	Spirit, reservation, auras, Presence	Repeatable Attacks with this Bow Repeat +2 times if no enemies are in your Presence
+unique	Spirit, reservation, auras, Presence	Targets affected by Abyssal Wasting in your Presence have double Power
+unique	Spirit, reservation, auras, Presence	The Bodach haunts your Presence
+unique	Spirit, reservation, auras, Presence	When a Party Member in your Presence Casts a Spell, you
+unique	Stun, block, parry, Guard	Allies in your Presence have Block Chance equal to yours
+unique	Stun, block, parry, Guard	Cannot be Light Stunned by Deflected Hits
+unique	Stun, block, parry, Guard	Enemies are Culled on Block
+unique	Stun, block, parry, Guard	Gain Guard equal to Current Runic Ward for 10 seconds when Effect ends
+unique	Stun, block, parry, Guard	Infinite Parry Range
+unique	Stun, block, parry, Guard	Intimidate Enemies on Block for 8 seconds
+unique	Stun, block, parry, Guard	Used when you become Stunned
+unique	Thorns	Deal your Thorns Damage to Enemies you Stun with Melee Attacks
