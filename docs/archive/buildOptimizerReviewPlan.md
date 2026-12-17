@@ -1,8 +1,8 @@
 # Build Optimizer Review & Implementation Plan
 
-Implementation plan for the correctness fixes and algorithmic/performance improvements identified in the code review of [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) and its front ends ([OptimizeBuild.lua](../src/OptimizeBuild.lua), [OptimizeBuild.py](../src/OptimizeBuild.py), [OptimizerSubScript.lua](../src/OptimizerSubScript.lua), [OptimizerTab.lua](../src/Classes/OptimizerTab.lua)).
+Implementation plan for the correctness fixes and algorithmic/performance improvements identified in the code review of [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) and its front ends ([OptimizeBuild.lua](../../src/OptimizeBuild.lua), [OptimizeBuild.py](../../src/OptimizeBuild.py), [OptimizerSubScript.lua](../../src/OptimizerSubScript.lua), [OptimizerTab.lua](../../src/Classes/OptimizerTab.lua)).
 
-See [buildOptimizer.md](./buildOptimizer.md) for current architecture and [phase-decisions.md](./phase-decisions.md) for existing design decisions (`D-020`, `D-024`, `D-031`).
+See [buildOptimizer.md](../buildOptimizer.md) for current architecture and [phase-decisions.md](../phase-decisions.md) for existing design decisions (`D-020`, `D-024`, `D-031`).
 
 ---
 
@@ -16,7 +16,7 @@ See [buildOptimizer.md](./buildOptimizer.md) for current architecture and [phase
   5. **Phase 5 (Inc 5.0-5.4):** Multi-fixture proof harness (`D-060` option a), followed by algorithmic search-quality upgrades (swap polish, base/unique coverage, Steiner tree rewiring, real restart diversity).
   6. **Phase 6 (Inc 6.1):** CLI, SubScript, UI, and documentation polish.
 - Preserve each file's existing line endings; keep commits local on `build-optimizer`.
-- Record deliberate behavioral or spec-assertion updates in [phase-decisions.md](./phase-decisions.md).
+- Record deliberate behavioral or spec-assertion updates in [phase-decisions.md](../phase-decisions.md).
 
 ---
 
@@ -27,7 +27,7 @@ See [buildOptimizer.md](./buildOptimizer.md) for current architecture and [phase
    AIProgressFolder/PathOfBuilding-PoE2/busted-toolchain/run-spec.sh spec/System/TestBuildOptimizer_spec.lua
    AIProgressFolder/PathOfBuilding-PoE2/busted-toolchain/run-spec.sh spec/System/TestOptimizerTab_spec.lua
    ```
-   Note: [TestBuildOptimizer_spec.lua](../spec/System/TestBuildOptimizer_spec.lua#L12) pins `_G.latestTreeVersion = "0_5"`.
+   Note: [TestBuildOptimizer_spec.lua](../../spec/System/TestBuildOptimizer_spec.lua#L12) pins `_G.latestTreeVersion = "0_5"`.
 2. **Engine bit-identity (required whenever any file outside the optimizer is touched, and at the end of each phase):**
    ```sh
    python AIProgressFolder/PathOfBuilding-PoE2/optimizer-test/reload-check/reload_check_driver.py
@@ -48,9 +48,9 @@ See [buildOptimizer.md](./buildOptimizer.md) for current architecture and [phase
 Small, self-contained fixes that eliminate illegal items, corrupted evaluations, and immediate scoring bugs before deeper algorithmic work builds on them.
 
 ### [x] Increment 1.1: Base implicits in `makeRare` + zero-score tie bug in `rankBases` + pinned `Weapon 1`
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`makeRare` L1109, `rankBases` L1480, `optimizeWeapons` L1728)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`makeRare` L1109, `rankBases` L1480, `optimizeWeapons` L1728)
 - **Root causes:**
-  - `new("Item"):Item(raw)` does not populate `item.implicitModLines` from `base.implicit` (compare [ItemsTab.lua](../src/Classes/ItemsTab.lua#L2811) and [Main.lua](../src/Modules/Main.lua#L175)). Every crafted rare Belt therefore has `charmLimit = 0` (making Charms inactive on rare-only builds), and crafted Rings, Amulets, Quivers, Bows, Wands, Staves, Shields, Armours, and Charms lose all base implicits (`Solar Amulet` Spirit, `Visceral Quiver` crit, `Dualstring Bow` extra arrow, etc.).
+  - `new("Item"):Item(raw)` does not populate `item.implicitModLines` from `base.implicit` (compare [ItemsTab.lua](../../src/Classes/ItemsTab.lua#L2811) and [Main.lua](../../src/Modules/Main.lua#L175)). Every crafted rare Belt therefore has `charmLimit = 0` (making Charms inactive on rare-only builds), and crafted Rings, Amulets, Quivers, Bows, Wands, Staves, Shields, Armours, and Charms lose all base implicits (`Solar Amulet` Spirit, `Visceral Quiver` crit, `Dualstring Bow` extra arrow, etc.).
   - In `rankBases` (L1483), `local tied = entry.score == result[#result].score` compares against the tail of `result` instead of `result[1].score`. For any weapon-restricted attack skill with `baseCandidates = 3`, only 1-2 weapon types score `> 0`, so `result[2]`/`result[3]` have `score == 0`, making `tied` true (`0 == 0`) for all ~16 unusable weapon types and full-crafting every single one of them.
   - When `pin.slotName == "Weapon 1"`, `optimizeWeapons` still runs `bestItemForSlot("Weapon 1")` (all vetoed to `0`) and then runs `bestItemForSlot("Weapon 2")` `#shortlist` identical times against the same pinned weapon.
 - **Changes:**
@@ -64,18 +64,18 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
      - Tie comparison keeps the head (`result[1].score`) so an equally good type is never dropped after a weaker one is inserted.
   3. In `optimizeWeapons` (L1728):
      - If `ctx.opts.pin and ctx.opts.pin.slotName == "Weapon 1"`, skip searching `Weapon 1` and evaluate `Weapon 2` directly once against `startMain`.
-- **Tests ([TestBuildOptimizer_spec.lua](../spec/System/TestBuildOptimizer_spec.lua)):**
+- **Tests ([TestBuildOptimizer_spec.lua](../../spec/System/TestBuildOptimizer_spec.lua)):**
   - Crafted rare Belts carry their base implicit, so rare-only builds have `output.CharmLimit >= 1` (the belt the search equips, Invoking Belt, has a fixed `Has 1 Charm Slot`, so the spec asserts the slot is granted at both `affixRoll = 1` and `affixRoll = 0` rather than a rolled maximum — see D-045).
   - Crafted rare Rings/Amulets carry non-empty `implicitModLines` (Quivers share the same `makeRare` path; no quickOptions fixture equips one).
   - Attack skill (`Lightning Arrow`) does not craft unusable weapon types (sharp drop in `evals`: bc3/bc1 ratio 1.54 pre-fix -> 1.0 post-fix).
   - Deliberate expectation change: the trigger-source / Spark tests now count non-item-granted groups (`not group.sourceItem`) instead of raw `#socketGroupList`, because restored base implicits let equipped skill-granting bases (Siphoning Wand, Absent Amulet) add engine-created `sourceItem` groups; the Midnight Zenith test counts the groups that are NOT the trigger source, since its main group is itself item-granted (`sourceItem`) — see D-045.
 
 ### [x] Increment 1.2: Fix `craftAffixes` leaked rejected affix, duplicate `mod.group` combos, and `characterLevel` cap
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`affixCandidates` L1134, `try` L1200, `scoreWithExtra` L1216, `findCombo` L1247)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`affixCandidates` L1134, `try` L1200, `scoreWithExtra` L1216, `findCombo` L1247)
 - **Root causes:**
-  - `try()` calls `place()` -> `item:Craft()` (writing the candidate into `item.explicitModLines`) and then clears only `item.prefixes[i] = { modId = "None" }` without re-calling `item:Craft()`. When the pass stalls and calls `findCombo()` -> `scoreWithExtra()` -> `item:BuildRaw()` ([Item.lua](../src/Classes/Item.lua#L2118)), the last rejected affix is still serialized into `testItem`.
+  - `try()` calls `place()` -> `item:Craft()` (writing the candidate into `item.explicitModLines`) and then clears only `item.prefixes[i] = { modId = "None" }` without re-calling `item:Craft()`. When the pass stalls and calls `findCombo()` -> `scoreWithExtra()` -> `item:BuildRaw()` ([Item.lua](../../src/Classes/Item.lua#L2118)), the last rejected affix is still serialized into `testItem`.
   - `if #combo <= 4 then try(combo)` (L1247) does not check whether two affixes in `combo` share the same `mod.group`, allowing illegal same-group affixes on one item.
-  - `affixCandidates` (L1137) checks `(mod.level or 1) <= ctx.opts.itemLevel` (default 82) without checking `m_floor((mod.level or 1) * 0.8) <= ctx.build.characterLevel` ([Item.lua](../src/Classes/Item.lua#L2284)).
+  - `affixCandidates` (L1137) checks `(mod.level or 1) <= ctx.opts.itemLevel` (default 82) without checking `m_floor((mod.level or 1) * 0.8) <= ctx.build.characterLevel` ([Item.lua](../../src/Classes/Item.lua#L2284)).
 - **Changes:**
   1. In `affixCandidates`, add `and m_floor((mod.level or 1) * 0.8) <= ctx.build.characterLevel`.
   2. Call `item:Craft()` at the top of `findCombo()` before any `scoreWithExtra()` call.
@@ -85,13 +85,13 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - Verify `findCombo` never crafts duplicate `mod.group` affixes and does not leak a trailing rejected `try()` affix into `scoreWithExtra`.
 
 ### [x] Increment 1.3: Cross-item augment limits in `optimizeRunes` & unique limit tracking in `uniquesForSlot` / `optimizeUniquePairs`
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`optimizeRunes` L1346, `uniquesForSlot` L1597, `countUnique` L1667, `optimizeUniquePairs` L1837)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`optimizeRunes` L1346, `uniquesForSlot` L1597, `countUnique` L1667, `optimizeUniquePairs` L1837)
 - **Root causes:**
-  - `optimizeRunes` counts copies of `rune.name` only within the single item being socketed, ignoring other equipped items and ignoring `dbMod.limitId` (e.g., `AncientAugment`, `AldursLegacyLimit1` in [ModRunes.lua](../src/Data/ModRunes.lua#L1182)). Since [CalcSetup.lua](../src/Modules/CalcSetup.lua#L1825) only logs `augmentLimitWarning` and still applies stats, the optimizer stacks illegal duplicate augments across gear.
+  - `optimizeRunes` counts copies of `rune.name` only within the single item being socketed, ignoring other equipped items and ignoring `dbMod.limitId` (e.g., `AncientAugment`, `AldursLegacyLimit1` in [ModRunes.lua](../../src/Data/ModRunes.lua#L1182)). Since [CalcSetup.lua](../../src/Modules/CalcSetup.lua#L1825) only logs `augmentLimitWarning` and still applies stats, the optimizer stacks illegal duplicate augments across gear.
   - When socket 1 already holds `original ~= "None"`, `original` is skipped on socket 1 and dropped from `relevant` for sockets `2..N`.
   - `uniquesForSlot` blocks re-evaluating a `limit = 1` unique already equipped in `slotName` (preventing variant/rune upgrades in Round 2).
   - `optimizeUniquePairs` caches `uniques(partnerSlot)` before equipping `anchor.item`, allowing duplicate `limit = 1` uniques across slots.
-  - `countUnique` keys by `item.title`, missing the shared `"Historic"` limit key for Timeless jewels ([CalcSetup.lua](../src/Modules/CalcSetup.lua#L1351)).
+  - `countUnique` keys by `item.title`, missing the shared `"Historic"` limit key for Timeless jewels ([CalcSetup.lua](../../src/Modules/CalcSetup.lua#L1351)).
 - **Changes:**
   1. Add `augmentLimitInfo(name)` reading `dbMod.limit` and `dbMod.limitId or name` from `data.itemMods.Runes[name]`.
   2. Add `equippedAugmentCounts(ctx, excludeSlotName)` summing socketed augments across all active slots in the same weapon set (plus `build.itemsTab.runeSlots` if `SocketRunesOnCharacter`) excluding `excludeSlotName`.
@@ -103,11 +103,11 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - Verify `uniquesForSlot` allows re-evaluating a `limit = 1` unique in the same slot, blocks a duplicate in another slot, and shares `"Historic"` across Timeless jewels.
 
 ### [x] Increment 1.4: Monotonicity & cleanup safety (`removeDeadItems`, `search`, `optimizeTriggerSource`)
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`removeDeadItems` L1816, `optimizeTriggerSource` L3864, `search` L4084)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`removeDeadItems` L1816, `optimizeTriggerSource` L3864, `search` L4084)
 - **Root causes:**
   - `removeDeadItems` never updates `cur` after removing an item. If removing one item raises the score (e.g., removing an unmet-attribute Helmet jumps `cur` from `1e-6` to `9e5`), every subsequent slot scores `>= stale cur` and gets stripped off the character.
   - `search` initializes `best = nil` instead of saving the pre-Round-1 build, so a Round-1 regression on `rares -> uniques` or `--seed` is never rolled back.
-  - `--rounds 1 --assume sustained` toggles assumptions after Round 1 and exits without running the adaptation round documented in [buildOptimizer.md](./buildOptimizer.md).
+  - `--rounds 1 --assume sustained` toggles assumptions after Round 1 and exits without running the adaptation round documented in [buildOptimizer.md](../buildOptimizer.md).
   - In Round 2, `optimizeTriggerSource` unconditionally deletes the Round-1 trigger source and its supports before searching bare gems; if an aux skill now gives `curRate > 0`, no bare gem may beat it and the trigger source is lost.
 - **Changes:**
   1. In `removeDeadItems`, capture `local score = eval(ctx, { repSlotName = slotName })`; when `score >= cur`, remove the item and update `cur = score`. Also include `Flask 1/2`, `Charm 1/2/3`, and `Weapon 1/2 Swap` (when set 2 is active).
@@ -119,35 +119,35 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - Regression test: Round-2 `optimizeTriggerSource` preserves a supported trigger source when aux skills are present.
 
 ### [x] Increment 1.5: `optimizer.Survivability` & `recoveryRate` fixes (CI, Zealot's Oath, flask recovery)
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`recoveryRate` L236, `Survivability` L316)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`recoveryRate` L236, `Survivability` L316)
 - **Root causes:**
-  - In `Survivability` (L319), when `ehp >= 1e12`, taking `m_max` across the 5 `MaximumHitTaken` types turns Chaos Inoculation (`ChaosMaximumHitTaken == math.huge`, [CalcDefence.lua](../src/Modules/CalcDefence.lua#L3926)) into `ehp = math.huge`, which `scoreOutput` (L395) converts into score `0`. Even for finite hits, `m_max` rewards stacking one resistance instead of raising the weakest link.
-  - Under `ZealotsOath`, [CalcDefence.lua](../src/Modules/CalcDefence.lua#L1794) zeroes `output.LifeRegenRecovery` and excludes flask `recoveryRate` from `OverflowEnergyShieldRecovery`, yet `recoveryRate` (L282) still subtracts the Life Flask's full `LifeRecovery` from `life`, producing a large negative recovery rate and slashing survivability.
-  - `LifeFlaskAppliesToEnergyShield` creates an `EnergyShieldRecovery` mod from a Life flask ([CalcPerform.lua](../src/Modules/CalcPerform.lua#L2686)), but `derived` (L264) only maps `Life`, not `EnergyShield`. `LifeFlaskRecoveryAppliesToWard` ([CalcPerform.lua](../src/Modules/CalcPerform.lua#L2694)) is not stripped from `WardRegenRecovery`, and charge-economy uptime uses unscaled `flaskData.duration`/`chargesUsed`.
+  - In `Survivability` (L319), when `ehp >= 1e12`, taking `m_max` across the 5 `MaximumHitTaken` types turns Chaos Inoculation (`ChaosMaximumHitTaken == math.huge`, [CalcDefence.lua](../../src/Modules/CalcDefence.lua#L3926)) into `ehp = math.huge`, which `scoreOutput` (L395) converts into score `0`. Even for finite hits, `m_max` rewards stacking one resistance instead of raising the weakest link.
+  - Under `ZealotsOath`, [CalcDefence.lua](../../src/Modules/CalcDefence.lua#L1794) zeroes `output.LifeRegenRecovery` and excludes flask `recoveryRate` from `OverflowEnergyShieldRecovery`, yet `recoveryRate` (L282) still subtracts the Life Flask's full `LifeRecovery` from `life`, producing a large negative recovery rate and slashing survivability.
+  - `LifeFlaskAppliesToEnergyShield` creates an `EnergyShieldRecovery` mod from a Life flask ([CalcPerform.lua](../../src/Modules/CalcPerform.lua#L2686)), but `derived` (L264) only maps `Life`, not `EnergyShield`. `LifeFlaskRecoveryAppliesToWard` ([CalcPerform.lua](../../src/Modules/CalcPerform.lua#L2694)) is not stripped from `WardRegenRecovery`, and charge-economy uptime uses unscaled `flaskData.duration`/`chargesUsed`.
 - **Changes:**
   1. In `Survivability` (`ehp >= 1e12`), compute `weakestHit` as the minimum **finite** `MaximumHitTaken` across `{ Physical, Fire, Cold, Lightning, Chaos }` (falling back to `output.SecondMinimalMaximumHitTaken` if finite, else `0`).
   2. In `recoveryRate`:
      - Skip subtracting Life-flask `LifeRecovery` when `modDB:Flag(nil, "ZealotsOath")` and `(output.LifeRegenRecovery or 0) <= (output.LifeOnKillApproxRecovery or 0)`.
      - Compute `derived` per flask item (`item.base.subType == "Life"` -> `genRate("Life")`) so Life flasks applying to ES/Ward use Life-flask charge generation.
      - Strip flask `WardRecovery` from `WardRegenRecovery` at the same `share`.
-     - Scale `flaskData.duration` by `(1 + FlaskDuration/100) / ((1 + FlaskRecoveryRate/100) * (1 + FlaskLifeRecoveryRate/100))` and `flaskData.chargesUsed` by `m_max(1e-6, 1 + FlaskChargesUsed/100)` (matching [CalcPerform.lua](../src/Modules/CalcPerform.lua#L2672)).
+     - Scale `flaskData.duration` by `(1 + FlaskDuration/100) / ((1 + FlaskRecoveryRate/100) * (1 + FlaskLifeRecoveryRate/100))` and `flaskData.chargesUsed` by `m_max(1e-6, 1 + FlaskChargesUsed/100)` (matching [CalcPerform.lua](../../src/Modules/CalcPerform.lua#L2672)).
 - **Tests:**
   - `Survivability` with `TotalEHP = 1e20` and `ChaosMaximumHitTaken = math.huge` returns a finite score `> 1e12` ranked by the smallest finite max hit.
-  - Deliberately update the existing endless-EHP spec in [TestBuildOptimizer_spec.lua](../spec/System/TestBuildOptimizer_spec.lua#L358) and record the change in [phase-decisions.md](./phase-decisions.md).
+  - Deliberately update the existing endless-EHP spec in [TestBuildOptimizer_spec.lua](../../spec/System/TestBuildOptimizer_spec.lua#L358) and record the change in [phase-decisions.md](../phase-decisions.md).
   - Unit test: Zealot's Oath + active Life Flask does not produce negative `recoveryRate`.
 
 ### [x] Increment 1.6: Fix `--metric FullDPS` and `--per-second` scoring
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`addGroupTotal` L163, `scoreOutput` L356, `newContext` L3679), [TestBuildOptimizer_spec.lua](../spec/System/TestBuildOptimizer_spec.lua#L513), [phase-decisions.md](./phase-decisions.md)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`addGroupTotal` L163, `scoreOutput` L356, `newContext` L3679), [TestBuildOptimizer_spec.lua](../../spec/System/TestBuildOptimizer_spec.lua#L513), [phase-decisions.md](../phase-decisions.md)
 - **Root causes:**
-  - `output.FullDPS` is only populated by `calcFullDPS` ([Calcs.lua](../src/Modules/Calcs.lua#L273)), and `addGroupTotal` only calls it when `group.includeInFullDPS and metaSpellCount(group) > 0`. Selecting `--metric FullDPS` (or `FullDPS` in [OptimizerTab.lua](../src/Classes/OptimizerTab.lua#L24)) for any normal skill evaluates `output.FullDPS == nil -> 0` and always fails.
+  - `output.FullDPS` is only populated by `calcFullDPS` ([Calcs.lua](../../src/Modules/Calcs.lua#L273)), and `addGroupTotal` only calls it when `group.includeInFullDPS and metaSpellCount(group) > 0`. Selecting `--metric FullDPS` (or `FullDPS` in [OptimizerTab.lua](../../src/Classes/OptimizerTab.lua#L24)) for any normal skill evaluates `output.FullDPS == nil -> 0` and always fails.
   - `--per-second` (L383) does not check `metric == "CombinedDPS" or metric == "AverageDamage"`, so `--per-second --metric TotalDPS` multiplies `TotalDPS` by `Speed` a second time.
-  - For `showAverage` skills with ailments, `output.CombinedDPS` holds `AverageDamage + ailmentDamage` (one full-duration instance, [CalcOffence.lua](../src/Modules/CalcOffence.lua#L6505)). Multiplying `CombinedDPS` by `TotalDPS / AverageDamage` (`= Speed`) inflates non-stacking Ignite by `IgniteDuration * Speed` and ignores `PoisonStacksMax`.
+  - For `showAverage` skills with ailments, `output.CombinedDPS` holds `AverageDamage + ailmentDamage` (one full-duration instance, [CalcOffence.lua](../../src/Modules/CalcOffence.lua#L6505)). Multiplying `CombinedDPS` by `TotalDPS / AverageDamage` (`= Speed`) inflates non-stacking Ignite by `IgniteDuration * Speed` and ignores `PoisonStacksMax`.
 - **Changes:**
   1. When `ctx.opts.metric == "FullDPS"`, enable `ctx.group.includeInFullDPS = true` if no group is included yet, and run `calcFullDPS` in `addGroupTotal` whenever `ctx.opts.metric == "FullDPS"` or `(group.includeInFullDPS and metaSpellCount(group) > 0)`.
   2. Gate `perSecond` on `metric == "CombinedDPS" or metric == "AverageDamage"`:
      - For `AverageDamage`: return `output.TotalDPS`.
-     - For `CombinedDPS` when `skillData.showAverage` and `not output.FullDPS`: compute true per-second combined DPS from the engine's own per-second outputs (`output.TotalDPS`, `output.TotalDotDPS`, and per-second extras such as `ImpaleDPS`, `VirulentBurstDPS`, `ShadeExplosionDPS`, `BacklashDPS`, `ThornsOnHitDPS`, scaled by `CullMultiplier * ReservationDpsMultiplier` matching [CalcOffence.lua](../src/Modules/CalcOffence.lua#L7063)).
-  3. Update the `D-020` assertion in [TestBuildOptimizer_spec.lua](../spec/System/TestBuildOptimizer_spec.lua#L513) and log the refinement in [phase-decisions.md](./phase-decisions.md).
+     - For `CombinedDPS` when `skillData.showAverage` and `not output.FullDPS`: compute true per-second combined DPS from the engine's own per-second outputs (`output.TotalDPS`, `output.TotalDotDPS`, and per-second extras such as `ImpaleDPS`, `VirulentBurstDPS`, `ShadeExplosionDPS`, `BacklashDPS`, `ThornsOnHitDPS`, scaled by `CullMultiplier * ReservationDpsMultiplier` matching [CalcOffence.lua](../../src/Modules/CalcOffence.lua#L7063)).
+  3. Update the `D-020` assertion in [TestBuildOptimizer_spec.lua](../../spec/System/TestBuildOptimizer_spec.lua#L513) and log the refinement in [phase-decisions.md](../phase-decisions.md).
 - **Tests:**
   - `metric = "FullDPS"` on `Spark` succeeds with `result.score == mainOutput.FullDPS > 0`.
   - `perSecond = true, metric = "TotalDPS"` on `Volatile Dead` equals `output.TotalDPS` (no double `Speed` scaling).
@@ -158,11 +158,11 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
 ## Phase 2 - Passive Tree & Parallel Worker Correctness
 
 ### [x] Increment 2.1: Weapon-set budget safety in `growTree`/`refineTree`, `isMultipleChoiceOption` handling, and `optimizeWeaponSets` root protection
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`growTree` L2184, `refineTree` L2388, `optimizeWeaponSets` L3079)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`growTree` L2184, `refineTree` L2388, `optimizeWeaponSets` L3079)
 - **Root causes:**
-  - In Round 2, normal allocation (`spec.allocMode = 0`) off a weapon-set branch promotes the entire weapon-set branch to `allocMode = 0` ([GetEffectiveAllocationPath](../src/Classes/PassiveSpec.lua#L961)), costing `1 + promotedCount` budget points while `node.pathDist == 1`. Neither `growTree` nor `refineTree` accounts for this, allowing passive point budget overflow.
+  - In Round 2, normal allocation (`spec.allocMode = 0`) off a weapon-set branch promotes the entire weapon-set branch to `allocMode = 0` ([GetEffectiveAllocationPath](../../src/Classes/PassiveSpec.lua#L961)), costing `1 + promotedCount` budget points while `node.pathDist == 1`. Neither `growTree` nor `refineTree` accounts for this, allowing passive point budget overflow.
   - `refineTree` also wastes attempts pruning weapon-set branches that free `0` budget points when `set1Used == set2Used`.
-  - Free ascendancy `isMultipleChoiceOption` nodes ([CountAllocNodes](../src/Classes/PassiveSpec.lua#L1068), e.g., `Acolyte of Chayula`'s `Choice of Power`) cost `0` points: allocating one triggers `remainingAfter >= remaining -> break` (L2377) leaving remaining ascendancy points unspent, and if `remaining == 0` it is never evaluated at all (L2194).
+  - Free ascendancy `isMultipleChoiceOption` nodes ([CountAllocNodes](../../src/Classes/PassiveSpec.lua#L1068), e.g., `Acolyte of Chayula`'s `Choice of Power`) cost `0` points: allocating one triggers `remainingAfter >= remaining -> break` (L2377) leaving remaining ascendancy points unspent, and if `remaining == 0` it is never evaluated at all (L2194).
   - In `optimizeWeaponSets` (L3079), `convertToSet1` can convert the normal leaf node that `best.path` branches off of into `allocMode = 1`, invalidating `best.path` for set 2 and forcing an undo + early `break`.
 - **Changes:**
   1. Add `effectivePathAndBudgetCost(spec, node, ascendancy)` using `spec:GetEffectiveAllocationPath(node)` and computing the exact net delta in `used - m_min(set1Used, set2Used)` (accounting for promoted weapon-set nodes and `0`-cost `isMultipleChoiceOption` nodes).
@@ -175,20 +175,20 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - `Acolyte of Chayula` ascendancy spec asserting all 8 ascendancy points and the free multiple-choice option are allocated.
 
 ### [x] Increment 2.2: Preserve attribute `hashOverrides` across parallel tree workers
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`searchTree` L2495, `RunTreeVariant` L2517), [OptimizeBuild.lua](../src/OptimizeBuild.lua#L194)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`searchTree` L2495, `RunTreeVariant` L2517), [OptimizeBuild.lua](../../src/OptimizeBuild.lua#L194)
 - **Root cause:** `RunTreeVariant` returns only `allocatedNodeIds(build.spec)`, and `searchTree` (L2498) wipes `state.hashOverrides = { }`. Restored attribute nodes become unswitched (0 stats), making the parent score a broken tree and falsely reject winning worker trees.
 - **Changes:**
   1. Add `attributeAssignments(spec)` returning `{ [nodeId] = optionIndex }` for all `spec.hashOverrides`.
-  2. Return `score, allocatedNodeIds(build.spec), attributeAssignments(build.spec)` from `RunTreeVariant`, and serialize `attrs` in [OptimizeBuild.lua](../src/OptimizeBuild.lua#L194).
+  2. Return `score, allocatedNodeIds(build.spec), attributeAssignments(build.spec)` from `RunTreeVariant`, and serialize `attrs` in [OptimizeBuild.lua](../../src/OptimizeBuild.lua#L194).
   3. In `searchTree`, keep `base.hashOverrides` and apply `switchAttributeNode(spec, id, idx)` for each `(id, idx)` in `result.attrs` (defaulting any allocated `isAttribute` node missing from `result.attrs` to `1` for backward compatibility) followed by `spec:BuildAllDependsAndPaths()`.
 - **Tests:**
   - Mock `spawnWorker` calling `optimizer.RunTreeVariant` in-process and asserting the parent's re-evaluated score matches the worker's score within `1e-6`.
 
 ### [x] Increment 2.3: Fix radius-jewel & non-determinism bugs in `cache[node.modKey]`
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`growTree` L2218, `optimizeWeaponSets` L3025)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`growTree` L2218, `optimizeWeaponSets` L3025)
 - **Root cause:** Caching single-node gain solely by `node.modKey` ignores radius jewels (`Time-Lost`, `Against the Darkness`), conflates `Notable` vs `Normal` (`Multiplier:AllocatedNotable`, `applyToArmour`), and depends on unsorted `pairs(spec.nodes)` iteration order.
 - **Changes:**
-  1. Add `radiusAffectedNodes(spec, itemsTab)` collecting all `nodeId`s inside the effective radius of any currently allocated radius jewel (using `data.resolveTimeLostRadiusIndex` matching [CalcSetup.lua](../src/Modules/CalcSetup.lua#L1367)).
+  1. Add `radiusAffectedNodes(spec, itemsTab)` collecting all `nodeId`s inside the effective radius of any currently allocated radius jewel (using `data.resolveTimeLostRadiusIndex` matching [CalcSetup.lua](../../src/Modules/CalcSetup.lua#L1367)).
   2. Collect and sort `nodes` by `a.id < b.id` *before* evaluating single-node gains in both `growTree` and `optimizeWeaponSets`.
   3. Key `cache` by `"node:" .. id` for sockets and radius-affected nodes, and by `(node.type or "") .. "|" .. (node.applyToArmour and "1|" or "") .. node.modKey` otherwise.
 - **Tests:**
@@ -199,7 +199,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
 ## Phase 3 - Attribute Feasibility, `QuickXplain` Group Testing, and Aux/Support Synergies
 
 ### [x] Increment 3.1: Fix `assignAttributes` & `repairGemRequirements` (repairGemRequirements done; assignAttributes redesign deferred to 3.2 — see D-054)
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`assignAttributes` L2609, `repairGemRequirements` L2717)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`assignAttributes` L2609, `repairGemRequirements` L2717)
 - **Root causes:**
   - `assignAttributes` runs `setAll(1/2/3)` with the `1e-12` unmet-attribute penalty active. If a Dex-scaling build needs just +10 Str, `setAll(Str)` wins by `10^12`x and all surplus attribute nodes remain stranded on Str.
   - `repairGemRequirements` compares raw `gemInstance["req"..attr] > have`, ignoring `reqMultGem`, Jarngreipr, and Gemling, and completely missing cumulative PoE2 `+5` `Support Gems` requirements.
@@ -213,7 +213,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - Aux build exceeding Int via cumulative blue support gems: `repairGemRequirements` trims aux supports until feasible.
 
 ### [x] Increment 3.2: Smooth / reassignable-budget attribute feasibility in `scoreOutput` (investigated; smooth feasibility reverted — augment limitId count fix shipped instead, see D-055)
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`scoreOutput` L356, `runRound` L3998, `search` L4084), [phase-decisions.md](./phase-decisions.md)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`scoreOutput` L356, `runRound` L3998, `search` L4084), [phase-decisions.md](../phase-decisions.md)
 - **Design (refining `D-031`):**
   - Mid-search (before `assignAttributes` runs at the end of a round), a hard `1e-12` cliff rejects +50% DPS gear/unique/support upgrades that only need +10 of a secondary attribute even when 15-25 allocated `isAttribute` nodes can be reassigned for free.
   - Compute `neededNodes` to cover shortfalls and `spareNodes` from allocated `isAttribute` nodes on attributes with positive surplus (`>= 5` base per node).
@@ -228,7 +228,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - `D-031` invariant preserved: a feasible restart outranks a higher-DPS unrepairably-unmet restart.
 
 ### [~] Increment 3.3: Replace `shrink` with `maxSize`-bounded `QuickXplain` + fix `optimizeSupports` `idleCombo` (deferred — see D-056: QuickXplain spanning branch too risky unverified in 3 hot paths, O(N²) already budget-capped, idle Round-2+ fix needs a new eval pass)
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`shrink` L479, `optimizeSupports` L920, `craftAffixes` L1244, `growTree` L2296)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`shrink` L479, `optimizeSupports` L920, `craftAffixes` L1244, `growTree` L2296)
 - **Root causes:**
   - `shrink` tests only complements (never chunks) and blows up to `O(N^2)` in survivability mode when ~200 small idle nodes contribute additive rounding slivers summing to `all`.
   - In `optimizeSupports`, `with(idle)` sockets 50-150 supports at once, overflowing PoE2's `+5` support attribute requirement (tripping `1e-12`) or Spirit (`-1`); `combo` is merged without checking `sharesFamily`; and `idle` is empty in Round 2+ because `ctx.multiStart` is `false`.
@@ -246,7 +246,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - Spec verifying `idleCombo` works on feasible builds and never leaves two same-family supports socketed.
 
 ### [x] Increment 3.4: Fix `optimizeAuxSkills` Spirit-blocked opportunity-cost comparison & `cur == -1` crafting (D-057; implemented `0cda71ddc`, but the Spirit-blocked path is not exercisable with current build data — no discriminating spec constructible, like Increment 1.4/D-048; existing aux specs stay green)
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`craftAffixes` L1277, `optimizeAuxSkills` L2061)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`craftAffixes` L1277, `optimizeAuxSkills` L2061)
 - **Root causes:**
   - While `blocked` overspends Spirit (`cur == -1`), `craftAffixes` Pass 1 ejects every non-Spirit affix (`score == -1 == cur`) into `idle`, leaving a 1-affix item under `--no-combos` and wasting a full rescan under `--combos`.
   - In Round 1 (`Body Armour`/`Amulet` empty), comparing `score` (new 6-affix Amulet + `blocked`) against `bestScore` (empty Amulet + `best`) is trivially true even when `blocked` has negative opportunity cost vs. a DPS prefix.
@@ -262,8 +262,8 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
 ## Phase 4 - Engine-Level Speedups (`fastEnv` / `accelerate` & Tree Caching)
 
 ### [~] Increment 4.1: Wire PoB's existing `fastEnv` / `accelerate` path into `calcOutput` (D-058: investigated, REVERTED — full infrastructure built and verified bit-identical, but A/B benchmarks across 3 builds show zero-to-negative speedup; the tables `accelerate` preserves are not the optimizer's bottleneck. No code lands.)
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`calcOutput` L171, `sync` L516, hot loops in `optimizeSupports`, `craftAffixes`, `optimizeRunes`, `growTree`, `refineTree`)
-- **Design (no engine modifications needed; reuses [Calcs.lua](../src/Modules/Calcs.lua#L119) & [CalcSetup.lua](../src/Modules/CalcSetup.lua#L523)):**
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`calcOutput` L171, `sync` L516, hot loops in `optimizeSupports`, `craftAffixes`, `optimizeRunes`, `growTree`, `refineTree`)
+- **Design (no engine modifications needed; reuses [Calcs.lua](../../src/Modules/Calcs.lua#L119) & [CalcSetup.lua](../../src/Modules/CalcSetup.lua#L523)):**
   - Add `withAccelerate(ctx, flags, fn)` managing `ctx.fast = { env = nil, flags = flags }`, clearing `ctx.fast` on exit and inside every mutator (`sync`, `equip`, `unequip`, `setSocketJewel`, `setConfig`, `RestoreUndoState`).
   - In `calcOutput`, when `ctx.fast` is active and `base.signature == signature`, pass `{ cachedPlayerDB = base.player, cachedEnemyDB = base.enemy, cachedMinionDB = base.minion, env = ctx.fast.env, accelerate = ctx.fast.env and ctx.fast.flags or nil }` to `initEnv`, set `env.override = copyTable(override or { }, true)`, and save `ctx.fast.env = env`.
   - **Strict safety allow-lists (fall back to unaccelerated `initEnv` otherwise):**
@@ -275,7 +275,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
   - Record wall-clock speedup on the 3 benchmark skills.
 
 ### [~] Increment 4.2: Batch zero-`modKey` pruning across `growTree` steps + eliminate duplicate combo eval (D-059: DEFERRED — the single-batch "gain==0 ⇒ every member 0" inference is unsound under cancellation (negative-value tree nodes exist), verifiedGain reuse needs deep tracing of the highest-risk function for a small win, and Phase 4's speedup premise was falsified by D-058. Re-evaluate only if a profile shows growTree evals dominating.)
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`growTree` L2184, L2317, L2338)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`growTree` L2184, L2317, L2338)
 - **Changes:**
   1. Maintain `prevZeroKeys` (non-socket, non-radius cache keys that scored `0` on the previous step) and one representative node per key (`prevZeroNodes`).
   2. On step `steps > 0`, when the previous step allocated no `Keystone`, no `Socket`, and `steps % 8 ~= 0`, run **1 single batch eval** `eval(ctx, { addNodes = prevZeroNodes }) - base`. If exact `0`, pre-seed `cache[key] = 0` for all `key in prevZeroKeys` (~40-60% fewer tree evals). Otherwise clear `prevZeroKeys` and evaluate normally.
@@ -290,7 +290,7 @@ Small, self-contained fixes that eliminate illegal items, corrupted evaluations,
 Because Phase 4's engine speedup candidates were rejected (`D-058`, `D-059`), there is no automatic speedup budget to absorb extra evaluations. Every Phase 5 change (`5.1`-`5.4`) is gated by the Increment `5.0` proof harness: it must achieve `newScore >= baseline` across all recorded fixtures, pass any diversity assertions, and stay within the harness wall-clock / eval budget.
 
 ### [x] Increment 5.0: Multi-fixture proof harness (`D-060` option a; implemented, see D-063)
-- **Target:** [TestBuildOptimizer_spec.lua](../spec/System/TestBuildOptimizer_spec.lua) (or a dedicated `spec/System/TestBuildOptimizerHarness_spec.lua` + fixture helper)
+- **Target:** [TestBuildOptimizer_spec.lua](../../spec/System/TestBuildOptimizer_spec.lua) (or a dedicated `spec/System/TestBuildOptimizerHarness_spec.lua` + fixture helper)
 - **Changes:**
   1. Add a compact suite of deterministic build fixtures covering:
      - **Attack** (weapon/crit/attack-speed sensitive)
@@ -306,7 +306,7 @@ Because Phase 4's engine speedup candidates were rejected (`D-058`, `D-059`), th
 
 ### [x] Increment 5.1: Better base diversity in `rankBases` + 1-for-1 swap polishing in `craftAffixes`
 - **Landed:** all four sub-changes kept; harness isolation in `D-064`. The uniques fixture baseline was deliberately re-recorded (the implicit-key trajectory costs it 0.22%; the alternative configuration costs ehp 6.5%).
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`craftAffixes` L1287, `rankBases` L1673)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`craftAffixes` L1287, `rankBases` L1673)
 - **Changes:**
   1. In `rankBases`:
      - **Weapons:** Within viable weapon types (`score > 0` or tied with `result[1].score`), include the top bare-score base plus the highest `CritChanceBase`, highest `AttackRateBase`, and top distinct non-empty `base.implicit` base (bounded by `m_max(baseCandidates, 4)`).
@@ -319,7 +319,7 @@ Because Phase 4's engine speedup candidates were rejected (`D-058`, `D-059`), th
 
 ### [x] Increment 5.2: Complete unique weapon & pair coverage + meta-spell Round-2 swap (D-065: 5.2a–d landed; jewel-pair pass deferred — no pair jewels in current data)
 - **Landed:** topUniques 1H/2H seeding (`de829422f`); Weapon 1 unique-pair anchor with 2H off-hand clearing (`dddd887b6`); `optimizeWeaponPair` shared by main + swap slots (`12e7e9b59`); meta-spell Round-2 swap/removal + mainActiveSkill reset (`8b9e82b2e`). Jewel-pair pass deferred: the uniqueDB has four unique jewels (two Timeless sharing the Historic limit-1, no pair synergy in the others; Forbidden Flame/Flesh not in data) — structurally zero, A7 precedent. Targeted 1H-vs-2H/jewel-pair specs skipped as data-dependent; harness + the uniques-allowed spec are the gate.
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`bestItemForSlot` L1925, `optimizeWeapons` L2027, `optimizeUniquePairs` L2172, `optimizeWeaponSets` L3474, `optimizeMetaSpell` L4347)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`bestItemForSlot` L1925, `optimizeWeapons` L2027, `optimizeUniquePairs` L2172, `optimizeWeaponSets` L3474, `optimizeMetaSpell` L4347)
 - **Changes:**
   1. Return `topUniques` (leading rune-optimized 1H unique and leading 2H unique for `Weapon 1`) from `bestItemForSlot` and include both in `optimizeWeapons`'s `candidates`, so 1H uniques + off-hands compete fairly against 2H weapons.
   2. In `optimizeUniquePairs`:
@@ -329,9 +329,19 @@ Because Phase 4's engine speedup candidates were rejected (`D-058`, `D-059`), th
   4. In `optimizeMetaSpell` (L4347): in Round 2+, allow swapping or removing an existing secondary Spell if `FullDPS` improves, and reset `group.mainActiveSkill = 1` before calling `select(skillId)`.
 - **Tests:**
   - Proof harness (`5.0`) stays `newScore >= baseline` across all fixtures, plus targeted specs for 1H+offhand unique vs 2H unique and jewel-pair allocation.
+- **Post-landing review (2026-12-17), open defects in 5.2 and D-066.** The first three were checked against the code; the reviewer confirmed 4–9 by probe or trace. Lines refer to `5728abfa8`.
+  1. **Bug, 5.2b (monotonicity):** with a 2H `Weapon 1` anchor, `equip()` → `PopulateSlots()` (`ItemSlotControl.lua:132`) clears the invalid off hand *before* `savedOff = unequip(ctx, "Weapon 2")` (`BuildOptimizer.lua:2346`), so `savedOff` is nil and the off hand is lost. `uniqueCount` isn't decremented and `cur` goes stale. Fix: read `equippedItem(ctx, "Weapon 2")` before equipping the anchor, and decide with `IsItemValidForSlot` rather than `tags.twohand`.
+  2. **Bug, D-066 (engine):** `checkType` (`CalcActiveSkill.lua:370`) uses the slot type for *every* `"None"` weaponData. Caster staves (17 of 48 `staff.lua` bases aren't Warstaff), wands and sceptres have no weapon table, so a caster `Staff` now satisfies Quarterstaff-only skills: a probe enables Falling Thunder with an Ashen Staff. Fix: substitute the slot type only for `TrapTool`.
+  3. **Risk, D-066 (engine):** the off-hand disable branch (`CalcActiveSkill.lua:602`) is now limited to `DualWieldOnly` for all skills, so a mismatched off hand no longer disables a weaponTypes skill. A probe shows Viper Strike with Kris Knife + Shortsword is now enabled, main hand only. An empty off hand never reached that branch (`weaponData2 = {}`), so trap throws didn't need the change. Fix: revert once (2) lands, or pin the intended rule with a spec.
+  4. **Bug, 5.2b:** the `Weapon 2` partner cache is filled under the original main hand, so a 2H anchor + shield pair can be scored (`CalcSetup.lua:1299` only drops the off hand for `repSlotName == "Weapon 1"`). On commit, `PopulateSlots` drops the shield. Fix: skip partners that fail `IsItemValidForSlot` under the anchor.
+  5. **Risk, 5.2b:** bows (and Giant's Blood-style 2H) carry `tags.twohand`, so a valid quiver is removed and never restored. Same fix as (1).
+  6. **Risk, 5.2c:** the swap set commits its best pair even when the score is ≤ `startScore` (`BuildOptimizer.lua:2219`, via `:3687`). The old code required `better(score, cur)`, which matches the "bare Aegis Quarterstaff" swap in D-066. Fix: a strict-gain gate for the swap caller.
+  7. **Risk, 5.2a:** when `bestMain` is a unique, it appears twice in `candidates` (`:2186-2192`), which wastes a `weaponCombos` slot. Fix: skip it in `topUniques`.
+  8. **Risk, 5.2d:** the Round-2 removal/replace pass scores before `group.includeInFullDPS = true` (`:4570-4613`). It can accept a removal that raises the selected skill's DPS but lowers group Full DPS. Fix: set the flag before `cur = eval(ctx)`.
+  9. **Test gap:** no spec fails if 1, 4, 5 or 6 break (`uniques.score >= rares.score` is guaranteed by the round rollback). The Round-2 meta path never runs (`rounds = 1` in both meta specs), and nothing covers the `uniquesForSlot` weaponTypes filter or the off-hand rule.
 
 ### [ ] Increment 5.3: Passive tree search upgrades (`isAttribute` valuation, incremental cluster pathing + sub-clusters, Steiner rewiring)
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`growTree` L2598, `refineTree` L2840)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`growTree` L2598, `refineTree` L2840)
 - **Changes:**
   1. **`isAttribute` single-node valuation:** Once per `growTree` step (3 evals), evaluate a representative unallocated `isAttribute` node's 3 options (`Str`, `Dex`, `Int` via `node.options[i]`), assign `value[attrNode] = m_max(0, gainStr, gainDex, gainInt)`, and set `spec.attributeIndex` to the winning attribute (or largest attribute shortfall when unmet) before `AllocNode`.
   2. **Incremental cluster pathing + prefix sub-clusters:** Replace `union(node.path)` in `growTree` with a greedy Prim/Steiner BFS from `spec.allocNodes U chosenSet`, eliminating double-counted entry arms on multi-entry wheels and offering the highest-rate prefix sub-cluster alongside the full cluster (preserve `D-062` `#14.2` `verifiedGain` reuse).
@@ -342,7 +352,7 @@ Because Phase 4's engine speedup candidates were rejected (`D-058`, `D-059`), th
   - Proof harness (`5.0`) confirms no allocation regression (`newScore >= baseline`).
 
 ### [ ] Increment 5.4: Real restart diversity & unique-pass fresh-tree fork
-- **Target:** [BuildOptimizer.lua](../src/Modules/BuildOptimizer.lua) (`treeStep` L4318, `startContext` L4680)
+- **Target:** [BuildOptimizer.lua](../../src/Modules/BuildOptimizer.lua) (`treeStep` L4318, `startContext` L4680)
 - **Changes:**
   1. Clamp `ctx.treeScale = m_max(0.4, 1 - 0.05 * perturb)` in `startContext`.
   2. When `used > 0` and `perturb > 0`:
@@ -357,19 +367,19 @@ Because Phase 4's engine speedup candidates were rejected (`D-058`, `D-059`), th
 ## Phase 6 - CLI, SubScript, UI, and Documentation Polish
 
 ### [x] Increment 6.1: Harden `OptimizeBuild.lua`, `OptimizeBuild.py`, `OptimizerSubScript.lua`, and docs (D-061: implemented — strict `valueOpts` flag allow-list (unknown `--flag` exits 2), `--approx >= 0` validation, `serialise` NaN/inf guard, `OptimizeBuild.py` `option()` IndexError guard, `OptimizerSubScript` pin forwarding + rare-only-pass skip when pinned, docs CLI/UI-parity note. TestOptimizerTab_spec 5/0/0/0. Steiner-rewiring doc note omitted because 5.3 was deferred (D-060).)
-- **Target:** [OptimizeBuild.lua](../src/OptimizeBuild.lua), [OptimizeBuild.py](../src/OptimizeBuild.py), [OptimizerSubScript.lua](../src/OptimizerSubScript.lua), [buildOptimizer.md](./buildOptimizer.md)
+- **Target:** [OptimizeBuild.lua](../../src/OptimizeBuild.lua), [OptimizeBuild.py](../../src/OptimizeBuild.py), [OptimizerSubScript.lua](../../src/OptimizerSubScript.lua), [buildOptimizer.md](../buildOptimizer.md)
 - **Changes:**
-  1. In [OptimizeBuild.lua](../src/OptimizeBuild.lua#L68):
+  1. In [OptimizeBuild.lua](../../src/OptimizeBuild.lua#L68):
      - Add an explicit `valueOpts` allow-list; exit `2` with an error message on unknown `--<flag>` instead of silently consuming the next argument.
      - Validate `--approx` kill rate is `>= 0`.
      - Guard `serialise` (L167) against `NaN` and `+/-math.huge` so `dofile` never parses bare `inf`/`nan` as `nil`.
      - In `spawnWorker`'s `wait()` (L296), refresh `lastProgress` while reading worker output (or pause the silence watchdog during `wait()`) and clean up `.job` / `.job.result` in a `pcall` cleanup path.
-  2. In [OptimizeBuild.py](../src/OptimizeBuild.py#L238): guard `option(name, default)` against missing trailing values (`IndexError`).
-  3. In [OptimizerSubScript.lua](../src/OptimizerSubScript.lua#L56): capture `local ok, pinOrErr = optimizer.SetupCharacter(build, setup)`, set `options.pin = pinOrErr`, and skip the rare-only pass when `options.pin and options.pin.slotName and options.uniques` (matching [OptimizeBuild.lua](../src/OptimizeBuild.lua#L225)).
-  4. Update [buildOptimizer.md](./buildOptimizer.md) to reflect updated behavior (attribute feasibility, `QuickXplain` combo search, Steiner rewiring, CLI/UI parity).
+  2. In [OptimizeBuild.py](../../src/OptimizeBuild.py#L238): guard `option(name, default)` against missing trailing values (`IndexError`).
+  3. In [OptimizerSubScript.lua](../../src/OptimizerSubScript.lua#L56): capture `local ok, pinOrErr = optimizer.SetupCharacter(build, setup)`, set `options.pin = pinOrErr`, and skip the rare-only pass when `options.pin and options.pin.slotName and options.uniques` (matching [OptimizeBuild.lua](../../src/OptimizeBuild.lua#L225)).
+  4. Update [buildOptimizer.md](../buildOptimizer.md) to reflect updated behavior (attribute feasibility, `QuickXplain` combo search, Steiner rewiring, CLI/UI parity).
 - **Tests:**
   - CLI smoke test: unknown `--no-combo` exits `2` with an error message.
-  - [TestOptimizerTab_spec.lua](../spec/System/TestOptimizerTab_spec.lua) green + `OptimizerSubScript` `pin` forwarding verified.
+  - [TestOptimizerTab_spec.lua](../../spec/System/TestOptimizerTab_spec.lua) green + `OptimizerSubScript` `pin` forwarding verified.
 
 ---
 
@@ -377,8 +387,8 @@ Because Phase 4's engine speedup candidates were rejected (`D-058`, `D-059`), th
 
 | Phase | Dependencies | Primary Risk | Mitigation |
 | --- | --- | --- | --- |
-| **Phase 1** (Inc 1.1-1.6) | None | Inc 1.1 (`makeRare` implicits), Inc 1.5 (`Survivability`), and Inc 1.6 (`--per-second`) shift scores and 2 existing spec assertions | Update those 2 specs deliberately with [phase-decisions.md](./phase-decisions.md) entries; verify `reload_check_driver.py` stays 0 diff |
-| **Phase 2** (Inc 2.1-2.3) | None | Weapon-set promotion cost must match [PassiveSpec.lua](../src/Classes/PassiveSpec.lua#L961) exactly | Hard invariant check `remainingPoints(ctx, false) >= 0` after `AllocNode` |
+| **Phase 1** (Inc 1.1-1.6) | None | Inc 1.1 (`makeRare` implicits), Inc 1.5 (`Survivability`), and Inc 1.6 (`--per-second`) shift scores and 2 existing spec assertions | Update those 2 specs deliberately with [phase-decisions.md](../phase-decisions.md) entries; verify `reload_check_driver.py` stays 0 diff |
+| **Phase 2** (Inc 2.1-2.3) | None | Weapon-set promotion cost must match [PassiveSpec.lua](../../src/Classes/PassiveSpec.lua#L961) exactly | Hard invariant check `remainingPoints(ctx, false) >= 0` after `AllocNode` |
 | **Phase 3** (Inc 3.1-3.4) | Inc 1.2 & Inc 1.4 | Virtual/smooth attribute budget must not regress `D-031` feasibility | Enforce `ctx.strictAttrs = true` at end-of-round and restart ranking |
 | **Phase 4** (Inc 4.1-4.2) | Inc 2.3 | Stale `fastEnv` leak across mutations or missed side-effect flag | Conservative allow-list (`_fastTreeSafe`), invalidate `ctx.fast` in every mutator, bit-identical equivalence spec |
 | **Phase 5** (Inc 5.0-5.4) | Phases 1-3, 6 (`D-060` a) | Extra candidates regressing local optima or wall-clock time without Phase 4 speedup (`D-058`) | Gate every `5.x` increment on Increment `5.0`'s multi-fixture proof harness (`newScore >= baseline` + eval/wall-clock budget) |

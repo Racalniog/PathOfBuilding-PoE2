@@ -539,7 +539,7 @@ second) and damage as the only score.
 Every result is identical to the earlier runs of the same build, to the last digit. The approximations
 so far only cover defence and recovery, and the new defence mechanics don't change damage. Damage
 approximations, such as Elemental Infusion and Archon uptime, are the next step of the
-[calculation gaps plan](calculationGapsPlan.md).
+[calculation gaps plan](archive/calculationGapsPlan.md).
 
 ## Runs on the full engine
 
@@ -572,7 +572,7 @@ Elemental Infusions, charges, ailments, Thorns and the second approximation pass
 - **The drops are search variance, not lost damage.** The earlier Comet and Stormweaver builds still
   calculate to 84.1M, 74.2M and 47.6M on the full engine; the optimizer simply didn't find them again.
   With more options, its greedy search can end in a weaker local optimum. See the optimizer item in
-  the [calculation gaps plan](calculationGapsPlan.md).
+  the [calculation gaps plan](archive/calculationGapsPlan.md).
 
 ## Skills from items and the tree
 
@@ -582,7 +582,7 @@ second). The optimiser equips the unique (or allocates the node) and keeps it fo
 
 1. **Baseline**: all 101 skills that are not also gems, 8 classes, level 95, no search: 39 deal damage with a bare character.
 2. **Screen** (66 runs, `--rounds 1 --tree-width 1 --no-combos`, tree skills rares only): 47 scored, 19 stopped with "The skill deals no damage in
-   this setup" (auras, buffs, utility, and the skills the [calculation gaps plan](calculationGapsPlan.md) lists under *Skills from items and the tree
+   this setup" (auras, buffs, utility, and the skills the [calculation gaps plan](archive/calculationGapsPlan.md) lists under *Skills from items and the tree
    without damage*). Item skills ran on one class chosen by skill type where the baseline didn't name one.
 3. **Full runs** (24 runs): the best eight of the screen, default search, `--unique-variants`, three runs each. All three runs of every skill scored
    exactly the same.
@@ -610,7 +610,7 @@ None of them comes near the gem builds above (Blood Mage Hexblast 164M with uniq
 The 157 skills no earlier run had tried were screened (level 95, one class each, rares only): 123 scored, 34 failed with "the skill deals no damage in
 this setup" (except the three grenades, which hit the watchdog). The best-scoring skills were Meta skills - Pounce 42.2M, Lightning Warp 35.1M,
 Blasphemy 30.0M, Spell Totem 27.7M, Animus Splinters 23.4M, Mortar Cannon 22.1M, the Invocations and others - built around the same Detonate Dead, Hexblast
-and Profane Ritual Spells and saying nothing about the skill; Lightning Warp in particular is suspect (see the [calculation gaps plan](calculationGapsPlan.md)).
+and Profane Ritual Spells and saying nothing about the skill; Lightning Warp in particular is suspect (see the [calculation gaps plan](archive/calculationGapsPlan.md)).
 None of them is built at full depth. The 10 genuine non-meta skills that scored are built below.
 
 Screen numbers (rares only, one round, kept separate from the full runs): Skyfall 21.08M, Snap 20.96M, Oil Barrage 16.30M, Bone Cage 16.29M, Flame
@@ -635,7 +635,7 @@ three runs of every skill scored exactly the same.
 By with-uniques score the order is 1 Skyfall 81.2M, 2 Bone Cage 55.7M, 3 Coiling Bolts 42.0M, 4 Rapid Shot 33.8M, 5 Flicker Strike 33.4M, 6 Oil Barrage
 32.6M, 7 Flame Breath 32.2M, 8 Snap 25.8M, 9 Devour 22.8M, 10 Walking Calamity 22.5M. Snap is where uniques add least (+3.9M); Skyfall, which the screen
 gave 21.1M, jumps most with the full search, to 61.7M rares-only and 81.2M with uniques. Even the best of the ten stays well short of the gem builds
-above (Blood Mage Hexblast 164M with uniques). The 34-failed-skills cause is in the [calculation gaps plan](calculationGapsPlan.md).
+above (Blood Mage Hexblast 164M with uniques). The 34-failed-skills cause is in the [calculation gaps plan](archive/calculationGapsPlan.md).
 
 ### Never-tried missing-combo batch (November 2026)
 

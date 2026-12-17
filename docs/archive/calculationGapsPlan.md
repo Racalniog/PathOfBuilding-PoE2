@@ -1,11 +1,13 @@
 # Plan: closing the calculation gaps in PoB2
 
-> **2026-12-08:** the forward-looking plan is now [phase2-phase3-plan.md](phase2-phase3-plan.md)
-> (Phase 2 + Phase 3 only, per user direction). This document remains the historical record; its
-> "Remaining tasks" sections are superseded.
+> **2026-12-17:** the forward-looking plan is
+> [Re-measure and forward plan, 1.0 era](#re-measure-and-forward-plan-10-era-2026-12-17) below. It
+> covers the 1.0 tree, the upstream 1.0 data export, items, gems, tree mechanics and dead mods.
+> [phase2-phase3-plan.md](phase2-phase3-plan.md) (2026-12-08) and the "Remaining tasks" sections of
+> this document are the historical record.
 
 Path of Building for PoE2 cannot yet calculate a large share of the game's modifiers. A modifier the
-engine can't read is worth nothing to the calculation, and so also to the [build optimizer](buildOptimizer.md),
+engine can't read is worth nothing to the calculation, and so also to the [build optimizer](../buildOptimizer.md),
 however strong it is in the game. This plan measures the gaps, sorts them by what it takes to close
 them, and sets out the work in phases: real calculations first, an approximation model only for
 what can't be calculated exactly.
@@ -24,7 +26,7 @@ window's findings should move at least one of them forward:
 3. **Tankiest build** — the highest survivable build (effective HP / max hit taken), which today
    trades its damage away entirely.
 
-First results exist for all three in [buildOptimizerRuns.md](buildOptimizerRuns.md) (Best builds
+First results exist for all three in [buildOptimizerRuns.md](../buildOptimizerRuns.md) (Best builds
 overall: Blood Mage Hexblast; Tankiest builds: Titan Earthquake at survivability weight 1), but the
 goal is standing, not finished: the tankiest list is damage-free by construction, "overall best"
 has no canonical weight yet, and EHP is a hit pool, so recovery only counts through the `--recovery`
@@ -32,11 +34,218 @@ term — closing the recovery, Guard and defence gaps above is what raises these
 
 *Update (December 2026, unrun-skills batch):* the highest-DPS target moved — Hand of Chayula / Witch / Blood Mage
 scored 193.15M with uniques at level 95 (above Hexblast's 164.4M), documented in
-[buildOptimizerRuns.md](buildOptimizerRuns.md#unrun-skills-batch-december-2026).
+[buildOptimizerRuns.md](../buildOptimizerRuns.md#unrun-skills-batch-december-2026).
+
+## Re-measure and forward plan, 1.0 era (2026-12-17)
+
+**This section is the forward plan.** It supersedes the "Remaining tasks" sections below and the
+"no clean wiring left" conclusion of [phase2-phase3-plan.md](phase2-phase3-plan.md), which was true
+for the pre-1.0 data and is not true any more. The two things that changed are the 1.0 passive tree
+(merged here from upstream `2c47c3403`) and the 1.0 data export in `upstream/dev` (`d6633d642`),
+which this branch doesn't have yet.
+
+### What the census says now
+
+The table counts entries with at least one line the engine can't read. "Fork" is `build-optimizer`
+at `5728abfa8`. "Upstream" is `upstream/dev` at `3d6df1a66` (release 0.26.0, 127 commits ahead of
+the merge base `97b8e1d34`). Both "now" columns come from one portable copy of `CalcGaps.lua` (no
+optimizer dependency, so it also runs on upstream). The November column is from the optimizer's
+`CoverageReport`, which groups tree nodes a little differently.
+
+| Data | Nov 2026 | Fork now | Upstream now (1.0 data) |
+|---|---:|---:|---:|
+| Keystones | 10 of 33 | 12 of 38 | 15 of 38 |
+| Ascendancy passives | 74 of 404 | 105 of 506 | 108 of 506 |
+| Notables | 207 of 984 | 296 of 1,066 | 311 of 1,066 |
+| Small passives | 186 of 3,074 | 276 of 3,812 | 279 of 3,812 |
+| Unique items | 210 of 443 | 166 of 443 | 206 of 443 |
+| Item affixes | 118 of 2,550 | 63 of 2,550 | 143 of 2,672 |
+| Jewel affixes | 14 of 377 | 10 of 377 | 25 of 398 |
+| Flask affixes | 24 of 78 | 24 of 78 | 24 of 78 |
+| Charm affixes | 25 of 51 | 19 of 51 | 19 of 51 |
+| Desecrated affixes | 55 of 388 | 22 of 388 | 85 of 443 |
+| Corruption modifiers | 5 of 127 | 3 of 127 | 4 of 127 |
+| Rune / soul core effects | 128 of 627 | 79 of 627 | 154 of 686 |
+| Unreadable lines in total | 892 | 1,343 | 1,744 |
+| Skill gems with an unmapped stat | 260 of 263 | 199 of 285 | not comparable¹ |
+| Support gems with an unmapped stat | 307 of 567 | 209 of 572 | not comparable¹ |
+
+¹ Upstream has no `SkillStatNoCalc.lua`, so its raw gem counts include every cosmetic stat.
+`--gaps` on the fork itself reports 1,367 lines, because it also counts the 34 "Grants Skill" and
+"Select …" tree lines (see G0).
+
+Reading it:
+
+- **Items held, the tree regressed.** Item-side lines are flat since the D11 snapshot (affix 143,
+  unique 291, rune 81 line instances in the `--gaps` tsv). The whole rise from 892 to 1,367 lines is the 1.0 tree:
+  628 new tree lines (349 notable, 173 ascendancy, 100 small passive, 19 keystone), against 116
+  tree lines closed.
+- **Upstream closes 215 of our 1,367 lines** (104 distinct templates; 187 of them tree lines). The
+  biggest: "Add #% of maximum Energy Shield to your Stun / Ailment / Freeze Threshold" (36), "#%
+  increased Decay inflicted" (10), Ready Stance (8), "if you've consumed a Frenzy / Endurance /
+  Power Charge in the past # seconds" (16), "while wielding a Martial Weapon" (6), "while a Buried
+  Blade is in your Presence" (6), Stealth conditions (7), Opening Blows (6), dodge-roll distance (4).
+- **We read 400 of upstream's 1,744 lines** (our parser work since November, not upstream's).
+- **Estimated residual after a merge: about 1,344 line instances, 821 distinct templates**, on the
+  larger 1.0 data set (lines neither parser reads: 319 unique, 297 notable, 223 affix, 205 small
+  passive, 168 ascendancy, 116 rune, 16 keystone). That is the real size of the next parser phase.
+- **Gems:** active unmapped stats rose from 384 (window 16) to 420; support fell from 259 to 245.
+  The rise is 43 new stats from the `shadow_1_0.lua` mirror (dual-wield distribution, Ambush,
+  Darkness consumption, trap secondary explosions, Contingency Plan, infinite poison stacks); 7
+  active and 17 support stats were wired since window 16 (Gorge flask charges, Greatwood, remnant
+  chance, heavy-stun and perfect-timing endurance, Wing Blast power on stun). The window-16 blocker
+  list in phase2-phase3-plan.md is therefore stale for those families.
+
+Raw outputs of this re-measure (not kept in the repo): the fork tsv from `--gaps`, the portable
+census and its two cross-probes, the residual tsv and both gem censuses. To reproduce, add a
+detached worktree of `upstream/dev` and run the same census in both `src` folders.
+
+### Gap classes the census doesn't see
+
+The census counts lines that don't **parse**. Three other kinds of gap are invisible to it:
+
+1. **Dead mods: lines that parse, but nothing reads the mod.** A static scan of `ModCache.lua`
+   (9,537 lines, 980 mod names) finds 182 names that no string outside `ModParser.lua` mentions,
+   covering about 149 cache lines. The scan is noisy, because many names are built at run time
+   (`damageType.."DamageGainAs"..`, attribute pairs, resource names). Candidates worth checking:
+   `ExplodeMod` (14 lines), `PhysicalDamageTakenFromAttacks` (9), `FreezeThreshold` (6),
+   `LowManaPercentage`, `ManaCostAsPhysical`, `LifeCostEfficiency`, `TrapDuration`. None of these
+   is confirmed dead yet.
+2. **Misparses: lines that parse to the wrong mod.** Upstream `5f02803d2` ("Fix 1.0 passive wording
+   regressions in ModParser") shows that the 1.0 wording breaks lines that used to parse correctly.
+   The window-8 wrong-shape sweep predates 1.0 and needs a rerun.
+3. **Non-mod tree and item mechanics.** Warband ascendancy choice ("Select a Warband to reveal new
+   Passive Skills", "Enables a set of passives associated with the selected Skill"), "Select #
+   free Weapon Mastery for each Weapon Set", the third weapon set (upstream `6d9679822`), trap
+   crafting (upstream `868548716`), Hand Wraps defences (`26bed67ee`), and 1.0 uniques (the unique
+   list is still the 443 pre-1.0 items on both sides; upstream generates uniques separately, see
+   `f875455be`).
+
+### Phases
+
+Each phase ends with the verify triple from phase2-phase3-plan.md (full suite green,
+`reload_check_driver.py` FAILURES 0, census delta equal to exactly what was touched), plus the
+Increment 5.0 proof harness for anything the optimizer scores.
+
+**G0. Census tooling (small, do first).**
+- `CalcGaps.lua` counts 26 "Grants Skill: …" and 8 "Select …" / "Enables a set of passives" tree
+  lines as unreadable. They aren't modifiers. Skip them, as the unique loop already does for
+  "Grants Skill", and track them under G5.
+- Report distinct templates (numbers become `#`) next to line instances. One template often covers
+  10–20 nodes, so a template is the unit of parser work.
+- Dead-mod census: record every mod name that `ModStore` queries (`Sum`, `More`, `Flag`,
+  `Override`, `List`, `Tabulate`) while the 5.0 proof-harness fixtures run, then list cache names
+  that are never queried. This replaces the noisy static scan above. Check: the list must include
+  a name you just added to ModParser without a consumer.
+
+**G1. Sync with upstream 1.0 (the biggest lever; needs a user decision).**
+Gain: the 215 lines above, the 1.0 item data (+122 item affixes, +55 desecrated, +21 jewel, +59
+rune effects), the 1.0 gem export, Guard support (`7406596d7`, `435fb9eb9`, `15a93cb16`), the 1.0
+Decay debuff (`efee68360`), 1.0 Brutality (`e9f91f05e`), and the trigger and import fixes that
+follow the export. Known conflicts to plan for:
+- `CalcOffence` / `CalcPerform` / `CalcDefence` / `ModParser`: the fork changed +1,101 / +1,226 /
+  +192 / +416 lines, upstream +863 / +354 / +81 / +335.
+- `src/Data/Skills/shadow_1_0.lua` (4,737-line fork mirror) against upstream's 1.0 gem export.
+  The mirror should go, with its fork-only wiring moved onto the exported skills.
+- **Hand edits in exported skill files.** The fork changed `sup_dex/int/str.lua` by 15/22/23 lines,
+  but `Export/Skills/*.txt` by only 13. Any per-gem `statMap` that lives only in `Data/Skills/*.lua`
+  vanishes on the next export. Move these edits into the `Export/Skills` templates first.
+- Darkness was renamed Nightguard (`842083ca7`), which touches the D-030 Eclipse Glory/Darkness
+  work. Guard: our UseApproximations-gated Guard MAX model versus upstream's.
+- Weapon sets: upstream's third set (`6d9679822`) versus the optimizer's swap-set logic (Inc 5.2,
+  D-066).
+
+Recommended route: merge `upstream/dev` on a branch, resolve, then run the verify triple, the proof
+harness and a fresh census. Cherry-picking the 127 commits one by one costs more and still ends
+with the same data conflict.
+
+**G2. Parser pass on 1.0 wording (about 821 templates after G1).**
+After G1, rank the residual with `--gaps --rank` against fresh optimizer summaries, then work by
+template frequency. Templates repeated across sources (affix + notable + small passive) come first:
+
+| Lines | Template |
+|---:|---|
+| 21 | Remnants can be collected from #% further away |
+| 17 | Debuffs you inflict have #% increased Slow Magnitude |
+| 17 | #% Surpassing chance for Slam Skills you use yourself to cause an Aftershock |
+| 16 | #% increased Damage with Ambushing Skills |
+| 14 | +#% Surpassing chance to Pierce a target |
+| 14 | Bow Attacks have +#% Surpassing chance to fire an additional Projectile |
+| 13 | #% increased Impale Magnitude |
+| 13 | Shades have #% increased maximum Life |
+| 12 | #% increased Pin Duration |
+| 11 | #% Surpassing chance to extract an additional Impale |
+| 10 | #% Surpassing Chance to create an additional Fissure |
+| 9 | #% increased Shade duration / #% increased Magnitude of Daze |
+| 8 | Recover # Life / Mana when Used (1.0 flask wording) |
+
+Plain parser work (the mechanic exists): Ambush damage, Impale magnitude and max Impales, Pin and
+Daze duration and magnitude, armour-break duration, the 1.0 flask wording ("Recover # Life when
+Used", "#% more Recovery if used while on Low Mana", "Removes #% of Life Recovered from Mana").
+Display-only (NoCalc class): remnant pickup range, gold quantity, sand-disk travel distance.
+
+**G3. 1.0 mechanic families (engine work), ranked by residual lines.**
+
+| Lines | Family | First step |
+|---:|---|---|
+| 99 | **Surpassing chance**: a chance that can go past 100%; the excess is a chance for one more (pierce, projectile, aftershock, fissure, impale extract, trap rearm, Puppet Master) | One shared rule: expected count = floor(c/100) + frac(c/100). Then route each consumer that already reads a plain "chance to …" through it. Confirm the rule from the 1.0 help text before building. |
+| 84 | On kill / on hit / "Recently" | Unchanged: approximation model (Phase 4 rules). |
+| 70 + 69 | Recovery; charges (consume-to-gain) | "Recover #% of maximum Life for each Endurance Charge consumed" needs a charge-consumption rate; the D-014 event channels are the base. |
+| 38 | **Shades** (life, duration, damage with Shades, Spectral) | Extend the D-019 shade state model into a minion-like entity with life and a damage share. |
+| 31 | **Impale** (magnitude, max stacks, extract, Spectral) | Check what upstream's 1.0 export brings, then extend the existing impale model. |
+| 31 | **Boosted skills** ("Vampirically Boosted once every # seconds", Boosted AoE/damage) | Define a Boosted condition with an uptime share (config option, approximation off by default). |
+| 29 | **Fragment / Detonation time** | Detonation time scales area or damage per second; needs a skill-side detonation-time stat. |
+| 26 | Totems (mana cost efficiency, spell totem limits) | Mostly parser work on existing channels. |
+| 20 + 20 | Traps and Hazards; Pin | Trap limit and rearm channels exist (D-031); Pin needs a condition plus an uptime share. |
+| 17 | Glory (retain on use, generate per time) | Extend the D-030 glory cycle. |
+| 12 | Infusion / Archon remainder | Existing infusion model. |
+| ≤ 7 each | Nightguard, Buried Blade limit, Ready Stance echo, Necrotic Poison, Decay remainder, Heat | Pick up after G1, since upstream already models part of each. |
+
+**G4. Gems after the 1.0 export.**
+Rerun both gem censuses after G1 with the NoCalc list applied. Measured against upstream's data now,
+the 1.0 export adds up to 485 active and 189 support stat names our global map and NoCalc list
+don't cover (an upper bound: some are per-gem `statMap` entries the fork keeps in `Data/Skills`).
+Clear wiring candidates among the 43 new Shadow stats, because the channel already exists:
+- `contingency_plan_additional_max_number_of_active_traps`: trap limit
+- `poisons_you_inflict_can_stack_infintely`: poison stack cap
+- `inflict_impale_X_times_on_hit`: impale stacks
+- `number_of_additional_chains_when_ambushing`: chain count, conditional
+- `active_skill_projectile_count_+%_final_while_dual_wielding`,
+  `num_additional_projectiles_per_darkness_consumed`: projectile count
+- `support_shade_maximum_life_+%_final`, `support_shade_all_elemental_resistance_%`: after the
+  G3 shade entity
+
+Art-variation, ballistic and travel-distance stats go to NoCalc.
+
+**G5. Tree mechanics that aren't modifiers.**
+- Warband ascendancy: choose a Warband, which reveals passives and grants a skill. Check how
+  `isMultipleChoiceOption` (D-051) and the tree search handle these nodes, after upstream's
+  multiple-choice fixes (`8522a8184`, `e88fd1f7c`, `bc146c9db`).
+- "Select # free Weapon Mastery for each Weapon Set".
+- Ascendancy "Grants Skill: …" nodes (26): check that each granted skill has calculation data. The
+  optimizer can only score the ones that do.
+- The 12–16 unreadable keystones, each a design decision: Invocation keystone (trigger every 2 s,
+  50% less Energy), Nightguard reservation (2 lines), equip a Wand with a Bow and 50% less Wand
+  bonuses, Grenades with any martial weapon and the grenade flask-charge cost, damage over time
+  taken more/less "in the past second", Sprint speed halved and Sprint heavy-stun buildup,
+  per-monster-power recoup, Rage regeneration per Rage spent, ES-to-Mana threshold swap,
+  companions using life flasks, no charge requirement for totems.
+
+**G6. Dead mods and misparses (after G0's instrumentation).**
+Wire each mod that's never queried or mark it NoCalc. Rerun the wrong-shape sweep on the 1.0 cache.
+
+**G7. Items beyond affixes.**
+Add 1.0 uniques once upstream's unique generator lands them, then rerun the unique row (40% of
+uniques have an unreadable line today). Let the optimizer use the third weapon set and trap crafting
+once G1 brings them. Hand Wraps defences per two levels come with G1.
+
+**Suggested order:** G0 → G1 (user decision) → G4 census + G2 top templates → G3 Surpassing chance →
+G5 Warband/keystones → G3 Shades / Impale / Boosted → G6 → G7.
 
 ## Contents
 
-- [Where we stand](#where-we-stand)
+- [Re-measure and forward plan, 1.0 era (2026-12-17)](#re-measure-and-forward-plan-10-era-2026-12-17)
+- [Where we stood (November 2026 baseline)](#where-we-stood-november-2026-baseline)
 - [What kind of gaps these are](#what-kind-of-gaps-these-are)
 - [Data sources](#data-sources)
 - [Phases](#phases)
@@ -44,7 +253,7 @@ scored 193.15M with uniques at level 95 (above Hexblast's 164.4M), documented in
 - [Validation](#validation)
 - [Open questions](#open-questions)
 
-## Where we stand
+## Where we stood (November 2026 baseline)
 
 Census of the program's data on branch `build-optimizer`, November 2026. It counts entries with at
 least one modifier the engine can't read, using the optimizer's coverage report
@@ -1569,7 +1778,7 @@ assumption, so they can be upgraded later.
   - Compare a few reference builds' sheet values and damage on a target dummy against PoB.
   - Measure uptime and recovery for the approximation defaults.
   - Record each test with build code, game version and result.
-- **Optimizer regression.** Re-run the [optimizer batch](buildOptimizerRuns.md) after each phase.
+- **Optimizer regression.** Re-run the [optimizer batch](../buildOptimizerRuns.md) after each phase.
   Large ranking changes must come from intended mechanics, not bugs.
 
 ## Open questions

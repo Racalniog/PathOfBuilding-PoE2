@@ -1,5 +1,10 @@
 # Plan: Phase 2 + Phase 3 remainder (scoped 2026-12-08, updated window-16)
 
+> **Superseded 2026-12-17** by the 1.0-era re-measure in
+> [calculationGapsPlan.md](calculationGapsPlan.md#re-measure-and-forward-plan-10-era-2026-12-17).
+> The 1.0 tree and the upstream 1.0 export reopened Phase 2/3. Several blocker families below
+> (Gorge flask charges, Greatwood, remnant chance, heavy-stun/perfect-timing charges) were wired after window 16.
+
 **Split 2026-12-08 per user direction:** the authoritative not-done lists now live in
 `phase2-plan.md` (gem-stat wiring) and `phase3-plan.md` (missing mechanics), each reconciled
 against the code. This document stays as the historical record; where it disagrees with the split
