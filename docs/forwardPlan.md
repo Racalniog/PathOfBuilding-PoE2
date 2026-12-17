@@ -3,6 +3,11 @@
 **Written 2026-12-17.** Branch `build-optimizer` @ `5728abfa8` (+ docs). Upstream reference:
 `upstream/dev` @ `3d6df1a66` (release 0.26.0), 127 commits ahead of merge base `97b8e1d34`.
 
+**Updated 2026-12-17 (evening):** Phase U is merged. `build-optimizer` @ `ce3b38f4d` (merge `4755d5a41`,
+review fixes `43ddd6bee`; these are the SHAs after the co-author rewrite, older notes cite `dea212e5a` /
+`0148b3572`). What is still missing for a complete PoE2 1.0 implementation, measured on the merged
+tree, is in [1.0 completeness](#10-completeness--what-is-still-missing).
+
 This is the single forward plan. It supersedes and replaces, with the full text preserved in
 [archive/](archive/):
 
@@ -12,11 +17,13 @@ This is the single forward plan. It supersedes and replaces, with the full text 
 | [calculationGapsPlan.md](archive/calculationGapsPlan.md) | the Nov/1.0 censuses + G0–G7 full text |
 | [phase2-phase3-plan.md](archive/phase2-phase3-plan.md), [phase2-plan.md](archive/phase2-plan.md), [phase3-plan.md](archive/phase3-plan.md) | pre-1.0 phase plans |
 
-Still live beside this plan: [phase-decisions.md](phase-decisions.md) (decision log D-001…D-066),
+Still live beside this plan: [phase-decisions.md](phase-decisions.md) (decision log D-001…D-069),
+[uiTestPlan.md](uiTestPlan.md) (automatic UI walk: every view and control, screenshots; Phase T below),
 [approximationModel.md](approximationModel.md) (the shipped Approximations toggle's design — moved
 out of the archive 2026-12-17 because `ConfigOptions`/`CalcTools` cite it),
 [calcOffenceFixPlan.md](calcOffenceFixPlan.md) (open items: L14 Nebuloch ruling D-042, L19 blocked on
-*its* F1 D-043, U3 = Phase U below), and the reference docs
+*its* F1 D-043, U3 = Phase U below; F1a/F1b/F2 waited on U3 and are unblocked now, see
+[1.0 completeness](#10-completeness--what-is-still-missing)), and the reference docs
 ([buildOptimizer.md](buildOptimizer.md), [buildOptimizerRuns.md](buildOptimizerRuns.md),
 [calcOffence.md](calcOffence.md), [addingSkills.md](addingSkills.md), [addingMods.md](addingMods.md),
 [modSyntax.md](modSyntax.md), [rundown.md](rundown.md), [speedrunDps.md](speedrunDps.md)).
@@ -87,7 +94,7 @@ its output), then:
 
 ## Phase U — upstream 1.0 sync (G1; merge strategy is a user decision)
 
-> **Status 2026-12-17:** merged into `build-optimizer` (FF → `0148b3572`, user directive — landed ahead of the verify-triple gates). Remaining: full-suite re-run on `0148b3572` (last full run predates the review fixes) + the three reviewer probes (Walking Calamity / Toxic Domain / Seething Metal) not re-run after fix v2; reload-check baseline review (~2800-line diff: 1.0 data, trap weapon model, `ActiveTrapLimit` 15→5) then deliberate baseline update; census delta; 5.0 proof harness; then the D-069 open items.
+> **Status 2026-12-17:** merged into `build-optimizer` (FF → `0148b3572`, now `43ddd6bee` after the co-author rewrite; user directive — landed ahead of the verify-triple gates). Remaining: full-suite re-run on `0148b3572` (last full run predates the review fixes) + the three reviewer probes (Walking Calamity / Toxic Domain / Seething Metal) not re-run after fix v2; reload-check baseline review (~2800-line diff: 1.0 data, trap weapon model, `ActiveTrapLimit` 15→5) then deliberate baseline update; census delta; 5.0 proof harness; then the D-069 open items. Itemised, with the measured census delta (50 merge regressions), in [1.0 completeness → Phase U close-out](#phase-u-close-out-do-before-any-g-work).
 
 **Established facts (verified 2026-12-17 against `upstream/dev` @ `3d6df1a66`):**
 
@@ -152,7 +159,8 @@ Full census, tables and per-phase detail:
 [archive/calculationGapsPlan.md § Re-measure and forward plan](archive/calculationGapsPlan.md#re-measure-and-forward-plan-10-era-2026-12-17).
 **Execution order (from the archived plan):** G0 (above, before Phase U) → Phase U (= G1) →
 G4 census + G2 → G3 Surpassing → G5 → rest of G3 → G6 → G7. The table below is alphabetical,
-not the order.
+not the order. **Superseded 2026-12-17:** the sizes in this table are pre-merge estimates; the
+measured sizes and the updated order are in [1.0 completeness](#10-completeness--what-is-still-missing).
 
 | Phase | What | Size / first step |
 |---|---|---|
@@ -162,6 +170,161 @@ not the order.
 | G5 | Tree mechanics that aren't modifiers: Warband choice, Weapon Mastery selection, 26 "Grants Skill" nodes, 12–16 unreadable keystones | design decisions each |
 | G6 | Dead mods (parse but nothing reads) + misparse sweep on the 1.0 cache | ~182 candidate names, none confirmed |
 | G7 | Items beyond affixes: 1.0 uniques once upstream's generator lands, third weapon set, trap crafting, Hand Wraps | rides on G1 |
+
+## 1.0 completeness — what is still missing
+
+Measured 2026-12-17 on the merged tree (`src` of `43ddd6bee`, the same as `ce3b38f4d`). These
+numbers replace the pre-merge estimates in Phase U and in the G table. Census outputs:
+[census/gaps_merged.tsv](build-optimizer/census/gaps_merged.tsv) and
+[census/merge-regressions.tsv](build-optimizer/census/merge-regressions.tsv).
+
+### Measured state
+
+| Area | Merged tree | Before (D-068) |
+|---|---|---|
+| Unreadable modifier lines | **1,307 lines / 797 templates** | fork 1,333 / 825; post-merge estimate 1,167 / 700 |
+| … by source (lines) | unique 304, notable 292, affix 225, small passive 198, ascendancy 159, rune 113, keystone 16 | |
+| Entries with ≥ 1 unreadable line | keystones 11/38, ascendancy 111/480, notables 239/1,066, small 194/3,305, uniques 190/443, item affixes 98/2,672, jewel 23/398, flask 24/78, charm 19/51, desecrated 58/443, corruption 4/127, rune/soul core 111/686 | |
+| Merge regressions (lines unreadable now that a parser read before) | **50**: 23 that upstream's parser reads (20 templates), 27 the fork read before the merge | none expected |
+| Gem stats with no calculation (not in `SkillStatNoCalc`) | **868 active / 397 support** stat names; 369 of 448 skill gems and 307 of 657 support gems carry one | 402 / 263 (8 Dec census) |
+| Dead-mod candidates | **331** (991 cache lines; universe 1,155 names) | 322 (939 cache lines) |
+| Fixtures on an old tree | 2 of 11 `src/Builds` fixtures still on tree `0_5` (both Lightning Arrow Deadeye) | |
+| Unique list | 443 entries, the same count as before 1.0 | |
+
+The estimate of 1,167 was low because it came from template set operations. Those count a 1.0
+line as "read" when its template just didn't occur in the fork's data. The measured figure is the
+real one: the fork's parser reads 462 of the 1,746 lines upstream can't read; the remaining 1,284
+plus the 23 regressions make the 1,307.
+
+### Phase U close-out (do before any G work)
+
+1. **Full suite on HEAD.** The last full run (1659 ok / 5 fail, fixed afterwards) predates the
+   review fixes; only targeted specs ran since.
+2. **Reviewer probes as specs:** Walking Calamity, Toxic Domain and Seething Metal must optimize to
+   a score (they returned nil before the `chooseGroupSkill` fix, which nothing pins yet).
+3. **Fix the 50 merge regressions** in `merge-regressions.tsv`.
+   - First suspect: duplicate keys in ModParser's tables. In a Lua table constructor the later key
+     wins silently; that is how the fork's Guard lines shadowed upstream's (D-069). Add a
+     duplicate-key scan of `specialModList`, `modNameList`, `modTagList` and `preFlagList` to
+     `--gaps --selftest`.
+   - 8 "+N to Maximum Darkness" lines are unreadable (5 tree, 3 affix; the fork read the 5 tree
+     lines before). The 1.0 data still says Darkness while upstream renamed the pool to Nightguard;
+     decide whether Darkness maps to Nightguard or stays its own pool (ties to item 6f).
+   - Lost fork patterns: "Target: Cadigan's Forge" (4 ascendancy lines), "Increases and reductions to
+     Projectile speed also apply to Projectile Damage" (3), "Physical Damage from Hits also Contributes
+     to Shock Chance", "Bleeding Enemies you Kill with Hits Shatter", "Inflicts Bleeding on Hit", and more
+     in the tsv.
+   - Data, not parser: 5 unique lines are raw mod IDs (`UniqueMaximumValour1`, `UniqueValourAlwaysMaximum1`,
+     `UniqueColdDamageOnWeapon1`, `UniqueCriticalsCannotConsumeImpale1`, `UniqueEnemiesInPresenceMonsterPower1`)
+     that the 1.0 `ModItem` data no longer defines; the uniques still reference them, e.g.
+     `Uniques/body.lua:515`, whose pre-1.0 text was "-20 to maximum Valour". Upstream has the same gap.
+     "Cast Level 20 Fire Burst on Hit" and "Triggers Level 20 Spectral Spirits when Equipped" stopped
+     parsing because neither skill is in the 1.0 skill data. Update or retire those items.
+4. **Reload-check:** review the ~2,800-line diff per fixture, then update `baseline.txt` on purpose
+   with a decision entry. Decide the two `0_5` fixtures: convert to `1_0`, or keep as old-tree coverage.
+5. **5.0 proof harness:** `newScore >= baseline` can't hold across a data change. Re-baseline on 1.0
+   data and record the new baselines in a decision entry.
+6. **D-069 open items**, each closed or decided:
+   - a. One Guard model: the fork pool and upstream's `sharedGuardAbsorb` both run; the fork's
+     "also grants N guard" key still shadows upstream's.
+   - b. One Monster Power model: upstream's config (default 20, shown only for Meta skills) feeds
+     Armour Break and Enduring Impact, while enemy rarity feeds Glory. Show the option to every consumer.
+   - c. Coursing Current: the 1.0 stat is "on Shock **or Electrocute**", the model is Shock only.
+   - d. Slowing Potency: "increased" and "reduced" parse to two mod names that are multiplied, not added.
+   - e. `ActiveMineLimit` is 0 (no 1.0 constant). Check whether 1.0 has mines at all; hide or remove.
+   - f. Eclipse as a Stealth source and the Nightguard-only drain pool are fork decisions (D-016,
+     D-030) not checked against the game.
+   - g. Elemental Storm `TriggerOverlaps` has no cap (data: `number_of_tornados_allowed` = 50).
+   - h. Corrupted Cry: the 1.0 Corrupted Blood stat `skill_corrupted_blood_amount_to_apply` is unmapped
+     here and upstream; the spec is `pending`.
+   - i. Restore spec coverage for summing two damaging Spells under one meta skill. The
+     `FullDPS >= CombinedDPS` loosening removed it.
+7. **One cleanup increment for code that 1.0 made dead:** SkillStatMap keys of the retired trigger
+   stats and `instanceLimit`; the Mirage block in CalcOffence and the mirage reads in
+   BuildOptimizer; BuildOptimizer's "rules only run with approximations" gate, which is stale for
+   Elemental Storm/Expression; CalcDefence's fork BASE-only `output.Nightguard`, which upstream
+   overwrites; the "Reserved Nightguard" config, which the EHP pool ignores; the "Darkness" wording
+   in the `approxStealthEntriesPerSecond` tooltip. Gate: suite + reload-check.
+8. **Housekeeping (user decision):** remove the `PoB2-sync-1.0` worktree and the merged
+   `sync-upstream-1.0` branch, the superseded `sync-upstream-2026-12-14` worktree, and the parked
+   `shadow_1_0.lua` copy in `PoB2-sync-1.0-parked`.
+
+### Re-scope of the G phases
+
+- **G2 (parser):** 797 templates. The biggest ones: Remnant collection range (21 lines), Aftershock
+  Surpassing for Slams (17), Slow Magnitude (17), Ambushing damage (16), Pierce Surpassing (14), bow
+  extra-projectile Surpassing (14), Impale magnitude (13), Shade maximum Life (13), Pin duration (12),
+  extra Combo (11), Impale-extraction Surpassing (11), Fissure Surpassing (10). By keyword: Surpassing
+  99 lines, Impale 43, Shock 43, Shades 38, Presence 38, Fissures 31, Aftershock 30, Boosted 28,
+  Remnants 27. Also move lines with no calculation meaning out of the census, the way "Grants Skill"
+  went: gold and item-quantity lines (8 "increased Quantity of Gold" lines) are the first.
+- **G4 (gems), re-scoped:** the 1.0 export renamed or added most gem stats. 868 active and 397 support
+  stat names have no calculation, up from 402 / 263; 520 active and 185 support names are new since
+  the 8 December census. "43 new Shadow stats" no longer describes the job.
+  1. Classify every unmapped stat: `SkillStatNoCalc` (cosmetic, animation, AI, UI) or needs a calculation.
+  2. Wire the calculation ones in order of how many gems use them.
+  3. Move the gem census into the repo like G0 did (e.g. `OptimizeBuild.py --gemgaps`). It lives in
+     `AIProgressFolder/…/gem_census/` with the main-tree path hard-coded.
+- **G6 (dead mods):** 331 candidates covering 991 cache lines
+  ([census/dead-mods_merged.tsv](build-optimizer/census/dead-mods_merged.tsv); was 322 / 939). 13
+  names are new since the merge, among them upstream features the 5.0 fixtures never exercise:
+  `GuardFromLifeFlaskRecovery`, `GuardMaximumBasedOnEnergyShield`, `DecayInflicted`,
+  `PlayerHasNightguard`, `DodgeRollDistance`, `DodgeRollSpeed`. The runtime census only sees names
+  queried while those fixtures run, so first add fixtures that use Guard, Decay and Nightguard.
+  Otherwise working upstream code shows up as dead.
+- **G7 (items), status after the merge:**
+  - Third weapon set: landed in the item UI and calcs (slots "Weapon 1 Set 3" / "Weapon 2 Set 3" in
+    CalcSetup, flag `AdditionalWeaponSet` from "Gain an additional Weapon Set"). The optimizer
+    handles only the main and swap sets (`BuildOptimizer.lua` weapon slots) and needs set 3.
+  - Trap crafting and Hand Wraps arrived with the merge. Verify them in the UI walk (Phase T).
+  - Uniques: 443 entries, the same count as before 1.0. Compare against the game's 1.0 unique list and
+    add the missing ones with upstream's generator ([updatingUniques.md](updatingUniques.md)); the 5
+    unresolved unique mod IDs are in close-out item 3.
+- **calcOffenceFixPlan Phase 3 remainder, unblocked:** F1a/F1b (the 1.0 Impale model) and F2
+  (Aftershock) waited on U3 = Phase U. Do F1 as the Impale step of G3, then L19 (the defence side of
+  F1). **L14 (Nebuloch, D-042):** the data now carries Nebuloch's 1.0 wording ("Damaging Attacks which
+  do not already consume Endurance Charges consume an Endurance Charges if able to Critically Hit",
+  `Uniques/mace.lua`), so the ruling has to be redone against the new text.
+
+### New phases
+
+- **Phase R — re-run the three optimizer targets on 1.0 data.** The results in
+  [buildOptimizerRuns.md](buildOptimizerRuns.md) are pre-1.0: highest DPS Hand of Chayula 193.15M,
+  best overall Blood Mage Hexblast, tankiest Titan Earthquake. Re-run after the close-out and after
+  every G phase that changes what the optimizer scores; record each run there. Two pool gaps on
+  1.0 data:
+  - Spellslinger and Cast on Melee Kill are item-granted (`fromItem`) in 1.0, so the gem search
+    (which skips `fromItem`) can no longer pick them as meta skills.
+  - The third weapon set (G7).
+- **Phase T — UI test automation** per [uiTestPlan.md](uiTestPlan.md) (UI0–UI7). After UI2 the
+  headless walk becomes a merge gate. First use: walk `build-optimizer` and `upstream/dev` and diff
+  the reports. That catches UI regressions from the merge in PassiveTreeView, ConfigOptions, the
+  ItemsTab weapon sets and CompareTab. Open decisions are in uiTestPlan.md §5.
+- **Phase S — later upstream syncs.** Upstream keeps fixing 1.0 after 0.26.0 (Corrupted Blood is
+  unmapped there too; the unique generator is new). For each upstream release:
+  - fetch only with the user's OK;
+  - merge on a fresh branch;
+  - run the same gates: suite, reload-check, census delta with the merge-regression check, ModParser
+    duplicate-key scan, proof harness, UI walk.
+
+### Definition of done for "1.0 complete" (proposal; the user decides)
+
+1. Phase U close-out done: suite green, reload-check FAILURES 0 on the new baseline, proof harness
+   green, `merge-regressions.tsv` empty.
+2. Every 1.0 gem stat is mapped or listed in `SkillStatNoCalc` with a reason: 0 unclassified.
+3. Every unreadable template with 3 or more lines is parsed, classified as non-calculation, or has a
+   recorded design decision. The long tail below that is listed, not hidden.
+4. Dead-mod candidates triaged: a consumer added, or the name allowlisted as built at run time.
+5. Each G5 tree mechanic that isn't a modifier (Warband, Weapon Mastery choice, "Grants Skill" nodes,
+   keystones) is implemented or decided.
+6. Phase R re-run on 1.0 for all three targets, with the third weapon set supported.
+7. The Phase T UI walk is green: every view and popup opens, and no Lua error occurs.
+
+### Updated execution order
+
+Phase U close-out (items 1–8) → Phase T UI0–UI2, in parallel with the G4 classification → G2 together
+with calcOffence F1/F2 (Impale, Aftershock) → G3 Surpassing → G5 → rest of G3 → G6 → G7. Phase R runs
+after each phase that changes what the optimizer scores; Phase S runs per upstream release.
 
 ## Archive convention
 

@@ -79,3 +79,27 @@ queries (errs towards fewer dead names).
 - Template parity: the census Lua `template()` matches `OptimizeBuild.py normalise` (825 = 825
   on the refined fork tsv).
 - Harness spec under busted 5/0/0/0 (302s); full suite 1379/0/0/0 exit=0 (2291.6s).
+
+## Post-merge census (2026-12-17, merged tree `43ddd6bee`)
+
+Run in the `PoB2-sync-1.0` worktree (same `src` as `build-optimizer` `ce3b38f4d`):
+`python src/OptimizeBuild.py --gaps gaps_merged.tsv`.
+
+- **1,307 unreadable lines / 797 templates**: unique 304, notable 292, affix 225, small passive 198,
+  ascendancy 159, rune 113, keystone 16.
+- The fork's parser reads 462 of upstream's 1,746 unreadable lines. The pre-merge residual
+  estimate (1,167 / 700) came from template set operations and was low.
+- **merge-regressions.tsv (50 lines)**, two checks:
+  - `upstream-read` (23 lines, 20 templates): the template is unreadable now but absent from
+    `gaps_upstream.tsv`.
+  - `fork-read` (27 lines): the exact line text occurs in the fork's data at `d9afca99f` (`src/Data`,
+    `src/TreeData/1_0`), is absent from `gaps_fork.tsv`, and is unreadable now.
+
+  Both are candidates: a line can also move between sources.
+- Gem censuses (`AIProgressFolder/…/gem_census/run.py`, `run_active.py`, main tree): 397 support and
+  868 active stat names with no calculation and not in `SkillStatNoCalc` (8 Dec: 263 / 402).
+- Dead mods (`python src/OptimizeBuild.py --deadmods`, same worktree): **331 candidates over 991
+  ModCache lines** (universe 1,155 names); [dead-mods_merged.tsv](dead-mods_merged.tsv). New since
+  the merge: 13 names, including `GuardFromLifeFlaskRecovery`, `GuardMaximumBasedOnEnergyShield`,
+  `DecayInflicted`, `PlayerHasNightguard`, `DodgeRollDistance` and `DodgeRollSpeed`. These are
+  upstream features the 5.0 fixtures don't exercise, so treat them as fixture gaps until checked.

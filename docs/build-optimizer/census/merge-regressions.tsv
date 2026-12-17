@@ -1,0 +1,51 @@
+side	source	mechanic	line
+fork-read	affix	On kill, on hit, triggers	Cast Level 20 Fire Burst on Hit
+fork-read	affix	On kill, on hit, triggers	Triggers Level 20 Spectral Spirits when Equipped
+upstream-read	affix	Other	Increases and Reductions to Cold and Fire Damage in Radius are transformed to apply to Lightning Damage
+upstream-read	affix	Other	Increases and Reductions to Cold and Lightning Damage in Radius are transformed to apply to Fire Damage
+upstream-read	affix	Other	Increases and Reductions to Fire and Lightning Damage in Radius are transformed to apply to Cold Damage
+fork-read	affix	Other	Increases and reductions to Projectile speed also apply to Projectile Damage
+fork-read	affix	Other	Increases and reductions to Projectile speed also apply to Projectile Damage
+fork-read	affix	Other	Increases and reductions to Projectile speed also apply to Projectile Damage
+upstream-read	ascendancy	Ailments	Ignites you inflict spread to other Enemies that stay within 1.5 metres for 0.5 seconds
+fork-read	ascendancy	Other	+5 to Maximum Darkness
+upstream-read	ascendancy	Other	Gloves you equip have their Base Type transformed to Fists of Stone while equipped, and their Explicit Modifiers are transformed into more powerful related Modifiers
+fork-read	ascendancy	Other	Target: Cadigan's Forge
+fork-read	ascendancy	Other	Target: Cadigan's Forge
+fork-read	ascendancy	Other	Target: Cadigan's Forge
+fork-read	ascendancy	Other	Target: Cadigan's Forge
+upstream-read	notable	On kill, on hit, triggers	Gain Arcane Surge when you Shapeshift to Human form after being Shapeshifted for at least 8 seconds
+fork-read	notable	Other	+5 to Maximum Darkness
+upstream-read	notable	Recovery, leech, regeneration	Increases and Reductions to Mana Regeneration Rate also apply to amount of Mana Recovered by Flasks
+fork-read	passive	Other	+2 to Maximum Darkness
+fork-read	passive	Other	+3 to Maximum Darkness
+fork-read	passive	Other	+3 to Maximum Darkness
+fork-read	rune	Ailments	Physical Damage from Hits also Contributes to Shock Chance
+upstream-read	rune	Charges	Energy Shield Recharge starts after spending a total of 2000 Mana, no more than once every 2 seconds
+upstream-read	rune	On kill, on hit, triggers	On Hitting an enemy, gains maximum added Lightning damage equal to the enemy's Power for 20 seconds, up to a total of 120
+fork-read	rune	Other	20% of Damage taken from Hits bypasses Energy Shield if Energy Shield is below half
+upstream-read	rune	Other	Gain 1% of Damage as Extra Damage of a random Element per Rune Socketed in Equipped Items
+fork-read	unique	Ailments	Bleeding Enemies you Kill with Hits Shatter
+fork-read	unique	Ailments	Ignites you inflict spread to other Enemies that
+upstream-read	unique	Ailments	Ignites you inflict spread to other Enemies that stay within 1.5 metres for 0.5 seconds
+upstream-read	unique	Ailments	Ignites you inflict spread to other Enemies that stay within 1.5 metres for 0.5 seconds
+fork-read	unique	Ailments	Inflicts Bleeding on Hit
+upstream-read	unique	Ailments	Wind Skills which can be boosted by Elemental Ground Surfaces count as being boosted by Chilled Ground
+upstream-read	unique	Ailments	Wind Skills which can be boosted by Elemental Ground Surfaces count as being boosted by Ignited Ground
+upstream-read	unique	Ailments	Wind Skills which can be boosted by Elemental Ground Surfaces count as being boosted by Shocked Ground
+upstream-read	unique	Charges	Enemies you kill while they are affected by Abyssal Wasting  grant 100% increased Flask Charges
+fork-read	unique	Curses, marks, exposure	100% reduced Duration of Curses on you
+fork-read	unique	Curses, marks, exposure	100% reduced Duration of Curses on you
+upstream-read	unique	Curses, marks, exposure	Inflict Elemental Exposure to enemies 3 metres in front of you for 4 seconds, every 0.25 seconds while Raised
+upstream-read	unique	Minions, companions, totems	10% chance to revive one of your Persistent Minions when you kill an  enemy affected by Abyssal Wasting
+upstream-read	unique	On kill, on hit, triggers	(10-20)% chance to gain Onslaught for 3 seconds when you kill an  enemy affected by Abyssal Wasting
+upstream-read	unique	On kill, on hit, triggers	Copy a random Modifier from each enemy in your Presence when you Shapeshift to an Animal form
+upstream-read	unique	On kill, on hit, triggers	On Hitting an enemy, gains maximum added Lightning damage equal to the enemy's Power for 20 seconds, up to a total of 500
+fork-read	unique	On kill, on hit, triggers	Skills which create Fissures have a 50% chance to create an additional Fissure
+upstream-read	unique	On kill, on hit, triggers	When you Reload, triggers Gemini Surge to alternately gain (2-6) Cold Surges or (2-6) Fire Surges
+fork-read	unique	Other	UniqueColdDamageOnWeapon1
+fork-read	unique	Other	UniqueCriticalsCannotConsumeImpale1
+fork-read	unique	Other	UniqueMaximumValour1
+fork-read	unique	Other	UniqueValourAlwaysMaximum1
+upstream-read	unique	Recovery, leech, regeneration	Leeching Life from your Hits causes Allies in your Presence to also Leech the same amount of Life
+fork-read	unique	Spirit, reservation, auras, Presence	UniqueEnemiesInPresenceMonsterPower1
