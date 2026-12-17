@@ -61,7 +61,8 @@ describe("TestRemnantOrbRecovery", function()
 	-- unconditioned on-hit spawn capped at one per 3000 ms. It is a persistent buff, so on its own it lands
 	-- no hits. (D-014 increment 4: the life family; Grim Feast is not part of it — its remnants feed the
 	-- minion-revival side in CalcDefence, not player recovery.)
-	local lifeRemnants = "Life Remnants 20/0 1"
+	-- 1.0: Life Remnants is a tree-granted skill (no gem), so it is pasted by skillId.
+	local lifeRemnants = "skillId:LifeRemnantsPlayer Life Remnants 20/0 1"
 	-- Mana Remnants at level 20 / quality 0: 281 mana per orb, 25% chance to spawn on killing an enemy
 	-- affected by an Elemental Ailment, plus an on-crit spawn vs an ailed enemy (capped at one per 2000 ms).
 	-- Both events are ailment-gated. Mana is not a survivability pool, so the term is display-only.

@@ -120,6 +120,25 @@ return function(mod, flag, skill)
 	skill("PhysicalDot", nil),
 	div = 60,
 },
+-- Decay (1.0)
+["base_decay_to_inflict_per_minute"] = {
+	skill("decayPerSecond", nil),
+	div = 60,
+},
+["base_decay_to_consume_per_minute"] = {
+	skill("decayRemovedPerSecond", nil),
+	div = 60,
+},
+["base_chaos_damage_to_deal_per_minute_if_target_has_decay"] = {
+	skill("ChaosDotIfDecay", nil),
+	div = 60,
+},
+["support_decay_decay_inflicted_+%_final"] = {
+	mod("DecayInflicted", "MORE", nil),
+},
+["support_decay_damage_+%_final"] = {
+	mod("Damage", "MORE", nil),
+},
 ["critical_ailment_dot_multiplier_+"] = {
 	mod("DotMultiplier", "BASE", nil, 0, 0, {type = "Condition", var = "CriticalStrike"})
 },
@@ -199,6 +218,8 @@ return function(mod, flag, skill)
 	flag("Condition:InvocationSkill"),
 },
 -- Meta skills that gain Energy and trigger socketed Spells (CalcTriggers.lua, metaEnergyTrigger)
+-- Merge note (sync with upstream 1.0): the fork (energyOn*, triggersAtMaximumEnergy, maximumEnergy...) and upstream (energyPerPowerOn*, triggersAtMaxEnergy, maxEnergy...)
+-- name the same skillData fields differently, so each stat maps to both; CalcTriggers.lua reads one set - drop the other set once that model is settled.
 ["triggered_by_generic_ongoing_trigger"] = {
 	skill("triggeredByMeta", true),
 },
@@ -207,12 +228,15 @@ return function(mod, flag, skill)
 },
 ["generic_ongoing_trigger_triggers_at_maximum_energy"] = {
 	skill("triggersAtMaximumEnergy", true),
+	skill("triggersAtMaxEnergy", true),
 },
 ["generic_ongoing_trigger_maximum_energy_is_total_of_socketed_skills"] = {
 	skill("maximumEnergyIsTotal", true),
+	skill("maxEnergyFromSocketedSkills", true),
 },
 ["generic_ongoing_trigger_maximum_energy"] = {
 	skill("maximumEnergy", nil),
+	skill("maxEnergy", nil),
 },
 ["energy_generated_+%"] = {
 	mod("EnergyGenerated", "INC", nil),
@@ -254,6 +278,7 @@ return function(mod, flag, skill)
 ["chance_to_trigger_volcanic_eruption"] = {
 	skill("supportTriggerChance", nil),
 	skill("supportTriggerOnHitVsIgnited", nil),
+	mod("TriggerChance", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Ignited" }),
 },
 ["triggered_by_fiery_death_support_%"] = {
 	skill("supportTriggerChance", nil),
@@ -269,6 +294,7 @@ return function(mod, flag, skill)
 },
 ["support_trigger_mana_flare_on_crit"] = {
 	skill("triggerChance:Mana Flare", nil),
+	mod("TriggeredSkillMod", "LIST", { mod = flag("TriggerOnCrit", { type = "SkillName", skillName = "Mana Flare" }) }),
 	value = 100,
 },
 ["support_%_chance_to_trigger_deadly_current_on_shock"] = {
@@ -279,6 +305,7 @@ return function(mod, flag, skill)
 },
 ["support_fan_the_flames_trigger_explosion_on_hit_vs_ignited_enemies"] = {
 	skill("triggerChance:Fan the Flames", nil),
+	mod("TriggeredSkillMod", "LIST", { mod = mod("TriggerChance", "BASE", nil, 0, 0, { type = "SkillName", skillName = "Fan the Flames" }, { type = "ActorCondition", actor = "enemy", var = "Ignited" }) }),
 	value = 100,
 },
 ["support_volcanic_eruption_%_chance_to_trigger_vs_ignited_enemies"] = {
@@ -286,6 +313,7 @@ return function(mod, flag, skill)
 },
 ["chance_to_trigger_fiery_death_on_ignited_enemy_death_%"] = {
 	skill("triggerChance:Fiery Death", nil),
+	mod("TriggeredSkillMod", "LIST", { mod = mod("TriggerChance", "BASE", nil, 0, 0, { type = "SkillName", skillName = "Fiery Death" }, { type = "ActorCondition", actor = "enemy", var = "Ignited" }) }),
 },
 ["trigger_vicious_hex_explosion_when_curse_ends"] = {
 	skill("triggerChance:Doom Blast", nil),
@@ -293,30 +321,37 @@ return function(mod, flag, skill)
 },
 ["cast_on_crit_gain_X_centienergy_per_monster_power_on_crit"] = {
 	skill("energyOnCrit", nil),
+	skill("energyPerPowerOnCrit", nil),
 	div = 100,
 },
 ["cast_on_shock_gain_X_centienergy_per_monster_power_on_shock"] = {
 	skill("energyOnShock", nil),
+	skill("energyPerPowerOnShock", nil),
 	div = 100,
 },
 ["elemental_invocation_gain_X_centienergy_per_monster_power_on_shock"] = {
 	skill("energyOnShock", nil),
+	skill("energyPerPowerOnShock", nil),
 	div = 100,
 },
 ["cast_on_ignite_gain_X_centienergy_per_monster_power_on_ignite"] = {
 	skill("energyOnIgnite", nil),
+	skill("energyPerPowerOnIgnite", nil),
 	div = 100,
 },
 ["elemental_invocation_gain_X_centienergy_per_monster_power_on_ignite"] = {
 	skill("energyOnIgnite", nil),
+	skill("energyPerPowerOnIgnite", nil),
 	div = 100,
 },
 ["cast_fire_spell_on_hit_gain_X_centienergy_per_monster_power_on_hit"] = {
 	skill("energyOnMeleeHit", nil),
+	skill("energyPerPowerOnMeleeHit", nil),
 	div = 100,
 },
 ["cast_lightning_spell_on_hit_gain_X_centienergy_per_monster_power_on_hit"] = {
 	skill("energyOnMeleeHit", nil),
+	skill("energyPerPowerOnMeleeHit", nil),
 	div = 100,
 },
 -- (no divisor: the stat description reads "Gains {0} Energy when you kill an enemy with a Melee Hit" with the raw 300, unlike the
@@ -328,12 +363,38 @@ return function(mod, flag, skill)
 	skill("energyOnMeleeKill", nil),
 	div = 100,
 },
+-- Meta gem Energy
+-- Applied by the hidden support to each skill socketed in the meta gem
+["cast_on_dodge_dodge_roll_distance_granted_+"] = {
+	mod("DodgeRollDistance", "BASE", nil, 0, 0, { type = "GlobalEffect", effectType = "Buff" }),
+	div = 10,
+},
+-- Energy that meta gems gain from this skill's hits
+["active_skill_energy_generated_+%_final"] = {
+	mod("EnergyGeneratedFromSkill", "MORE", nil),
+},
+["cast_on_dodge_roll_gain_X_centienergy_per_unit_travelled_while_dodge_rolling"] = {
+	skill("energyPerMetreDodgeRolling", nil),
+	div = 100,
+},
+["cast_on_freeze_gain_X_centienergy_per_monster_power_on_freeze"] = {
+	skill("energyPerPowerOnFreeze", nil),
+	div = 100,
+},
+["elemental_invocation_gain_X_centienergy_per_monster_power_on_freeze"] = {
+	skill("energyPerPowerOnFreeze", nil),
+	div = 100,
+},
 ["cast_on_block_gain_X_centienergy_on_block"] = {
 	skill("energyOnBlock", nil),
 	div = 100,
 },
 ["spellslinger_invocation_gain_X_centienergy_per_10ms_base_cast_time"] = {
 	skill("energyPer10msCastTime", nil),
+	div = 100,
+},
+["cast_on_using_charm_gain_X_centienergy_per_charm_charge_used_on_using_charm"] = {
+	skill("energyPerCharmCharge", nil),
 	div = 100,
 },
 ["base_skill_cost_life_instead_of_mana_%"] = {
@@ -381,6 +442,31 @@ return function(mod, flag, skill)
 ["cast_linked_spells_on_attack_crit_%"] = {
 	skill("chanceToTriggerOnCrit", nil, { type = "SkillType", skillType = SkillType.Attack }),
 },
+["chance_to_trigger_carried_spectral_bell_shockwave_on_crit_%"] = {
+	skill("triggerOnCrit", true),
+	skill("chanceToTriggerOnCrit", nil),
+},
+["triggered_on_critical_strike_%"] = {
+	skill("triggerOnCrit", true),
+	skill("chanceToTriggerOnCrit", nil),
+},
+["support_mana_flare_%_of_current_mana_consumed"] = {
+	mod("FireMin", "BASE", nil, 0, 0, { type = "PercentStat", stat = "Mana", percentVar = "CurrentManaPercentage" }),
+	mod("FireMax", "BASE", nil, 0, 0, { type = "PercentStat", stat = "Mana", percentVar = "CurrentManaPercentage" }),
+	div = 100,
+},
+["triggered_by_frozen_spite_support_%"] = {
+	mod("TriggerChance", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Frozen" }),
+},
+["triggered_by_support_electrocute_lineage_%"] = {
+	mod("TriggerChance", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Electrocuted" }),
+},
+["triggered_by_bone_shrapnel_support_%"] = {
+	mod("TriggerChance", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Pinned" }),
+},
+["triggered_on_killing_shocked_enemy_%_with_enemy_location_as_origin"] = {
+	mod("TriggerChance", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Shocked" }),
+},
 ["cast_spell_on_linked_melee_kill"] = {
 	skill("triggeredByMeleeKill", true, { type = "SkillType", skillType = SkillType.Triggerable }, { type = "SkillType", skillType = SkillType.Spell }, { type = "Condition", var = "KilledRecently" }),
 },
@@ -407,7 +493,7 @@ return function(mod, flag, skill)
 	},
 },
 -- Void Illusion's explosion, the hidden skill of the node (CalcTriggers.lua, supportTrigger, with Use approximations on)
-["triggered_by_void_illusion"] = {
+["triggered_by_void_illusion_death"] = {
 	{
 		skill("supportTriggerChance", nil),
 		skill("supportTriggerOnCopyDestroyed", nil),
@@ -680,12 +766,6 @@ return function(mod, flag, skill)
 	mod("DamageEnergyShieldLeech", "BASE", nil, ModFlag.Spell),
 	div = 100,
 },
-["maximum_life_leech_amount_per_leech_+%"] = {
-	mod("MaxLifeLeechRate", "INC", nil)
-},
-["maximum_energy_shield_leech_amount_per_leech_+%"] = {
-	mod("MaxEnergyShieldLeechRate", "INC", nil)
-},
 ["mana_gain_per_target"] = {
 	mod("ManaOnHit", "BASE", nil)
 },
@@ -709,6 +789,10 @@ return function(mod, flag, skill)
 },
 ["global_chance_to_blind_on_hit_%"] = {
 	mod("BlindChance", "BASE", nil),
+},
+["blind_on_hit_vs_enemies_on_full_life"] = {
+	mod("BlindChance", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "FullLife" }),
+	mult = 100,
 },
 ["global_chance_to_daze_on_hit_%"] = {
 	mod("DazeChance", "BASE", nil),
@@ -801,6 +885,9 @@ return function(mod, flag, skill)
 	mod("CooldownRecovery", "INC", nil),
 },
 ["cast_speed_+%_per_num_unique_spells_cast_in_last_8_seconds"] = {
+	mod("Speed", "INC", nil, ModFlag.Cast, 0, { type = "Multiplier", var = "NonInstantSpellCastRecently" }),
+},
+["support_cast_speed_+%_per_num_unique_spells_cast_in_last_8_seconds"] = {
 	mod("Speed", "INC", nil, ModFlag.Cast, 0, { type = "Multiplier", var = "NonInstantSpellCastRecently" }),
 },
 -- AoE
@@ -1018,6 +1105,10 @@ return function(mod, flag, skill)
 ["active_skill_chaos_damage_+%_final"] = {
 	mod("ChaosDamage", "MORE", nil),
 },
+["support_steel_infusion_elemental_damage_+%_final"] = {
+	-- "Supported Skills deal 50% less Elemental Damage" (Brutality I/II 1.0, shared stat id, 6/6 occurrences in 1.0 data)
+	mod("ElementalDamage", "MORE", nil),
+},
 ["elemental_damage_+%"] = {
 	mod("ElementalDamage", "INC", nil),
 },
@@ -1168,6 +1259,10 @@ return function(mod, flag, skill)
 },
 ["treat_enemy_resistances_as_negated_on_elemental_damage_hit_%_chance"] = {
 	mod("HitsInvertEleResChance", "CHANCE", nil),
+	div = 100,
+},
+["empowered_skills_treat_enemy_resistances_as_negated_on_elemental_damage_hit_%_chance"] = {
+	mod("HitsInvertEleResChance", "CHANCE", nil, 0, 0, { type = "Condition", var = "Empowered" }),
 	div = 100,
 },
 ["global_minimum_added_physical_damage_vs_bleeding_enemies"] = {
@@ -1327,10 +1422,6 @@ return function(mod, flag, skill)
 	-- Brutality I/II (1.0 rework): "Supported Skills Gain X% of Damage as Extra Physical Damage"
 	mod("DamageGainAsPhysical", "BASE", nil),
 },
-["support_steel_infusion_elemental_damage_+%_final"] = {
-	-- "Supported Skills deal 50% less Elemental Damage" (Brutality I/II 1.0, shared stat id, 6/6 occurrences in 1.0 data)
-	mod("ElementalDamage", "MORE", nil),
-},
 ["active_skill_base_all_damage_%_to_gain_as_lightning"] = {
 	mod("DamageGainAsLightning", "BASE", nil),
 },
@@ -1344,6 +1435,9 @@ return function(mod, flag, skill)
 ["wyvern_devour_empowered_flame_breath_base_all_damage_%_to_gain_as_lightning"] = {
 	-- Wyvern empowered Flame Breath variant of the same gain-as buff
 	mod("DamageGainAsLightning", "BASE", nil),
+},
+["non_skill_base_all_damage_%_to_gain_as_lightning_with_spells_from_buff"] = {
+	mod("DamageGainAsLightning", "BASE", nil, ModFlag.Spell, 0, { type = "GlobalEffect", effectType = "Buff" }, { type = "StatThreshold", stat = "ManaCost", threshold = 1 }),
 },
 ["active_skill_base_all_damage_%_to_gain_as_cold"] = {
 	mod("DamageGainAsCold", "BASE", nil),
@@ -1508,6 +1602,9 @@ return function(mod, flag, skill)
 ["attacks_inflict_bleeding_on_hit"] = {
 	mod("BleedChance", "BASE", nil, ModFlag.Attack),
 	value = 100,
+},
+["display_statset_no_hit_damage"] = {
+	skillFlag = "fakeHit",
 },
 ["display_fake_attack_hit_bleed"] = {
 	mod("BleedChance", "BASE", nil, ModFlag.Attack),
@@ -1995,6 +2092,10 @@ return function(mod, flag, skill)
 	mod("ExposureDuration", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Shocked"}),
 	flag("InflictExposure", { type = "ActorCondition", actor = "enemy", var = "Shocked"}),
 },
+["support_apply_exposure_for_X_ms_on_freeze"] = {
+	mod("ExposureDuration", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Frozen"}),
+	flag("InflictExposure", { type = "ActorCondition", actor = "enemy", var = "Frozen"}),
+},
 ["inflict_exposure_for_x_ms_on_cold_crit"] = {
 	mod("ExposureDuration", "BASE", nil, 0, 0, { type = "Condition", var = "CritInPast8Sec"}, { type = "Condition", var = "ColdHasDamage"}),
 	flag("InflictExposure", { type = "Condition", var = "CritInPast8Sec"}, { type = "Condition", var = "ColdHasDamage"}),
@@ -2043,6 +2144,9 @@ return function(mod, flag, skill)
 },
 ["gain_energy_shield_cost_equal_to_intelligence"] = {
 	mod("ESCostNoMult", "BASE", nil, 0, 0, { type = "PercentStat", stat = "Int", percent = 100 }),
+},
+["base_skill_gain_es_cost_%_of_mana_cost"] = {
+	mod("ManaCostAsEnergyShieldCost", "BASE", nil),
 },
 ["base_skill_ward_cost_as_%_of_life_and_mana_cost"] = {
 	mod("WardCostAsPercentOfManaCost", "BASE", nil),
@@ -2969,7 +3073,7 @@ return function(mod, flag, skill)
 ["companions_are_gigantic"] = {
 	mod("MinionModifier", "LIST", { mod = flag("Gigantic") }),
 },
-["companion_takes_%_damage_before_you_from_support"] = {
+["support_loyalty_parent_damage_takes_%_from_companion_life"] = {
 	mod("TakenFromCompanionBeforeYou", "BASE", nil, 0, 0, { type = "GlobalEffect", effectType = "Buff", unscalable = true }),
 },
 ["minion_damage_+%_final_per_different_elemental_ailment_on_target"] = {
@@ -3276,6 +3380,20 @@ return function(mod, flag, skill)
 	mod("IceCrystalLife", "INC", nil),
 },
 -- Parry
+["base_skill_applies_parry"] = {
+	{
+		mod("DamageTaken", "MORE", 50, ModFlag.Attack, 0, { type = "GlobalEffect", effectType = "Debuff", effectName = "Parry Debuff", effectCond = "ParryActive" }, { type = "Condition", var = "Effective" }),
+		value = 50,
+	},
+	{
+		skill("parryDebuffBaseMagnitude", 50),
+		value = 50,
+	},
+	{
+		flag("CanParry"),
+		value = true,
+	},
+},
 ["base_parry_buff_damage_taken_+%_final_to_apply"] = {
 	mod("DamageTaken", "MORE", nil, ModFlag.Attack, 0, { type = "GlobalEffect", effectType = "Debuff", effectName = "Parry Debuff", effectCond = "ParryActive" }, { type = "Condition", var = "Effective" }),
 	skill("parryDebuffBaseMagnitude", nil),
@@ -3284,6 +3402,9 @@ return function(mod, flag, skill)
 ["base_parry_duration_ms"] = {
 	skill("parryDebuffDuration", nil),
 	div = 1000,
+	},
+["base_cannot_apply_parried"] = {
+	flag("CannotParry"),
 },
 -- Disengage and Frenzied Riposte: a fixed Frenzy Charge yield per hit that consumes the Parried Debuff (CalcPerform approxCharges)
 ["consume_parry_debuff_on_hit_to_gain_X_frenzy_charges"] = {
@@ -3291,7 +3412,7 @@ return function(mod, flag, skill)
 },
 -- Other
 ["triggered_skill_damage_+%"] = {
-	mod("TriggeredDamage", "INC", nil, 0, 0, { type = "SkillType", skillType = SkillType.Triggered }),
+	mod("Damage", "INC", nil),
 },
 ["channelled_skill_damage_+%"] = {
 	mod("Damage", "INC", nil, 0, 0, { type = "SkillType", skillType = SkillType.Channel }),
@@ -3413,7 +3534,7 @@ return function(mod, flag, skill)
 },
 -- Armour Break supports: a chance per hit to gain an Endurance Charge when the hit Fully Breaks Armour
 -- (CalcPerform approxCharges reads it from the skill's merged view under the enemy ArmourFullyBroken condition)
-["chance_to_gain_endurance_charge_on_armour_break_%"] = {
+["surpassing_chance_%_to_gain_endurance_charge_per_monster_power_on_full_armour_break"] = { -- 1.0 stat: X% per Monster Power (CalcPerform approxCharges)
 	mod("EnduranceChargeOnArmourBreakChance", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "ArmourFullyBroken" }),
 },
 -- Enduring Impact supports: a chance per Heavy Stun caused by the skill's own hits to gain an Endurance Charge
@@ -3422,8 +3543,8 @@ return function(mod, flag, skill)
 -- the approximation assumes a normal enemy.
 -- Enduring Impact: grants Endurance Charges on Heavy Stun against NON-UNIQUE enemies — the stat's own qualifier,
 -- gated by the Unique flag the configuration declares (boss/pinnacle/uber set it; rare and normal/magic pass).
-["chance_to_gain_endurance_charge_on_heavy_stunning_non_unique_enemy_%"] = {
-	mod("EnduranceChargeOnHeavyStunChance", "BASE", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "Unique", neg = true }),
+["surpassing_chance_x%_to_gain_endurance_charge_per_monster_power_on_heavy_stun"] = { -- 1.0 stat: X% per Monster Power, any enemy (the non-unique qualifier and the flat unique count are gone)
+	mod("EnduranceChargeOnHeavyStunChancePerPower", "BASE", nil),
 },
 -- Enduring Impact I/II: gain X (flat count, not a chance) Endurance Charges per Heavy Stun caused on UNIQUE
 -- enemies — the unique-enemy counterpart of the non-unique chance channel above. The stat name hard-codes
@@ -3459,7 +3580,7 @@ return function(mod, flag, skill)
 -- Ailith's Chimes lineage support: a chance per Combo stack expended when the supported skill expends Combo
 -- to gain a Power Charge (CalcPerform approxCharges reads kind.."ChargeOnComboSpentChance" from the skill's
 -- merged view off the use rate x the Combo stacks expended per use).
-["chance_%_to_gain_power_charges_per_combo_spent"] = {
+["chance_%_to_gain_a_power_charge_per_combo_spent"] = { -- 1.0 name
 	mod("PowerChargeOnComboSpentChance", "BASE", nil),
 },
 -- Perfected Endurance support: a chance to gain an Endurance Charge when the supported skill hits an enemy
@@ -3569,6 +3690,10 @@ return function(mod, flag, skill)
 ["cannot_consume_infusions"] = {
 	flag("Condition:CannotConsumeInfusion"),
 },
+-- fork: Infusion Inhibitor (the generated statMap has none): more Damage while you have an Infusion of any type
+["support_infusion_inhibitor_damage_+%_final_if_you_have_infusion"] = {
+	mod("Damage", "MORE", nil, 0, 0, { type = "MultiplierThreshold", varList = { "FireInfusion", "ColdInfusion", "LightningInfusion" }, threshold = 1 }),
+},
 ["set_base_heavy_stun_duration_ms"] = {
 	mod("StunDuration", "OVERRIDE", nil),
 	div = 1000,
@@ -3634,6 +3759,12 @@ return function(mod, flag, skill)
 	mod("SupportedGemProperty", "LIST", { keyword = "grants_active_skill", key = "level", value = nil }, 0, 0, { type = "GemTag", gemTag = "Minion" }),
 },
 -- Remnant stats
+["remnants_affect_allies_in_presence_instead"] = {
+	flag("RemnantsAffectAllies"),
+},
+["sanguine_revelry_rage_gain_per_pickup"] = {
+	flag("Condition:CanGainRage", { type = "GlobalEffect", effectType = "Buff", remnant = true }),
+},
 ["remnant_effect_+%"] = {
 	mod("RemnantEffect", "INC", nil),
 },
@@ -3659,6 +3790,14 @@ return function(mod, flag, skill)
 	mod("WardRemnantSpawnOnStunChance", "BASE", nil),
 },
 ["ward_remnants_spawn_remnant_on_stun_cooldown_ms"] = {
+	mod("WardRemnantSpawnOnStunCooldown", "BASE", nil),
+},
+-- fork: 1.0 renamed the Kalguur on-stun spawn to on-immobilise; the engine models only the Heavy Stun source
+-- of Immobilise (ponytail: freeze/pin/electrocute add more events; upgrade path = an immobilise-rate in approxRates).
+["ward_remnants_chance_to_spawn_remnant_on_immobilise_%"] = {
+	mod("WardRemnantSpawnOnStunChance", "BASE", nil),
+},
+["ward_remnants_spawn_remnant_on_immobilise_cooldown_ms"] = {
 	mod("WardRemnantSpawnOnStunCooldown", "BASE", nil),
 },
 ["life_remnants_chance_to_spawn_orb_on_killing_enemy_%"] = {
@@ -3979,8 +4118,8 @@ return function(mod, flag, skill)
 	flag("ThornsDamageApplyToSpellDamage"),
 },
 -- Firestorm: storm damage and secondary radius while a Fire Infusion is consumed on use
-["firestorm_damage_+%_if_consumed_fire_infusion"] = {
-	mod("Damage", "INC", nil, 0, 0, { type = "Condition", var = "ConsumedFireInfusion" }),
+["firestorm_damage_+%_final_if_consumed_fire_infusion"] = { -- 1.0 renamed the stat: a final (more) multiplier
+	mod("Damage", "MORE", nil, 0, 0, { type = "Condition", var = "ConsumedFireInfusion" }),
 },
 ["firestorm_secondary_radius_+_if_consumed_fire_infusion"] = {
 	-- L11: secondary-radius bonus; AreaOfEffect BASE grew the primary storm radius instead
@@ -4013,11 +4152,16 @@ return function(mod, flag, skill)
 -- Gorge Support: consuming a corpse with the supported skill grants flask charges, per corpse consumed.
 -- The per-second conversion (use rate x corpse availability share) is the corpse lifecycle term in
 -- CalcPerform (doActorMisc), which joins the flask Charges/s channels.
-["support_grants_X_life_flask_charges_on_using_corpse"] = {
+["gain_X_life_flask_charges_on_using_corpse"] = {
 	mod("LifeFlaskChargesOnCorpseUse", "BASE", nil),
 },
-["support_grants_X_mana_flask_charges_on_using_corpse"] = {
+["gain_X_mana_flask_charges_on_using_corpse"] = {
 	mod("ManaFlaskChargesOnCorpseUse", "BASE", nil),
+},
+-- fork: Find Weakness (1.0, ex-Ambush) inflicts Critical Weakness on Hit vs Full Life enemies; the upstream export carries the stat but no mapping.
+-- ponytail: the stack count (5) is not consumed; ApplyCriticalWeakness is a flag channel (stacks come from the enemy config).
+["apply_X_stacks_of_critical_weakness_on_hit_vs_enemies_on_full_life"] = {
+	mod("ApplyCriticalWeakness", "FLAG", nil, 0, 0, { type = "ActorCondition", actor = "enemy", var = "FullLife" }),
 },
 -- Killing blow (the Bounty family): enemies killed by the supported skill grant flask/charm
 -- charges; the gem's "+% increased charges gained from killing blow" scales the grant. The base

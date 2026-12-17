@@ -1,20 +1,19 @@
 describe("TestShadowGemData", function()
-	-- Shadow 1.0 gems converted from ExileData PoE2 1.0.0.1
-	-- (shadow_1_0/exiledata_to_pob2.py, v2: 8 trap gems + 14 actives + 4 shade
-	-- supports, plus the 1.0 dagger / trap-tool bases). Locks the conversion:
-	-- gem entries, throw/trap effect wiring + the trap base flag, the mana curve
-	-- (poe2db cross-check: Cluster Trap = 60 Mana at gem level 13), the
-	-- standard-scaling damage stat (SkillStatMap -> baseMultiplier = value/100),
-	-- variable stat arrays resolved positionally, the shade supports, and the
-	-- new weapon bases.
+	-- Shadow 1.0 gem data. The fork's hand mirror (shadow_1_0.lua, converted from ExileData) was dropped in the
+	-- upstream 1.0 sync: upstream's real 1.0 export (act_*/sup_*, Gems.lua, Bases) replaces it. This spec locks
+	-- what the engine still depends on: gem entries, the split trap structure (a no-damage "*TrapThrowPlayer"
+	-- skill + a hidden "*TrapPlayer" damage effect granted by the same gem), the mana curve (poe2db cross-check:
+	-- Cluster Trap = 60 Mana at gem level 13), cooldown/stored uses, the standard-scaling damage
+	-- (baseMultiplier on the trap effect), variable stat arrays, the shade supports, the stealth/glory/shade
+	-- SkillTypes, the fork's grantsStealth markers, and the 1.0 dagger / trap-tool bases.
 
 	before_each(function()
 		newBuild()
 	end)
 
-	after_each(function()
-		-- newBuild() takes care of resetting everything in setup()
-	end)
+	local function base(name)
+		return data.itemBasesByName[name] and data.itemBasesByName[name][1]
+	end
 
 	it("loads all 8 trap gems with their granted effects", function()
 		local keys = { "SkillGemClusterTrap", "SkillGemConcussiveTrap", "SkillGemElectrocutionTrap",
@@ -32,8 +31,10 @@ describe("TestShadowGemData", function()
 	it("wires Cluster Trap to its throw effect with the poe2db mana curve", function()
 		local gem = data.gems["Metadata/Items/Gems/SkillGemClusterTrap"]
 		assert.equal("ClusterTrapThrowPlayer", gem.grantedEffectId)
-		assert.equal(4, gem.reqDex)
-		assert.equal(4, gem.reqInt)
+		-- the trap's damage effect is the gem's second granted effect (upstream split)
+		assert.equal("ClusterTrapPlayer", gem.additionalGrantedEffectId1)
+		assert.equal(50, gem.reqDex) -- 1.0 values: 50/50 (the 0.5-era mirror had 4/4)
+		assert.equal(50, gem.reqInt)
 		assert.equal(20, gem.naturalMaxLevel)
 		local s = data.skills[gem.grantedEffectId]
 		assert.equal("Cluster Trap", s.name)
@@ -42,11 +43,9 @@ describe("TestShadowGemData", function()
 	end)
 
 	it("carries cooldown + stored uses on the trap throws (D-031)", function()
-		-- raw static.cooldown (ms) / 1000 -> levels[L].cooldown (seconds, act_dex.lua
-		-- convention) + static.stored_uses -> levels[L].storedUses. The engine caps Speed
-		-- at 1/cooldown (CalcOffence:3080, = upstream :3161) and routes trap skills through
-		-- the TrapCooldown branch -- without these fields every trap scored at weapon speed
-		-- (Cluster Trap: 1.76/s instead of 0.125/s, a 14x rate overcount).
+		-- static cooldown (s) -> levels[L].cooldown + stored_uses -> levels[L].storedUses. The engine caps Speed
+		-- at 1/cooldown and routes trap skills through the TrapCooldown branch -- without these fields every
+		-- trap scored at weapon speed (Cluster Trap: 1.76/s instead of 0.125/s, a 14x rate overcount).
 		local cluster = data.skills["ClusterTrapThrowPlayer"]
 		assert.equal(8, cluster.levels[1].cooldown)
 		assert.equal(1, cluster.levels[1].storedUses)
@@ -62,16 +61,13 @@ describe("TestShadowGemData", function()
 		assert.is_nil(data.skills["EclipsePlayer"].levels[1].cooldown)
 	end)
 
-	it("gives the merged trap sets the standard-scaling damage stat", function()
-		-- Design A: the TriggeredByTrap damage effect is merged into the throw as
-		-- a damaging sibling set (statSets[2]) — no standalone ClusterTrapPlayer
-		local s = data.skills["ClusterTrapThrowPlayer"]
-		assert.is_nil(data.skills["ClusterTrapPlayer"], "merged trap emitted standalone")
-		local set = s.statSets[2]
-		assert.equal("Trap", set.label)
-		assert.equal("active_skill_has_%_standard_scaling_attack_damage", set.stats[1])
-		assert.is_not_nil(set.levels[13])
-		assert.equal(117, set.levels[13][1]) -- ExileData damage_multiplier at gem level 13
+	it("gives the trap effect the standard-scaling damage multiplier", function()
+		-- upstream 1.0: the damage effect is its own skill (ClusterTrapPlayer) whose levels carry the standard
+		-- scaling as baseMultiplier (= the old fork's active_skill_has_%_standard_scaling_attack_damage / 100)
+		local s = data.skills["ClusterTrapPlayer"]
+		assert.is_not_nil(s)
+		assert.equal("Trap", s.statSets[1].label)
+		assert.equal(1.17, s.levels[13].baseMultiplier) -- ExileData damage_multiplier 117 at gem level 13
 	end)
 
 	it("loads every granted effect incl. fragments and the weaver support", function()
@@ -82,44 +78,25 @@ describe("TestShadowGemData", function()
 	end)
 
 	it("flags trap detonation effects but not the throws", function()
-		-- the merged detonation set (and the freezing fragment) carry
-		-- KeywordFlag.Trap; the throw's own umbrella set does not
+		-- the trap effect carries SkillType.Trapped (-> KeywordFlag.Trap); the throw does not
 		-- (TriggeredTrapsRecently belongs to the trap)
-		assert.is_true(data.skills["ClusterTrapThrowPlayer"].statSets[2].baseFlags.trap)
-		assert.is_true(data.skills["IceFragmentsFreezingTrapPlayer"].statSets[1].baseFlags.trap)
-		assert.is_nil(data.skills["ClusterTrapThrowPlayer"].statSets[1].baseFlags.trap)
+		assert.is_true(data.skills["ClusterTrapPlayer"].skillTypes[SkillType.Trapped])
+		assert.is_nil(data.skills["ClusterTrapThrowPlayer"].skillTypes[SkillType.Trapped])
 	end)
 
-	it("umbrellas merged trap throws over the trap damage sets", function()
-		-- converter rule (emit_statset, Design A): merged trap gems move
-		-- base_deal_no_damage into the throw set's `stats` (AncestralCry umbrella
-		-- convention) so the engine's B1 merge sums the trap's damaging siblings;
-		-- Weaver (no TriggeredByTrap companion) keeps the proxy (flag dropped);
-		-- ContingencyPlan/Eclipse are genuine utility skills and keep it in
-		-- constantStats
-		for _, id in ipairs({ "ClusterTrapThrowPlayer", "FireTrapThrowPlayer",
-			"PoisonTrapThrowPlayer" }) do
-			local set = data.skills[id].statSets[1]
-			local umbrella
+	it("makes the trap throws no-damage umbrellas next to their damage effect", function()
+		-- upstream keeps base_deal_no_damage in the throw's `stats` (every throw, Weaver included), and the
+		-- damage lives in the separate granted trap effect; genuine utility skills (Eclipse) keep it too
+		local function hasStat(set, name)
 			for _, stat in ipairs(set.stats or {}) do
-				if stat == "base_deal_no_damage" then umbrella = true end
-			end
-			assert.is_true(umbrella, id .. " set1 is not a no-damage umbrella")
-			assert.is_true(#data.skills[id].statSets >= 2, id .. " has no merged damage sibling")
-		end
-		for _, set in ipairs(data.skills["WeaverTrapThrowPlayer"].statSets) do
-			for _, row in ipairs(set.constantStats or {}) do
-				assert.not_equal("base_deal_no_damage", row[1], "Weaver kept the flag")
-			end
-			for _, stat in ipairs(set.stats or {}) do
-				assert.not_equal("base_deal_no_damage", stat, "Weaver umbrella-flagged")
+				if stat == name then return true end
 			end
 		end
-		local kept
-		for _, row in ipairs(data.skills["EclipsePlayer"].statSets[1].constantStats) do
-			if row[1] == "base_deal_no_damage" then kept = true end
+		for _, id in ipairs({ "ClusterTrapThrowPlayer", "FireTrapThrowPlayer", "PoisonTrapThrowPlayer",
+				"WeaverTrapThrowPlayer", "EclipsePlayer" }) do
+			assert.is_true(hasStat(data.skills[id].statSets[1], "base_deal_no_damage"), id .. " is not a no-damage umbrella")
 		end
-		assert.is_true(kept)
+		assert.is_nil(hasStat(data.skills["ClusterTrapPlayer"].statSets[1], "base_deal_no_damage"))
 	end)
 
 	it("resolves variable stat arrays positionally (Cobra Lash chains)", function()
@@ -129,11 +106,11 @@ describe("TestShadowGemData", function()
 			if row[1] == "active_skill_attack_speed_+%_final_while_dual_wielding" then dual = row[2] end
 		end
 		assert.equal(30, dual)
-		-- DM_STAT first, then the variable stat; levels[L] is positional
-		assert.equal("number_of_additional_chains_when_ambushing", set.stats[2])
-		assert.equal(4, set.levels[1][2])
-		assert.equal(5, set.levels[9][2]) -- chains scale to 5 at gem level 9
-		assert.equal(5, set.levels[13][2])
+		-- the variable stat comes first in upstream's stats list; levels[L] is positional
+		assert.equal("number_of_additional_chains_when_ambushing", set.stats[1])
+		assert.equal(4, set.levels[1][1])
+		assert.equal(5, set.levels[9][1]) -- chains scale to 5 at gem level 9
+		assert.equal(5, set.levels[13][1])
 	end)
 
 	it("emits the shade supports with their sacrifice constants", function()
@@ -145,15 +122,17 @@ describe("TestShadowGemData", function()
 			if row[1] == "support_sacrificial_shades_detection_immunity_ms" then immunity = row[2] end
 		end
 		assert.equal(1000, immunity)
-		local gem = data.gems["Metadata/Items/Gems/SupportGemBeguilingShades"]
+		-- gems are keyed by their 1.0 outer key (gameId keeps the Metadata/Items/Gems/SupportGem* path)
+		local gem = data.gems["Metadata/Items/Gems/SkillGemBeguilingShadesSupport"]
 		assert.is_not_nil(gem)
+		assert.equal("Metadata/Items/Gems/SupportGemBeguilingShades", gem.gameId)
 		assert.is_true(gem.tags.support)
 		assert.equal("Support", gem.gemType)
 		assert.equal(100, gem.reqInt)
 	end)
 
 	it("adds the 1.0 dagger and trap-tool bases", function()
-		local kris = data.itemBases["Phantom Kris"]
+		local kris = base("Phantom Kris")
 		assert.is_not_nil(kris)
 		assert.equal("Dagger", kris.type)
 		assert.equal(49, kris.req.level)
@@ -161,56 +140,53 @@ describe("TestShadowGemData", function()
 		assert.equal(40, kris.req.int)
 		assert.is_not_nil(kris.weapon)
 		assert.equal(1.75, kris.weapon.AttackRateBase)
-		assert.is_not_nil(data.itemBases["Charged Dirk"])
-		local basket = data.itemBases["Basket Trap"]
+		assert.is_not_nil(base("Charged Dirk"))
+		local basket = base("Basket Trap")
 		assert.is_not_nil(basket)
-		assert.equal("TrapTool", basket.type)
-		assert.is_not_nil(data.itemBases["Voltaic Trap"])
+		-- decision: the TrapTool fallback is gone, trap bases are type "Trap" with weapon tables
+		assert.equal("Trap", basket.type)
+		assert.is_not_nil(basket.weapon)
+		assert.is_not_nil(base("Voltaic Trap"))
 	end)
 
-	it("syncs overlapping 0.5-era bases to 1.0 values", function()
-		-- Glass Shank: 0.5 rate 1.55 / dmg 3-10 / range 10 -> 1.0 1.85 / 4-7 / 14,
-		-- socketLimit from 1.0 data (1) instead of the 0.5 convention (3)
-		local gs = data.itemBases["Glass Shank"]
+	it("carries the 1.0 base values for the overlapping 0.5-era bases", function()
+		-- Glass Shank: 1.0 rate 1.85 / dmg 4-7 / range 14 (upstream keeps socketLimit 3 for daggers)
+		local gs = base("Glass Shank")
 		assert.is_not_nil(gs)
 		assert.equal(1.85, gs.weapon.AttackRateBase)
 		assert.equal(4, gs.weapon.PhysicalMin)
 		assert.equal(7, gs.weapon.PhysicalMax)
 		assert.equal(14, gs.weapon.Range)
-		assert.equal(1, gs.socketLimit)
-		-- Crone Knife: 1.0 implicit_text is empty -> the 0.5 leech implicit and
-		-- its implicitModTypes are carried over; req synced to 5/9/8
-		local ck = data.itemBases["Crone Knife"]
+		assert.equal(3, gs.socketLimit)
+		-- Crone Knife: upstream's 1.0 export has no leech implicit (the fork's 0.5 carry-over is gone); req 5/9/8
+		local ck = base("Crone Knife")
 		assert.is_not_nil(ck)
-		assert.equal("Leeches 4% of Physical Damage as Mana", ck.implicit)
+		assert.is_nil(ck.implicit)
 		assert.equal(5, ck.req.level)
 		assert.equal(8, ck.req.int)
-		-- Trap tools: req synced from 1.0 (0.5 had none) + socketLimit 2
-		local clay = data.itemBases["Clay Trap"]
+		-- Trap tools: req from 1.0 + socketLimit 2
+		local clay = base("Clay Trap")
 		assert.is_not_nil(clay)
 		assert.equal(5, clay.req.level)
 		assert.equal(2, clay.socketLimit)
 	end)
 
-	it("maps the stealth/shade/glory GGG types to SkillType slots (#8 state model)", function()
-		-- pob2 extension enum slots (Global.lua 291-293, not in the 0.5 ActiveSkillType mirror)
-		assert.equal(291, SkillType.Stealth)
-		assert.equal(292, SkillType.CreatesShades)
-		assert.equal(293, SkillType.CanGainGlory)
-		-- trap-chain slots (2026-12-13): throw effects carry ThrowsTrap; the
-		-- TriggeredByTrap effects were merged into the throws (Design A) so no
-		-- skill entry carries TriggeredByTrap — the support's OR filter does.
-		assert.equal(294, SkillType.ThrowsTrap)
-		assert.equal(295, SkillType.TriggeredByTrap)
+	it("maps the stealth/shade/glory GGG types to upstream's SkillType slots", function()
+		-- upstream 1.0 SkillType values (Global.lua); the fork's 291-295 extension slots are gone
+		assert.equal(316, SkillType.GrantsStealth)
+		assert.equal(321, SkillType.CreatesShades)
+		assert.equal(310, SkillType.CanGainGlory)
+		assert.equal(291, SkillType.ThrowsTrap)
+		assert.equal(33, SkillType.TriggeredByTrap)
 		assert.is_true(data.skills["ClusterTrapThrowPlayer"].skillTypes[SkillType.ThrowsTrap])
-		-- Shroud: GGG GrantsStealth + CreatesShades types; grantsStealth marker is
-		-- type-driven; travel skill, not an aux pattern -> no hasGlobalEffect
+		-- Shroud: GrantsStealth + CreatesShades types; the fork's grantsStealth marker (Data.lua) is type-driven;
+		-- travel skill, not an aux pattern -> no hasGlobalEffect
 		local shroud = data.skills["ShroudPlayer"]
-		assert.is_true(shroud.skillTypes[SkillType.Stealth])
+		assert.is_true(shroud.skillTypes[SkillType.GrantsStealth])
 		assert.is_true(shroud.skillTypes[SkillType.CreatesShades])
 		assert.is_true(shroud.grantsStealth)
 		assert.is_nil(shroud.hasGlobalEffect)
-		-- Eclipse: stat-effect stealth (STEALTH_SKILLS marker, aux-pickable) + CanGainGlory type
+		-- Eclipse: stat-effect stealth (Data.lua marker, aux-pickable) + CanGainGlory type
 		local eclipse = data.skills["EclipsePlayer"]
 		assert.is_true(eclipse.grantsStealth)
 		assert.is_true(eclipse.hasGlobalEffect)
@@ -220,16 +196,12 @@ describe("TestShadowGemData", function()
 		assert.is_true(data.skills["ShadowExtractionPlayer"].skillTypes[SkillType.CreatesShades])
 	end)
 
-	it("emits support requireSkillTypes from allowed_types (#8)", function()
-		-- Beguiling Shades: GrantsStealth -> SkillType.Stealth filter
-		assert.equal(SkillType.Stealth, data.skills["SupportBeguilingShadesPlayer"].requireSkillTypes[1])
-		-- Resilient/Volatile Shades: CreatesShades filter
+	it("emits support requireSkillTypes from allowed_types", function()
+		assert.equal(SkillType.GrantsStealth, data.skills["SupportBeguilingShadesPlayer"].requireSkillTypes[1])
 		for _, id in ipairs({ "SupportResilientShadesPlayer", "SupportResilientShadesPlayerTwo",
 				"SupportVolatileShadesPlayer" }) do
 			assert.equal(SkillType.CreatesShades, data.skills[id].requireSkillTypes[1], id)
 		end
-		-- WeaverTrap: ThrowsTrap/TriggeredByTrap slots exist since 2026-12-13 (D-028)
-		-- -> the OR filter closes (was empty rather than wrong under D-017)
 		assert.equal(SkillType.ThrowsTrap, data.skills["SupportWeaverTrapPlayer"].requireSkillTypes[1])
 		assert.equal(SkillType.TriggeredByTrap, data.skills["SupportWeaverTrapPlayer"].requireSkillTypes[2])
 	end)

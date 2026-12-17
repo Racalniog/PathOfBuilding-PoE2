@@ -57,21 +57,28 @@ describe("TestNodeTriggers", function()
 		return copyTable(build.calcsTab.mainOutput, true), mainSkill
 	end
 	local approx = { useApproximations = true }
+	-- upstream's trigger model (CalcTriggers.lua): the source's Critical Hit events are its Hit rate x Critical Hit chance
 	local function critRate(output)
-		return output.Speed * output.HitChance / 100 * output.CritChance / 100
+		return (output.HitSpeed or output.Speed) * output.CritChance / 100
+	end
+	-- each source cast is a trigger with the Critical Hit chance; the cooldown wastes the casts in it (calcCooldownAlignmentImpact)
+	local function aligned(source, output)
+		local interval = 1 / source.Speed
+		local events = math.max(math.ceil(1 / output.TriggerRateCap / interval - 1e-9), 1)
+		return 1 / ((events - 1) * interval + interval / (source.CritChance / 100))
 	end
 
-	it("keeps the self-cast numbers with approximations off", function()
+	it("triggers without Use approximations (upstream models Elemental Storm exactly)", function()
+		-- 1.0 upstream triggers the node's skill always; the fork's approximations-off self-cast no longer applies
 		local output, skill = calc({ "Spark 20/0  1" }, "ElementalStormPlayer")
-		assert.is_nil(skill.infoMessage)
-		assert.is_nil(skill.skillData.triggered)
-		assert.are.equals(0, output.Speed)
-		-- the node's two lines make one parsed modifier that marks the skill, and nothing else about it changes
+		assert.are.equals("Elemental Storm's Trigger: Spark", skill.infoMessage)
+		assert.is_true(skill.skillData.triggered)
+		assert.is_true(output.Speed > 0 and output.Speed < output.TriggerRateCap)
+		-- the node's two lines make one parsed modifier that marks the skill (the optimizer's source rule)
 		assert.is_true(skill.skillData.supportTriggerOnSpellCrit)
 	end)
 
 	it("triggers on the Critical Hits of the Spell, capped by the cooldown with its alignment", function()
-		-- fewer Critical Hits than one per 3 s: each one triggers
 		local spark = calc({ "Spark 20/0  1" }, "SparkPlayer", approx)
 		local crits = critRate(spark)
 		assert.is_true(crits > 0 and crits < 1 / 3)
@@ -80,8 +87,10 @@ describe("TestNodeTriggers", function()
 		assert.are.equals("Elemental Storm's Trigger: Spark", skill.infoMessage)
 		assert.are.equals(3, skill.skillData.cooldown)
 		assert.are.equals(1, skill.skillData.storedUses)
-		assert.are.near(crits, output.Speed, crits * 1e-9)
-		-- 0.62 Critical Hits per second, more than its 3 s cooldown (91 server ticks) allows: every second one triggers
+		-- the cooldown wastes casts and the wait for a Critical Hit follows a geometric distribution, so it is below the Critical Hit rate
+		assert.are.near(aligned(spark, output), output.Speed, 1e-9)
+		assert.is_true(output.Speed < crits)
+		-- more Critical Hits: closer to the cooldown cap but never above it or the Critical Hit rate
 		local mods = "+30% to Critical Hit Chance"
 		newBuild()
 		spark = calc({ "Spark 20/0  1" }, "SparkPlayer", approx, mods)
@@ -90,7 +99,7 @@ describe("TestNodeTriggers", function()
 		newBuild()
 		output = calc({ "Spark 20/0  1" }, "ElementalStormPlayer", approx, mods)
 		assert.is_true(output.Speed <= crits * (1 + 1e-12) and output.Speed <= output.TriggerRateCap)
-		assert.are.near(crits / 2, output.Speed, crits / 2 * 2e-3)
+		assert.are.near(aligned(spark, output), output.Speed, 1e-9)
 	end)
 
 	it("takes the Spell with the most Critical Hits from any socket group", function()
@@ -104,60 +113,48 @@ describe("TestNodeTriggers", function()
 		newBuild()
 		local output, skill = calc({ "Spark 20/0  1", "Fireball 20/0  1" }, "ElementalStormPlayer", approx)
 		assert.are.equals("Elemental Storm's Trigger: " .. best, skill.infoMessage)
-		assert.are.near(rates[best], output.Speed, rates[best] * 1e-9)
+		assert.is_true(output.Speed > 0 and output.Speed < rates[best])
 	end)
 
-	it("scores the damage of the storms alive: triggers per second x duration, at most the limit", function()
-		-- approximations off: the damage while one storm exists, a Hit every 250 ms
-		local off = calc({ "Spark 20/0  1" }, "ElementalStormPlayer", nil, nil, 2)
-		assert.are.near(off.AverageDamage * 4, off.TotalDPS, 1e-6)
-		assert.is_nil(off.ObjectsAlive)
-		-- on: x the storms alive on average, which follows the Critical Hits of the Spell (below the cooldown cap)
+	it("scores the damage of the storms alive: triggers per second x duration (no storm limit)", function()
+		-- upstream's triggerOverlapsDuration: each trigger's storm keeps hitting for its duration, a Hit every 250 ms
 		local dps = { }
 		for _, crit in ipairs({ 0, 10 }) do
 			newBuild()
 			local output = calc({ "Spark 20/0  1" }, "ElementalStormPlayer", approx, crit > 0 and "+" .. crit .. "% to Critical Hit Chance" or "", 2)
 			assert.is_true(output.Speed > 0 and output.Speed < 1 / 3)
-			assert.are.near(output.Speed * output.Duration, output.ObjectsAlive, 1e-9)
-			assert.is_true(output.ObjectsAlive < 50)
-			assert.are.near(off.AverageDamage * 4 * output.ObjectsAlive, output.TotalDPS, off.AverageDamage * 4e-9)
+			assert.are.near(output.Speed * output.Duration, output.TriggerOverlaps, 1e-9)
+			assert.are.near(output.AverageDamage * 4 * output.TriggerOverlaps, output.TotalDPS, output.AverageDamage * 4e-9)
 			dps[#dps + 1] = output
 		end
 		assert.is_true(dps[2].Speed > dps[1].Speed)
 		assert.are.near(dps[2].Speed / dps[1].Speed, dps[2].TotalDPS / dps[1].TotalDPS, 1e-9)
-		-- a long duration: capped at the 50 storms allowed
+		-- a long duration: the storms keep stacking (no limit)
 		newBuild()
-		local capped = calc({ "Spark 20/0  1" }, "ElementalStormPlayer", approx, "10000% increased Skill Effect Duration", 2)
-		assert.are.equals(50, capped.ObjectsAlive)
-		assert.are.near(off.AverageDamage * 4 * 50, capped.TotalDPS, off.AverageDamage * 4e-9)
+		local long = calc({ "Spark 20/0  1" }, "ElementalStormPlayer", approx, "10000% increased Skill Effect Duration", 2)
+		assert.are.near(long.Speed * long.Duration, long.TriggerOverlaps, 1e-9)
+		assert.is_true(long.TriggerOverlaps > 20)
+		assert.are.near(long.AverageDamage * 4 * long.TriggerOverlaps, long.TotalDPS, long.AverageDamage * 4e-9)
 	end)
 
-	it("scores no storm damage without a Spell", function()
-		local output = calc({ }, "ElementalStormPlayer", approx, nil, 2)
-		assert.are.equals(0, output.ObjectsAlive)
-		assert.are.equals(0, output.TotalDPS)
-		assert.are.equals(0, output.CombinedDPS)
-	end)
-
-	it("doesn't trigger without a Spell", function()
-		local output, skill = calc({ }, "ElementalStormPlayer", approx)
-		assert.are.equals(0, output.Speed)
-		assert.are.equals("No Critical Hits with Spells that deal Elemental damage to trigger Elemental Storm: no triggers", skill.infoMessage2)
+	it("assumes a self-cast without a Spell", function()
+		local output, skill = calc({ }, "ElementalStormPlayer", approx, nil, 2)
+		assert.are.equals("No Elemental Storm Triggering Skill Found", skill.infoMessage)
+		assert.are.equals("DPS reported assuming Self-Cast", skill.infoMessage2)
+		assert.is_nil(output.TriggerOverlaps)
 	end)
 
 	it("doesn't trigger on a Spell that deals no Elemental damage, and names the element of one that does", function()
-		-- Bonestorm: Physical only; a Hit without Elemental damage doesn't trigger the storm
+		-- Bonestorm: Physical only; a Hit without Elemental damage doesn't trigger the storm (self-cast)
 		local bonestorm = calc({ "Bonestorm 20/0  1" }, "BonestormPlayer", approx, "+100% to Critical Hit Chance")
 		assert.is_true(critRate(bonestorm) > 0)
 		newBuild()
 		local output, skill = calc({ "Bonestorm 20/0  1" }, "ElementalStormPlayer", approx, "+100% to Critical Hit Chance")
-		assert.are.equals(0, output.Speed)
-		assert.are.equals("No Critical Hits with Spells that deal Elemental damage to trigger Elemental Storm: no triggers", skill.infoMessage2)
+		assert.are.equals("No Elemental Storm Triggering Skill Found", skill.infoMessage)
 		-- with an elemental Spell beside it, that one is the source however many Critical Hits the Physical one has
 		newBuild()
 		output, skill = calc({ "Bonestorm 20/0  1", "Spark 20/0  1" }, "ElementalStormPlayer", approx, "+100% to Critical Hit Chance")
 		assert.are.equals("Elemental Storm's Trigger: Spark", skill.infoMessage)
 		assert.is_true(output.Speed > 0)
-		assert.is_truthy(table.concat(build.calcsTab.mainEnv.player.breakdown.EffectiveSourceRate, " "):find("highest type is Lightning", 1, true))
 	end)
 end)

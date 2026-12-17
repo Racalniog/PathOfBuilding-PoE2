@@ -23,7 +23,7 @@ describe("TestFeastOfFlesh", function()
 	end
 
 	it("recovers Life/Mana per corpse consumed, scaled by the availability share", function()
-		local output, env = setup("Feast of Flesh 1/0  1", {
+		local output, env = setup("skillId:FeastOfFleshPlayer Feast of Flesh 1/0  1", {
 			useApproximations = true, approxKillsPerSecond = 1, approxCorpseLifetime = 4,
 		})
 		assert.True(env.player.modDB:Flag(nil, "Condition:UseApproximations"))
@@ -51,7 +51,7 @@ describe("TestFeastOfFlesh", function()
 
 	it("scales with the corpse lifetime through the availability share", function()
 		-- kills x lifetime < 1 caps the share below 100: 0.1 x 2 = 0.2 -> share 20.
-		local output = setup("Feast of Flesh 1/0  1", {
+		local output = setup("skillId:FeastOfFleshPlayer Feast of Flesh 1/0  1", {
 			useApproximations = true, approxKillsPerSecond = 0.1, approxCorpseLifetime = 2,
 		})
 		assert.are.equals(20, output.CorpseAvailabilityShare)
@@ -60,7 +60,7 @@ describe("TestFeastOfFlesh", function()
 	end)
 
 	it("is zero when the approximations are off", function()
-		local output = setup("Feast of Flesh 1/0  1", { useApproximations = false })
+		local output = setup("skillId:FeastOfFleshPlayer Feast of Flesh 1/0  1", { useApproximations = false })
 		assert.is_nil(output.CorpseFeastLifeRecovery)
 	end)
 end)

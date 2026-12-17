@@ -10,8 +10,8 @@ describe("TestRavenMinions", function()
 	end
 
 	-- The Raven's Flock: the flock deals damage over time, so the minion's TotalDPS is 0 and its Combined DPS (what the optimiser scores) is the Dot
-	it("counts the damage over time of Spiraling Conspiracy's flock", function()
-		local env, output = setup("Witch", "Spiraling Conspiracy")
+	it("counts the damage over time of Spiralling Conspiracy's flock", function()
+		local env, output = setup("Witch", "Spiralling Conspiracy")
 		assert.are.equals("Winged Entropy", env.minion.mainSkill.activeEffect.grantedEffect.name)
 		assert.are.equals(2, #env.minion.activeSkillList)
 		assert.are.equals(0, output.Minion.TotalDPS)

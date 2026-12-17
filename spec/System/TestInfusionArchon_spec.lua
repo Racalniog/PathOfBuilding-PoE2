@@ -89,15 +89,15 @@ describe("TestInfusionArchon", function()
 		-- Elemental Archon: 25% more Elemental Damage with Spells, 100% more Ignite chance (which also scales with the hit)
 		local on = { conditionAffectedByArchon = true }
 		local output = setup("", on)
-		assert.are.near(hit * 1.25, output.AverageHit, 0.01)
-		assert.are.near(ignite * 1.25 * 2, output.IgniteChanceOnHit, 1e-9)
+		assert.are.near(hit * 1.25, output.AverageHit, 0.5) -- damage rolls are whole numbers
+		assert.are.near(ignite * output.AverageHit / hit * 2, output.IgniteChanceOnHit, 1e-9) -- (scales with the rounded hit)
 		-- 10% increased effect: 25 x 1.1 = 27.5, truncated to 27% more; 100% more chance becomes 110%
 		output = setup("10% increased effect of Archon Buffs on you", on)
 		assert.are.near(hit * 1.27, output.AverageHit, 0.5) -- damage rolls are whole numbers
 		assert.are.near(ignite * 1.27 * 2.1, output.IgniteChanceOnHit, ignite * 0.01)
 		-- Ice Archon: Fireball's fire damage converts to cold and gets 25% more, so it no longer ignites but builds up freeze
 		output = setup("", { conditionAffectedByArchon = true, archonBuff = "ArchonCold" })
-		assert.are.near(hit * 1.25, output.AverageHit, 0.01)
+		assert.are.near(hit * 1.25, output.AverageHit, 0.5) -- damage rolls are whole numbers
 		assert.are.equals(0, output.IgniteChanceOnHit)
 		assert.is_true(output.FreezeBuildupAvg > 0)
 		-- Archon of Chayula: more physical and chaos damage only, Fireball unchanged; 20% more from the skill's stats
@@ -134,7 +134,7 @@ describe("TestInfusionArchon", function()
 		-- an Archon of Undeath source: nothing for Fireball, even when you say you are affected
 		assert.are.near(base.AverageHit, setup(undeath, { conditionAffectedByArchon = true }).AverageHit, 0.01)
 		-- picking the Archon overrides the source
-		assert.are.near(base.AverageHit * 1.25, setup(undeath, { archonBuff = "ArchonElemental" }).AverageHit, 0.01)
+		assert.are.near(base.AverageHit * 1.25, setup(undeath, { archonBuff = "ArchonElemental" }).AverageHit, 0.5)
 		-- Elemental Archon at uptime 0.5: 25 x 0.5 = 12.5, truncated to 12% more
 		build.configTab.input.conditionAffectedByArchon = false
 		local output = setup(source, { useApproximations = true, approxArchonRecovery = 10 })
@@ -159,11 +159,11 @@ describe("TestInfusionArchon", function()
 		assert.are.equals(0, build.calcsTab.mainEnv.modDB:GetMultiplier("LightningInfusion"))
 	end)
 
-	it("gives Inhibitor its more damage per infusion type", function()
-		local base = withSkill("Fireball 20/0  1\nInhibitor 1/0  1")
-		-- 4% more per type you have: Fire and Cold, 1.04 x 1.04
+	it("gives Infusion Inhibitor its more damage while you have any infusion", function()
+		local base = withSkill("Fireball 20/0  1\nInfusion Inhibitor 1/0  1")
+		-- 15% more while you have an Infusion of any type (once, however many types)
 		local output = setup("", { multiplierFireInfusion = 1, multiplierColdInfusion = 3 })
-		assert.are.near(base.AverageHit * 1.04 * 1.04, output.AverageHit, 0.5)
+		assert.are.near(base.AverageHit * 1.15, output.AverageHit, 0.5)
 	end)
 
 	it("estimates infusions and the share of infused casts with approximations", function()

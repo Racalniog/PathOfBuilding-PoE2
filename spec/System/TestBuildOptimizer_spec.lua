@@ -666,11 +666,24 @@ Item Level: 80
 		local ctx = optimizer.NewContext(build, options)
 		local changed = optimizer.RepairGemRequirements(ctx)
 		assert.is_false(changed)
-		-- the gem-driven attribute requirements are met (Str/Dex/Int each >= their required amount)
-		local output = optimizer.CalcOutput(ctx)
-		for _, attr in ipairs({ "Str", "Dex", "Int" }) do
-			assert.is_true((output["Req" .. attr] or 0) <= (output[attr] or 0) + 1e-9)
+		-- the aux gems' attribute requirements are met (Str/Dex/Int each >= their required amount). The main skill's own gem
+		-- is not the repair's to touch: its 1.0 level-20 requirement (Spark: Int 157) can exceed what 30 points reach
+		local output, env = optimizer.CalcOutput(ctx)
+		local main = build.skillsTab.socketGroupList[build.mainSocketGroup]
+		local checked = 0
+		for _, reqSource in ipairs(env.requirementsTableGems or { }) do
+			local isMain = false
+			for _, gem in ipairs(main.gemList) do
+				isMain = isMain or reqSource.sourceGem == gem
+			end
+			if reqSource.source == "Gem" and not isMain then
+				checked = checked + 1
+				for _, attr in ipairs({ "Str", "Dex", "Int" }) do
+					assert.is_true((reqSource[attr] or 0) <= (output[attr] or 0) + 1e-9, tostring(reqSource.sourceGem and reqSource.sourceGem.nameSpec) .. " " .. attr)
+				end
+			end
 		end
+		assert.is_true(checked > 0)
 	end)
 
 	it("repairs two aux gems tied at the same unmet attribute requirement (review fix #9)", function()
@@ -787,19 +800,22 @@ Item Level: 80
 
 	it("keeps an off hand that grants the skill through a main hand search, with its supports", function()
 		-- the shield goes to Weapon 2 (the main hand is empty), the weapon search tries two-handers and rare off hands
-		local ok, pin = optimizer.SetupCharacter(build, { class = "Warrior", skill = "Parry" })
+		-- (1.0: Parry is a gem and every buckler grants it as a base implicit, so Svalinn's Cast on Block is the item-only skill)
+		local ok, pin = optimizer.SetupCharacter(build, { class = "Warrior", skill = "Cast on Block" })
 		assert.is_true(ok)
 		assert.are.equals("Weapon 2", pin.slotName)
 		local shield = build.itemsTab.items[build.itemsTab.slots["Weapon 2"].selItemId]
 		local options = copyTable(quickOptions)
 		options.pin = pin
 		options.allowUniques = true
+		options.approximations = true -- a meta skill deals nothing without a Spell and the trigger rate
+		options.maxMetaSpells = 1
 		local result = optimizer.Optimize(build, options)
 		assert.is_true(result.score > 0)
 		local slot = build.itemsTab.slots["Weapon 2"]
 		assert.are.equals(shield, build.itemsTab.items[slot.selItemId])
 		local group = build.skillsTab.socketGroupList[build.mainSocketGroup]
-		assert.are.equals("Parry", group.gemList[1].nameSpec)
+		assert.are.equals("Cast on Block", group.gemList[1].nameSpec)
 		assert.is_truthy(group.sourceItem)
 		assert.is_true(#group.gemList > 1) -- the supports are still in the group the program keeps for the skill
 	end)
@@ -920,7 +936,9 @@ Item Level: 80
 		end
 		assert.is_true(#group.gemList >= 3)
 		assert.is_falsy(group.includeInFullDPS) -- one Spell: scored by the selected skill, as before
-		assert.are.equals(spell.name .. "'s Trigger: Cast on Block", build.calcsTab.mainEnv.player.mainSkill.infoMessage)
+		-- 1.0 Cast on Block gains Energy from blocking, not from a skill of the build: there is no source skill to name,
+		-- so the engine's message is "<meta> Trigger" (CalcTriggers metaGemTriggerHandler)
+		assert.are.equals("Cast on Block Trigger", build.calcsTab.mainEnv.player.mainSkill.infoMessage)
 		-- the same with a meta skill that is a gem
 		newBuild()
 		assert.is_true(optimizer.SetupCharacter(build, { class = "Sorceress", skill = "Cast on Critical" }))
@@ -948,7 +966,9 @@ Item Level: 80
 		-- the score is the program's Full DPS of the group, which is more than the selected Spell's own damage
 		local output = build.calcsTab.mainOutput
 		assert.are.near(output.FullDPS, result.score, result.score * 1e-6)
-		assert.is_true(output.FullDPS > output.CombinedDPS)
+		-- (>=: the best second Spell can be a buff with no damage of its own, e.g. Mana Battery empowering the first Spell, which
+		-- the exact Cast on Critical triggering now picks over a damaging one; its gain is then inside the selected Spell's damage)
+		assert.is_true(output.FullDPS >= output.CombinedDPS)
 		assert.are.equals(group.gemList[2].skillId, group.displaySkillList[group.mainActiveSkill].activeEffect.grantedEffect.id)
 	end)
 
@@ -967,7 +987,8 @@ Item Level: 80
 		-- Drain) and are not skill-source groups; the trigger-source behaviour is about the optimizer's own groups
 		local skillGroups = {}
 		for _, group in ipairs(groups) do
-			if not group.sourceItem then
+			-- (1.0: a wielded weapon also makes a "Default Attack" group, e.g. Sword Slash, with no sourceItem)
+			if not group.sourceItem and group.source ~= "Default Attack" then
 				table.insert(skillGroups, group)
 			end
 		end
@@ -991,7 +1012,7 @@ Item Level: 80
 		optimizer.Optimize(build, options)
 		local sparkGroups = 0
 		for _, group in ipairs(build.skillsTab.socketGroupList) do
-			if not group.sourceItem then
+			if not group.sourceItem and group.source ~= "Default Attack" then
 				sparkGroups = sparkGroups + 1
 			end
 		end
@@ -1025,7 +1046,8 @@ Item Level: 80
 		-- about the trigger-source group, so count the groups that are NOT the trigger source
 		local mzGroups = 0
 		for _, group in ipairs(build.skillsTab.socketGroupList) do
-			if group.label ~= "Trigger source" then
+			-- (a rare staff also grants Firebolt as an item group; only the main group counts)
+			if group.label ~= "Trigger source" and group.source ~= "Default Attack" and (not group.sourceItem or group == build.skillsTab.socketGroupList[build.mainSocketGroup]) then
 				mzGroups = mzGroups + 1
 			end
 		end

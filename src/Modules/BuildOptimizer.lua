@@ -1224,9 +1224,9 @@ local function makeRare(ctx, baseName, title)
 	local lines
 	if base.type == "Flask" or base.type == "Charm" then
 		-- Flasks and charms can only be magic
-		lines = { "Rarity: MAGIC", baseName, "Crafted: true" }
+		lines = { "Rarity: MAGIC", base.name, "Crafted: true" }
 	else
-		lines = { "Rarity: RARE", title or "Optimised Item", baseName, "Crafted: true" }
+		lines = { "Rarity: RARE", title or "Optimised Item", base.name, "Crafted: true" }
 	end
 	if base.socketLimit and base.socketLimit > 0 and (base.weapon or base.armour or base.tags.wand or base.tags.staff or base.tags.sceptre) then
 		t_insert(lines, "Sockets: " .. ("S "):rep(base.socketLimit):sub(1, -2))
@@ -1237,6 +1237,10 @@ local function makeRare(ctx, baseName, title)
 	local item = new("Item"):Item(t_concat(lines, "\n") .. "\n")
 	if not item.base then
 		return nil
+	end
+	-- 1.0 bases are keyed by id and parsed by display name; same-named bases resolve to the first, so pin this one
+	if item.base ~= base then
+		item:SetBase(base)
 	end
 	-- Base implicits are not part of the raw text and Item():Item() does not add them from the base,
 	-- so crafted rares would lose them - a rare-only belt would have no charm slots at all. Roll them
@@ -4747,7 +4751,8 @@ local function optimizeTriggerSource(ctx)
 		return
 	end
 	local cur = eval(ctx)
-	local curRate = ctx.lastOutput and ctx.lastOutput.Speed or 0
+	-- fork: the rate is SkillTriggerRate, not Speed: without a source the engine assumes Self-Cast (Speed = cast rate) and sets no trigger rate
+	local curRate = ctx.lastOutput and ctx.lastOutput.SkillTriggerRate or 0
 	local best, bestScore, bestRate = nil, 0, 0
 	local group = { label = triggerSourceLabel, triggerSource = true, enabled = true, gemList = { } }
 	t_insert(groups, group)
@@ -4766,7 +4771,7 @@ local function optimizeTriggerSource(ctx)
 	for _, gemData in ipairs(candidates) do
 		group.gemList[1] = makeGemInstance(ctx, gemData)
 		local score = eval(ctx)
-		local rate = ctx.lastOutput and ctx.lastOutput.Speed or 0
+		local rate = ctx.lastOutput and ctx.lastOutput.SkillTriggerRate or 0
 		if rate > curRate * (1 + 1e-9) and not better(ctx, cur, score)
 			and (better(ctx, score, bestScore) or (not better(ctx, bestScore, score) and rate > bestRate * (1 + 1e-9))) then
 			best, bestScore, bestRate = gemData, score, rate
@@ -4845,6 +4850,12 @@ local function chooseGroupSkill(ctx)
 		return
 	end
 	local first = group.mainActiveSkill or 1
+	-- fork: the selected skill is itself a weapon Attack whose damage is only waiting for a weapon (Viper Strike, whose 1.0 gem
+	-- grants the Virulent Burst nova as a Triggered sibling): keep it rather than switch to the sibling it triggers
+	local firstEffect = list[first] and list[first].activeEffect.grantedEffect
+	if firstEffect and firstEffect.skillTypes[SkillType.Attack] and next(firstEffect.weaponTypes or { }) then
+		return
+	end
 	local best, bestScore, triggered, sword = first, 0, nil, nil
 	for index, skill in ipairs(list) do
 		if index ~= first then
@@ -4914,8 +4925,12 @@ local function runRound(ctx, round, allowUniques)
 		log(ctx, "  -> %.1f", score)
 	end
 	assignAttributes(ctx)
-	if repairGemRequirements(ctx) then
-		-- Lower requirements free attribute nodes for something better
+	-- Lower requirements free attribute nodes for something better; the reassignment can leave another gem unmet
+	-- (1.0 requirement curves), so repeat until a repair has nothing left to do (bounded: each pass lowers or removes gems)
+	for _ = 1, 4 do
+		if not repairGemRequirements(ctx) then
+			break
+		end
 		assignAttributes(ctx)
 	end
 	score = eval(ctx)

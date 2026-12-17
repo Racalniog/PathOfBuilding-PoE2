@@ -1,17 +1,8 @@
 describe("TestShadowTrapUmbrellaMerge", function()
-	-- Runtime lock for the Shadow trap umbrella merge (Design A, 2026-12-11):
-	-- the converter merges the gem's TriggeredByTrap damage effect into the
-	-- throw as damaging siblings and makes the throw's first set the
-	-- no-damage umbrella (base_deal_no_damage in stats). The engine's B1 merge
-	-- (CalcActiveSkill.mergeSkillInstanceMods) must then sum the sibling sets so
-	-- the trap's damage reaches the optimizer score.
-	-- Observable: ImpaleEffect MORE comes from the trap sets'
-	-- active_skill_impale_magnitude_+%_final = 200, which exists ONLY on the
-	-- merged sets (the throw set has no damage stats). Both ClusterTrapPlayer
-	-- sets ("Trap" and "Projectiles") carry the 200 stat, and B1 merges them
-	-- wholesale -> 400. The 2x stacking is the known B1 ceiling (shared
-	-- constantStats aggregate across sets; uncalibrated — phase-decisions
-	-- D-014 trap increment).
+	-- Runtime lock for the trap damage reaching the calc. The fork once folded the gem's trap effect into
+	-- the throw (Design A umbrella merge); upstream 1.0 keeps the throw (no damage) and the hidden
+	-- ClusterTrapPlayer effect (the damage) as two skills of the same gem, so the impale stat
+	-- (active_skill_impale_magnitude_+%_final = 200, only on the trap effect) is observed there.
 	before_each(function()
 		newBuild()
 	end)
@@ -28,8 +19,16 @@ describe("TestShadowTrapUmbrellaMerge", function()
 		runCallback("OnFrame")
 		build.calcsTab:BuildOutput()
 		runCallback("OnFrame")
-		local as = build.calcsTab.mainEnv.player.activeSkillList[1]
+		-- upstream 1.0 split: the throw ("ClusterTrapThrowPlayer") has no damage stats; the gem grants the
+		-- trap's damage effect ("ClusterTrapPlayer") as a separate skill carrying the impale stat
+		local as
+		for _, skill in ipairs(build.calcsTab.mainEnv.player.activeSkillList) do
+			if skill.activeEffect.grantedEffect.id == "ClusterTrapPlayer" then as = skill end
+		end
 		assert.is_not_nil(as)
-		assert.equal(400, as.skillModList:Sum("MORE", nil, "ImpaleEffect"))
+		-- 200 (active_skill_impale_magnitude_+%_final on the selected "Trap" set; the "Projectiles" set is not
+		-- summed any more, upstream's trap effect has no no-damage umbrella set) + 50 (quality 20 x 2.5)
+		assert.equal(250, as.skillModList:Sum("MORE", nil, "ImpaleEffect"))
+		assert.equal(0, build.calcsTab.mainEnv.player.activeSkillList[2].skillModList:Sum("MORE", nil, "ImpaleEffect"))
 	end)
 end)

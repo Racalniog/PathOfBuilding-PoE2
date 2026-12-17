@@ -1,3 +1,4 @@
+-- 1.0: Azmerian Wolf, Wild Protector and Skeletal Warrior are item/tree-granted skills (no gem), so they are pasted by skillId.
 -- Minion, companion, totem and Offering mechanics of docs/archive/calculationGapsPlan.md (Phase 3): the exact ones that depend on the
 -- skills in the build and the configuration, and the approximations (Use approximations) of the Minion death and revival events.
 describe("TestMinionGaps", function()
@@ -67,7 +68,7 @@ describe("TestMinionGaps", function()
 	it("limits Companions to one unless a modifier allows more, and counts the different ones", function()
 		local line = "15% increased Damage per each different Companion in your Presence"
 		-- Wild Protector's Bear Spirit takes no slot: with the Wolf, two Companions count by default
-		local _, env = setup(line, nil, { "Azmerian Wolf", "Rhoa Mount", "Wolf Pack", "Wild Protector" })
+		local _, env = setup(line, nil, { "skillId:SummonAzmerianWolfPlayer Azmerian Wolf", "Rhoa Mount", "Wolf Pack", "skillId:WildProtectorPlayer Wild Protector" })
 		assert.are.equals(2, env.player.modDB:GetMultiplier("CompanionTypes"))
 		assert.are.equals(2, env.player.modDB:GetMultiplier("PersistentMinionTypes"))
 		assert.are.equals(2, env.player.modDB:GetMultiplier("PersistentMinions"))
@@ -88,14 +89,14 @@ describe("TestMinionGaps", function()
 		assert.are.equals(15, env.player.modDB:Sum("INC", nil, "Damage"))
 		-- the same Companion from two socket groups is one Minion and one type
 		build.configTab.input.multiplierCompanionTypes = nil
-		_, env = setup(line, nil, { "Azmerian Wolf" })
+		_, env = setup(line, nil, { "skillId:SummonAzmerianWolfPlayer Azmerian Wolf" })
 		assert.are.equals(2, env.player.modDB:GetMultiplier("CompanionTypes"))
 		assert.are.equals(2, env.player.modDB:GetMultiplier("PersistentMinions"))
 	end)
 
 	it("counts the different active Offerings and gives Minion Damage with at least two", function()
 		local line = "50% increased Minion Damage while you have at least two different active Offerings"
-		local _, env = setup("", nil, { "Skeletal Warrior", "Bone Offering" })
+		local _, env = setup("", nil, { "skillId:SummonSkeletalWarriorsPlayer Skeletal Warrior Minion", "Bone Offering" })
 		-- one Offering: nothing (the Offerings' own buffs are in the base)
 		local base = env.minion.modDB:Sum("INC", nil, "Damage")
 		assert.are.equals(1, env.player.modDB:GetMultiplier("ActiveOfferingTypes"))
@@ -117,7 +118,7 @@ describe("TestMinionGaps", function()
 	it("counts Undead and Persistent Minions", function()
 		-- the Skeleton skills have no limit in the data: each enabled skill is one Undead and Persistent Minion
 		local line = "Gain 3% of Damage as Chaos Damage per Undead Minion"
-		local _, env = setup(line, nil, { "Skeletal Warrior", "Skeletal Sniper" })
+		local _, env = setup(line, nil, { "skillId:SummonSkeletalWarriorsPlayer Skeletal Warrior Minion", "Skeletal Sniper" })
 		assert.are.equals(2, env.player.modDB:GetMultiplier("UndeadMinion"))
 		assert.are.equals(2, env.player.modDB:GetMultiplier("PersistentMinions"))
 		assert.are.equals(6, env.player.modDB:Sum("BASE", nil, "DamageAsChaos"))
@@ -126,18 +127,18 @@ describe("TestMinionGaps", function()
 		assert.are.equals(15, env.player.modDB:Sum("BASE", nil, "DamageAsChaos"))
 		-- a Companion adds one Persistent Minion, no Undead one
 		build.configTab.input.multiplierUndeadMinion = nil
-		_, env = setup(line, nil, { "Azmerian Wolf" })
+		_, env = setup(line, nil, { "skillId:SummonAzmerianWolfPlayer Azmerian Wolf" })
 		assert.are.equals(2, env.player.modDB:GetMultiplier("UndeadMinion"))
 		assert.are.equals(3, env.player.modDB:GetMultiplier("PersistentMinions"))
 	end)
 
 	it("Minions revive faster if all of them are Companions", function()
 		local line = "Minions Revive 35% faster if all your Minions are Companions"
-		local _, env = setup(line, nil, { "Azmerian Wolf" })
+		local _, env = setup(line, nil, { "skillId:SummonAzmerianWolfPlayer Azmerian Wolf" })
 		assert.are.equals(35, env.player.modDB:Sum("INC", nil, "MinionRevivalSpeed"))
 		assert.is_true(env.player.modDB.conditions["AllMinionsAreCompanions"])
 		-- a Skeleton is a persistent Minion that isn't a Companion
-		_, env = setup(line, nil, { "Skeletal Warrior" })
+		_, env = setup(line, nil, { "skillId:SummonSkeletalWarriorsPlayer Skeletal Warrior Minion" })
 		assert.are.equals(0, env.player.modDB:Sum("INC", nil, "MinionRevivalSpeed"))
 		assert.is_nil(env.player.modDB.conditions["AllMinionsAreCompanions"])
 	end)
@@ -145,7 +146,7 @@ describe("TestMinionGaps", function()
 	it("applies Minion lines that depend on configured state", function()
 		-- Gigantic if they have Revived Recently: 20% more Life (and Damage) from the Gigantic flag
 		local line = "Your Minions are Gigantic if they have Revived Recently"
-		local _, env = setup(line, nil, { "Skeletal Warrior" })
+		local _, env = setup(line, nil, { "skillId:SummonSkeletalWarriorsPlayer Skeletal Warrior Minion" })
 		local more = env.minion.modDB:More(nil, "Life")
 		assert.is_nil(env.minion.modDB:Flag(nil, "Gigantic") or nil)
 		_, env = setup(line, { conditionMinionsRevivedRecently = true })
@@ -154,7 +155,7 @@ describe("TestMinionGaps", function()
 		_, env = setup("Minions have +50% Surpassing chance to fire an additional Projectile")
 		assert.are.equals(50, env.minion.modDB:Sum("BASE", nil, "SurpassingProjectileChance"))
 		-- Companions deal 10% more Damage for each different type of dead Companion: 2 types = one 20% more
-		build.skillsTab:PasteSocketGroup("Azmerian Wolf 20/0 1\n")
+		build.skillsTab:PasteSocketGroup("skillId:SummonAzmerianWolfPlayer Azmerian Wolf 20/0 1\n")
 		build.mainSocketGroup = #build.skillsTab.socketGroupList
 		line = "Companions deal 10% more Damage for each different type of dead Companion you have"
 		_, env = setup(line)
@@ -176,7 +177,7 @@ describe("TestMinionGaps", function()
 	it("Minions Break Armour lets the enemy's Armour be Broken, Culling Strike needs a Beast with a Companion", function()
 		local _, env = setup("Minions Break Armour equal to 3% of Physical damage dealt", nil, { "Fireball" })
 		assert.is_true(env.player.modDB:Flag(nil, "Condition:CanArmourBreak"))
-		build.skillsTab:PasteSocketGroup("Azmerian Wolf 20/0 1\n")
+		build.skillsTab:PasteSocketGroup("skillId:SummonAzmerianWolfPlayer Azmerian Wolf 20/0 1\n")
 		local line = "Culling Strike against Beasts while your Companion is in your Presence"
 		local output = setup(line, { enemyIsBoss = "None" })
 		assert.are.equals(0, output.CullPercent)
@@ -189,7 +190,7 @@ describe("TestMinionGaps", function()
 	it("Minion death effects: the configuration is exact, approximations averages them over the death rate", function()
 		local onslaught = "Gain Onslaught for 4 seconds when a Minion Dies"
 		local surge = "Gain Arcane Surge when a Minion Dies"
-		local _, env = setup(onslaught .. "\n" .. surge, { useApproximations = false, approxMinionDeathsPerSecond = 0.5 }, { "Skeletal Warrior" })
+		local _, env = setup(onslaught .. "\n" .. surge, { useApproximations = false, approxMinionDeathsPerSecond = 0.5 }, { "skillId:SummonSkeletalWarriorsPlayer Skeletal Warrior Minion" })
 		local move = env.player.modDB:Sum("INC", nil, "MovementSpeed")
 		local cast = env.player.modDB:Sum("INC", { flags = ModFlag.Cast }, "Speed")
 		-- off: nothing, unless a Minion died recently (Onslaught 20% attack and cast speed, 10% movement speed; Arcane Surge 15% cast speed)
@@ -219,11 +220,11 @@ describe("TestMinionGaps", function()
 
 	it("recovers Life when Minions are revived, at the rate persistent Minions that die come back", function()
 		local line = "Recover 2% of maximum Life when one of your Minions is Revived"
-		local output = setup(line, { useApproximations = false }, { "Azmerian Wolf", "Rhoa Mount" })
+		local output = setup(line, { useApproximations = false }, { "skillId:SummonAzmerianWolfPlayer Azmerian Wolf", "Rhoa Mount" })
 		assert.is_nil(output.LifeOnMinionReviveApproxRecovery)
 		-- one Companion: it dies 0.1 times/s and is revived after the base revival time T, so 0.1 / (1 + 0.1 T) revivals/s.
 		-- 2% of maximum Life is rounded up by PercentStat
-		local T = 12 -- Azmerian Wolf: minion_base_resummon_time_ms 12000, the main skill's own base revival time (data.misc.MinionRevivalTimeBase is the default)
+		local T = data.misc.MinionRevivalTimeBase -- 1.0: Azmerian Wolf no longer carries minion_base_resummon_time_ms (12 s pre-1.0) and has no CreatesCompanion type, so the default base revival time (7.5 s) applies
 		output = setup(line, { useApproximations = true, approxMinionDeathsPerSecond = 0.1 })
 		assert.are.near(math.ceil(output.Life * 0.02) * 0.1 / (1 + 0.1 * T), output.LifeOnMinionReviveApproxRecovery, 1e-9)
 		-- two Companions share the deaths: 2 x 0.05 / (1 + 0.05 T); revive speed shortens T

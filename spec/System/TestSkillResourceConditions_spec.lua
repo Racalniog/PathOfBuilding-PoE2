@@ -42,8 +42,8 @@ describe("TestSkillResourceConditions", function()
 		assert.is_true(skill.skillModList:Flag(skill.skillCfg, "ConsumesFireInfusion"))
 		-- the new Condition:ConsumedFireInfusion channel, set from the gem's own spend declaration
 		assert.is_true(skill.skillModList:GetCondition("ConsumedFireInfusion", skill.skillCfg))
-		-- both gated lines land: +100% Damage and +15 secondary radius
-		assert.are.near(100, skill.skillModList:Sum("INC", skill.skillCfg, "Damage"), 0.001)
+		-- both gated lines land: 100% more Damage (a final multiplier in 1.0) and +15 secondary radius
+		assert.are.near(2, skill.skillModList:More(skill.skillCfg, "Damage"), 0.001)
 		assert.are.near(15, skill.skillModList:Sum("BASE", skill.skillCfg, "AreaOfEffectSecondary"), 0.001)
 	end)
 
@@ -60,7 +60,7 @@ describe("TestSkillResourceConditions", function()
 
 	it("lights Profanity's more-Chaos-Damage line while a Corpse is consumed on use", function()
 		equip("Test Mace\nMarauding Mace") -- Leap Slam is Mace-only and disabled while unarmed
-		socket("Leap Slam 20/0  1\nProfanity I 1/0  1")
+		socket("Leap Slam 20/0  1\nProfanity 1/0  1")
 		local skill = activeSkill("LeapSlamPlayer")
 		assert.is_not_nil(skill)
 		assert.is_true(skill.skillModList:Flag(skill.skillCfg, "ConsumesCorpse"))
@@ -68,9 +68,9 @@ describe("TestSkillResourceConditions", function()
 		assert.are.near(1.3, skill.skillModList:More(skill.skillCfg, "ChaosDamage"), 0.001)
 	end)
 
-	it("scales Profanity II's chaos damage per corpse consumed, capped by the gem's consume limit", function()
+	it("scales Pervasive Profanity's chaos damage per corpse consumed, capped by the gem's consume limit", function()
 		equip("Test Mace\nMarauding Mace") -- Leap Slam is Mace-only and disabled while unarmed
-		socket("Leap Slam 20/0  1\nProfanity II 1/0  1")
+		socket("Leap Slam 20/0  1\nPervasive Profanity 1/0  1")
 		local skill = activeSkill("LeapSlamPlayer")
 		assert.is_not_nil(skill)
 		-- the gem's "up to 10 corpses" declaration caps the per-corpse scaling (mirrors ComboStacksMax)
@@ -118,4 +118,4 @@ describe("TestSkillResourceConditions", function()
 		assert.are.equals("ThornsDamageApplyToSpellDamage", mapped[1].name)
 		assert.are.equals("FLAG", mapped[1].type)
 	end)
-end)
+end)

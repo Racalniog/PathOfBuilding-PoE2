@@ -175,6 +175,16 @@ function calcs.mergeSkillInstanceMods(env, modList, skillEffect, statSet, extraS
 	end
 end
 
+-- A saved stat set may have been removed. Keep the selection used by the dropdown and future saves in sync.
+function calcs.resolveStatSetIndex(grantedEffect, selections, key)
+	local index = selections and selections[key]
+	if index and not grantedEffect.statSets[index] then
+		selections[key] = 1
+		return 1
+	end
+	return index or 1
+end
+
 -- Create an active skill using the given active gem and list of support gems
 -- It will determine the base flag set, and check which of the support gems can support this skill
 function calcs.createActiveSkill(activeEffect, supportList, env, actor, socketGroup, summonSkill)
@@ -215,7 +225,7 @@ function calcs.createActiveSkill(activeEffect, supportList, env, actor, socketGr
 	skillFlags.hit = skillFlags.hit or activeSkill.skillTypes[SkillType.Attack] or activeSkill.skillTypes[SkillType.Damage] or activeSkill.skillTypes[SkillType.Projectile]
 	-- Some 1.0 skill stats ship with empty baseFlags. Fall back to the skill type so
 	-- these attacks still get their weapon flags and the mods that use them.
-	skillFlags.attack = skillFlags.attack or activeSkill.skillTypes[SkillType.Attack]
+	skillFlags.attack = skillFlags.attack or (not skillFlags.nonWeaponAttack and activeSkill.skillTypes[SkillType.Attack])
 
 	-- Process support skills
 	activeSkill.effectList = { activeEffect }
@@ -311,6 +321,10 @@ function calcs.getActiveSkillDisplayName(activeSkill)
 			return "Spectre: "..skillMinion.minionData.name
 		end
 	end
+	local context = activeSkill.activeEffect.grantedEffect.supportContext
+	if context then
+		return skillName .. " (" .. context:sub(1, 1):upper() .. context:sub(2) .. ")"
+	end
 	return skillName
 end
 
@@ -355,7 +369,7 @@ local function checkAsThoughWeaponTypes(weaponData, weaponTypes)
 end
 
 -- Get weapon flags and info for given weapon
-local function getWeaponFlags(env, weaponData, weaponTypes, gemTags, slotItem)
+local function getWeaponFlags(env, weaponData, weaponTypes, gemTags)
 	local info = env.data.weaponTypeInfo[weaponData.type]
 	if not info then
 		return
@@ -364,17 +378,8 @@ local function getWeaponFlags(env, weaponData, weaponTypes, gemTags, slotItem)
 		return nil, info
 	end
 	if weaponTypes then
-		-- The unarmed fallback (weaponData.type == "None") carries no information about the
-		-- equipped item. Only TrapTool bases legitimately lack a weapon table (equipping one
-		-- still falls back to unarmed weaponData), so only they may be checked against the slot
-		-- item type; every other weaponless base (caster staffs, wands, sceptres) must stay
-		-- "None" and fail weapon-type restrictions.
-		local checkType = weaponData.type
-		if weaponData.type == "None" and slotItem and slotItem.type == "TrapTool" then
-			checkType = slotItem.type
-		end
 		for _, types in ipairs(weaponTypes) do
-			if not types[checkType] and
+			if not types[weaponData.type] and
 			(not weaponData.countsAsAll1H or not (types["Claw"] or types["Dagger"] or types["One Hand Axe"] or types["One Hand Mace"] or types["One Hand Sword"]
 			or types["Spear"])) and not (weaponData.asThoughUsing and checkAsThoughWeaponTypes(weaponData, weaponTypes)) then
 				return nil, info
@@ -495,8 +500,8 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 				-- a skill to which this specific support instance was applied.
 				for _, supportEffect in ipairs(skill.effectList) do
 					if supportEffect.grantedEffect.support and supportEffect.srcInstance == activeEffect.srcInstance then
-						supportGrantedInheritedLevel = effect.level
-						activeEffect.level = effect.level
+						supportGrantedInheritedLevel = m_max(effect.level - (effect.corruptLevel or 0), 1)
+						activeEffect.level = supportGrantedInheritedLevel
 						activeSkill.skillData.inheritsGemLevel = true
 						break
 					end
@@ -559,6 +564,9 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 	activeSkill.skillModList = skillModList
 	activeSkill.baseSkillModList = skillModList
 
+	local useMainHandMartialWeapon = activeSkill.actor.grenadesUseMainHandMartialWeapon
+		and skillTypes[SkillType.Grenade] and skillTypes[SkillType.Attack] and not activeSkill.summonSkill
+
 	-- Handle Spectral Shield Throw
 	if skillFlags.shieldAttack then
 		-- Special handling for Spectral Shield Throw
@@ -566,18 +574,20 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 		activeSkill.weapon2Flags = 0
 	else
 		-- Set weapon flags
-		local weaponTypes = { activeGrantedEffect.weaponTypes }
+		local weaponTypes = { not useMainHandMartialWeapon and activeGrantedEffect.weaponTypes or nil }
 		for _, skillEffect in pairs(activeSkill.effectList) do
 			if skillEffect.grantedEffect.support and skillEffect.grantedEffect.weaponTypes then
 				t_insert(weaponTypes, skillEffect.grantedEffect.weaponTypes)
 			end
 		end
-		local weapon1Flags, weapon1Info = getWeaponFlags(env, activeSkill.actor.weaponData1, weaponTypes, gemTags, env.player.itemList and env.player.itemList["Weapon 1"])
+		local weapon1Flags, weapon1Info = getWeaponFlags(env, activeSkill.actor.weaponData1, weaponTypes, gemTags)
 		if not weapon1Flags and activeSkill.summonSkill then
 			-- Minion skills seem to ignore weapon types
 			weapon1Flags, weapon1Info = ModFlag[env.data.weaponTypeInfo["None"].flag], env.data.weaponTypeInfo["None"]
 		end
-		if weapon1Flags then
+		local mainHand = useMainHandMartialWeapon and activeSkill.actor.itemList["Weapon 1"]
+		local missingMartialWeapon = useMainHandMartialWeapon and not (mainHand and mainHand.base.weapon)
+		if weapon1Flags and not missingMartialWeapon then
 			if skillFlags.attack or skillFlags.dotFromAttack then
 				-- Concoction skills ignore weapon flags
 				activeSkill.weapon1Flags = (skillFlags.unarmed and ModFlag.Unarmed) or weapon1Flags
@@ -588,13 +598,13 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 					skillFlags.melee = nil
 				end
 			end
-		elseif (skillTypes[SkillType.DualWieldOnly] or skillTypes[SkillType.MainHandOnly] or skillFlags.forceMainHand or weapon1Info) and not activeSkill.summonSkill then
+		elseif (missingMartialWeapon or skillTypes[SkillType.DualWieldOnly] or skillTypes[SkillType.MainHandOnly] or skillFlags.forceMainHand or weapon1Info) and not activeSkill.summonSkill then
 			-- Skill requires a compatible main hand weapon
 			skillFlags.disable = true
 			activeSkill.disableReason = "Main Hand weapon is not usable with this skill"
 		end
-		if not skillTypes[SkillType.MainHandOnly] and not skillFlags.forceMainHand then
-			local weapon2Flags, weapon2Info = getWeaponFlags(env, activeSkill.actor.weaponData2, weaponTypes, gemTags, env.player.itemList and env.player.itemList["Weapon 2"])
+		if not useMainHandMartialWeapon and not skillTypes[SkillType.MainHandOnly] and not skillFlags.forceMainHand then
+			local weapon2Flags, weapon2Info = getWeaponFlags(env, activeSkill.actor.weaponData2, weaponTypes, gemTags)
 			if weapon2Flags then
 				if skillTypes[SkillType.DualWieldRequiresDifferentTypes] and (activeSkill.actor.weaponData1.type == activeSkill.actor.weaponData2.type) then
 					-- Skill requires a different compatible off hand weapon to main hand weapon
@@ -923,6 +933,9 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 	if level.attackSpeedMultiplier then
 		activeSkill.skillData.attackSpeedMultiplier = level.attackSpeedMultiplier
 	end
+	if level.additionalAttackTime then
+		activeSkill.skillData.additionalAttackTime = level.additionalAttackTime
+	end
 	if level.cooldown then
 		activeSkill.skillData.cooldown = level.cooldown
 	end
@@ -1176,7 +1189,7 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 			if minion.uses then
 				if minion.uses["Weapon 1"] then
 					if minion.itemSet then
-						local item = env.build.itemsTab.items[minion.itemSet[minion.itemSet.useSecondWeaponSet and "Weapon 1 Swap" or "Weapon 1"].selItemId]
+						local item = env.build.itemsTab.items[minion.itemSet[weaponSetSlotName("Weapon 1", minion.itemSet.weaponSet)].selItemId]
 						if item and item.weaponData then
 							minion.weaponData1 = item.weaponData[1]
 						end
@@ -1186,7 +1199,7 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 				end
 				if minion.uses["Weapon 2"] then
 					if minion.itemSet then
-						local item = env.build.itemsTab.items[minion.itemSet[minion.itemSet.useSecondWeaponSet and "Weapon 2 Swap" or "Weapon 2"].selItemId]
+						local item = env.build.itemsTab.items[minion.itemSet[weaponSetSlotName("Weapon 2", minion.itemSet.weaponSet)].selItemId]
 						if item and item.weaponData then
 							minion.weaponData2 = item.weaponData[2]
 						end
@@ -1248,6 +1261,7 @@ function calcs.buildActiveSkillModList(env, activeSkill)
 					stackLimitVar = effectTag.effectStackLimitVar,
 					applyNotPlayer = effectTag.applyNotPlayer,
 					applyMinions = effectTag.applyMinions,
+					remnantsAffectAllies = effectTag.remnant and skillModList:Flag(activeSkill.skillCfg, "RemnantsAffectAllies"),
 					modList = { },
 				}
 				if skillModList[i].source == activeGrantedEffect.modSource then
@@ -1317,12 +1331,11 @@ function calcs.createMinionSkills(env, activeSkill)
 			level = 1,
 			quality = 0,
 		}
-		activeEffect.statSet = {
-			index = minionStatSetLookup and minionStatSetLookup[skillIndex] or 1,
-		}
-		activeEffect.statSetCalcs = {
-			index = minionStatSetLookupCalcs and minionStatSetLookupCalcs[skillIndex] or 1,
-		}
+		if env.mode == "CALCS" then
+			activeEffect.statSetCalcs = { index = calcs.resolveStatSetIndex(activeEffect.grantedEffect, minionStatSetLookupCalcs, skillIndex) }
+		else
+			activeEffect.statSet = { index = calcs.resolveStatSetIndex(activeEffect.grantedEffect, minionStatSetLookup, skillIndex) }
+		end
 		if #activeEffect.grantedEffect.levels > 1 then
 			for level, levelData in ipairs(activeEffect.grantedEffect.levels) do
 				if levelData.levelRequirement > minion.level then

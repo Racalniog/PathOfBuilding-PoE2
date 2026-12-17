@@ -22,7 +22,7 @@ describe("TestEssenceHarvest", function()
 	end
 
 	it("recoups mana on minion death, scaled by the configured death rate", function()
-		local output, env = setup("Skeletal Warrior 20/0 1\nEssence Harvest 1/0 1\n", {
+		local output, env = setup("skillId:SummonSkeletalWarriorsPlayer Skeletal Warrior Minion 20/0 1\nEssence Harvest 1/0 1\n", {
 			useApproximations = true, approxMinionDeathsPerSecond = 2,
 		})
 		assert.True(env.player.modDB:Flag(nil, "Condition:UseApproximations"))
@@ -42,7 +42,7 @@ describe("TestEssenceHarvest", function()
 	end)
 
 	it("scales linearly with the configured minion death rate", function()
-		local output = setup("Skeletal Warrior 20/0 1\nEssence Harvest 1/0 1\n", {
+		local output = setup("skillId:SummonSkeletalWarriorsPlayer Skeletal Warrior Minion 20/0 1\nEssence Harvest 1/0 1\n", {
 			useApproximations = true, approxMinionDeathsPerSecond = 5,
 		})
 		-- 8% of 50 max Mana x 5 deaths/s = 20 mana/s.
@@ -51,7 +51,7 @@ describe("TestEssenceHarvest", function()
 	end)
 
 	it("is nil when the approximations are off", function()
-		local output = setup("Skeletal Warrior 20/0 1\nEssence Harvest 1/0 1\n", {
+		local output = setup("skillId:SummonSkeletalWarriorsPlayer Skeletal Warrior Minion 20/0 1\nEssence Harvest 1/0 1\n", {
 			useApproximations = false,
 		})
 		assert.is_nil(output.EssenceHarvestManaRecovery)

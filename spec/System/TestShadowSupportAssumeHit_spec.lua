@@ -2,8 +2,7 @@ describe("TestShadowSupportAssumeHit", function()
 	-- 1.0 rule: "Support gems no longer assume that attacks hit enemies."
 	-- A skill whose every stat set carries base_deal_no_damage (Hollow Form) never
 	-- hits, so supports are rejected at calcLib.canGrantedEffectSupportActiveSkill.
-	-- Trap throws stay supported once their TriggeredByTrap explosion sets are
-	-- merged in (Design A) — only the no-damage umbrella set carries the stat.
+	-- Trap throws carry the stat (upstream 1.0 split); the granted trap effect deals the damage.
 
 	-- calcLib is a global set by Modules/CalcTools (loaded via Launch.lua)
 
@@ -22,27 +21,39 @@ describe("TestShadowSupportAssumeHit", function()
 		end
 	end)
 
-	it("Weaver's Trap throw has a damaging stat set (no umbrella damage stat)", function()
-		local s = data.skills["WeaverTrapThrowPlayer"]
-		assert.is_not_nil(s)
-		local anyDamaging = false
-		for _, set in ipairs(s.statSets) do
-			local noDamage = false
-			for _, stat in ipairs(set.stats or { }) do
-				if stat == "base_deal_no_damage" then
-					noDamage = true
+	-- 1.0 upstream structure: every trap gem is a no-damage "Throw" skill (base_deal_no_damage in its only
+	-- set) plus a separate hidden *TrapPlayer effect granted with the gem (the old fork folded the trap
+	-- sets into the throw). The damage, and so the supports, live on the trap effect, not the throw.
+	it("trap throws are no-damage umbrellas; the granted trap effect has the damaging set", function()
+		for _, id in ipairs({ "WeaverTrapThrowPlayer", "ClusterTrapThrowPlayer" }) do
+			local s = data.skills[id]
+			assert.is_not_nil(s, id)
+			for _, set in ipairs(s.statSets) do
+				local noDamage = false
+				for _, stat in ipairs(set.stats or { }) do
+					noDamage = noDamage or stat == "base_deal_no_damage"
 				end
-			end
-			if not noDamage then
-				anyDamaging = true
+				assert.is_true(noDamage, id .. " set " .. tostring(set.label) .. " should be a no-damage umbrella")
 			end
 		end
-		assert.is_true(anyDamaging, "Weaver's Trap has no damaging stat set")
+		local trap = data.skills["ClusterTrapPlayer"]
+		assert.is_not_nil(trap)
+		local anyDamaging = false
+		for _, set in ipairs(trap.statSets) do
+			local noDamage = false
+			for _, stat in ipairs(set.stats or { }) do
+				noDamage = noDamage or stat == "base_deal_no_damage"
+			end
+			anyDamaging = anyDamaging or not noDamage
+		end
+		assert.is_true(anyDamaging, "Cluster Trap's trap effect has no damaging stat set")
 	end)
 
 	it("grantedEffectDealsDamage reads the data as expected", function()
 		assert.is_false(calcLib.grantedEffectDealsDamage(data.skills["MetaHollowFormPlayer"]))
-		assert.is_true(calcLib.grantedEffectDealsDamage(data.skills["WeaverTrapThrowPlayer"]))
+		assert.is_false(calcLib.grantedEffectDealsDamage(data.skills["WeaverTrapThrowPlayer"]))
+		assert.is_false(calcLib.grantedEffectDealsDamage(data.skills["ClusterTrapThrowPlayer"]))
+		assert.is_true(calcLib.grantedEffectDealsDamage(data.skills["ClusterTrapPlayer"]))
 	end)
 
 	-- Minimal active skill / support pair for the gate itself.

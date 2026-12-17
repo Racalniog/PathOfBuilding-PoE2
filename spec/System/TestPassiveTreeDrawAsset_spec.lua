@@ -46,10 +46,11 @@ describe("PassiveTreeView draw helpers handle optional stack index", function()
 		return data
 	end
 
-	it("DrawAsset draws a sprite quad (no stack index) with the 9-arg overload", function()
+	it("DrawAsset draws a sprite quad (no stack index) with the default stack index 1", function()
+		-- upstream 1.0 resolves the nil stack index by defaulting to 1 (data[5] or 1), never nil
 		viewClass:DrawAsset(quadData(), 0, 0, 1)
-		assert.are.equal(9, recorded.n)
-		assert.are.equal(1, recorded.args[9])
+		assert.are.equal(10, recorded.n)
+		assert.are.equal(1, recorded.args[10])
 	end)
 
 	it("DrawAsset passes the stack index when the asset carries one", function()

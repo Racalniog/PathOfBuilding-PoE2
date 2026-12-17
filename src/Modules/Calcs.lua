@@ -19,7 +19,6 @@ require("Modules.CalcActiveSkill")
 require("Modules.CalcDefence")
 require("Modules.CalcOffence")
 require("Modules.CalcTriggers")
-require("Modules.CalcMirages")
 
 -- Get the average value of a table -- note this is unused
 function math.average(t)
@@ -87,7 +86,7 @@ end
 
 -- Get calculator for other changes (adding/removing nodes, items, gems, etc)
 ---@param build Build
----@return fun(override?: CalcOverride, useFullDPS?: boolean, fastCalcOptions?: table): Output calcFunc
+---@return fun(override?: CalcOverride, useFullDPS?: boolean, fastCalcOptions?: table, skipEHP?: boolean): Output calcFunc
 ---@return Output output
 function calcs.getMiscCalculator(build)
 	-- Run base calculation pass
@@ -104,7 +103,7 @@ function calcs.getMiscCalculator(build)
 		env.player.output.FullDotDPS = fullDPS.TotalDotDPS
 	end
 	local fastEnv
-	return function(override, useFullDPS, fastCalcOptions)
+	return function(override, useFullDPS, fastCalcOptions, skipEHP)
 		if fastCalcOptions then
 			if fastCalcOptions.fullDPSOnly and usedFullDPS and useFullDPS then
 				-- The caller only reads the FullDPS roll-up (e.g. sorting gems by Full DPS), and
@@ -123,9 +122,10 @@ function calcs.getMiscCalculator(build)
 			fastEnv = calcs.initEnv(build, "CALCULATOR", override, { cachedPlayerDB = cachedPlayerDB, cachedEnemyDB = cachedEnemyDB, cachedMinionDB = cachedMinionDB, env = fastEnv, accelerate = accelerate })
 			-- a fresh table per call: it keys what one evaluation caches (CalcTriggers' source skill rates), and fastEnv is reused
 			fastEnv.override = copyTable(override or { }, true)
+			fastEnv.triggerSourceCache = {}
 			calcs.perform(fastEnv, fastCalcOptions.skipEHP)
-			if (useFullDPS ~= false or build.viewMode == "TREE") and usedFullDPS then
-				local fullDPS = calcs.calcFullDPS(build, "CALCULATOR", override, { cachedPlayerDB = cachedPlayerDB, cachedEnemyDB = cachedEnemyDB, cachedMinionDB = cachedMinionDB, env = nil})
+			if useFullDPS ~= false and usedFullDPS then
+				local fullDPS = calcs.calcFullDPS(build, "CALCULATOR", override, { cachedPlayerDB = cachedPlayerDB, cachedEnemyDB = cachedEnemyDB, cachedMinionDB = cachedMinionDB, env = nil, triggerSourceCache = fastEnv.triggerSourceCache })
 				fastEnv.player.output.SkillDPS = fullDPS.skills
 				fastEnv.player.output.FullDPS = fullDPS.combinedDPS
 				fastEnv.player.output.FullDotDPS = fullDPS.TotalDotDPS
@@ -133,14 +133,13 @@ function calcs.getMiscCalculator(build)
 			return fastEnv.player.output
 		end
 		local env, cachedPlayerDB, cachedEnemyDB, cachedMinionDB = calcs.initEnv(build, "CALCULATOR", override)
-		-- we need to preserve the override somewhere for use by possible trigger-based build-outs with overrides
-		env.override = override
-		calcs.perform(env)
-		if (useFullDPS ~= false or build.viewMode == "TREE") and usedFullDPS then
+		env.triggerSourceCache = {}
+		calcs.perform(env, skipEHP)
+		if useFullDPS ~= false and usedFullDPS then
 			-- prevent upcoming calculation from using Cached Data and thus forcing it to re-calculate new FullDPS roll-up
 			-- without this, FullDPS increase/decrease when for node/item/gem comparison would be all 0 as it would be comparing
 			-- A with A (due to cache reuse) instead of A with B
-			local fullDPS = calcs.calcFullDPS(build, "CALCULATOR", override, { cachedPlayerDB = cachedPlayerDB, cachedEnemyDB = cachedEnemyDB, cachedMinionDB = cachedMinionDB, env = nil})
+			local fullDPS = calcs.calcFullDPS(build, "CALCULATOR", override, { cachedPlayerDB = cachedPlayerDB, cachedEnemyDB = cachedEnemyDB, cachedMinionDB = cachedMinionDB, env = nil, triggerSourceCache = env.triggerSourceCache })
 			env.player.output.SkillDPS = fullDPS.skills
 			env.player.output.FullDPS = fullDPS.combinedDPS
 			env.player.output.FullDotDPS = fullDPS.TotalDotDPS
@@ -231,13 +230,13 @@ local exposureElements = { "Fire", "Cold", "Lightning", "Chaos" }
 local function captureCouplingSurface(env)
 	local surface = { mods = { }, meta = { } }
 	for _, skill in ipairs(env.player.activeSkillList) do
-		for _, buff in ipairs(skill.buffList or { }) do
-			surface.meta[#surface.meta + 1] = tostring(buff.type) .. "/" .. tostring(buff.name)
+		local modList = skill.baseSkillModList
+		for _, buff in ipairs(calcs.getSkillBuffs(env, skill, modList)) do
+			surface.meta[#surface.meta + 1] = tostring(buff.type) .. "/" .. tostring(buff.name) .. (buff.remnantsAffectAllies and "/allyRemnants" or "")
 			for _, mod in ipairs(buff.modList or { }) do
 				surface.mods[#surface.mods + 1] = mod
 			end
 		end
-		local modList = skill.baseSkillModList
 		if modList then
 			if modList:HasMod("FLAG", nil, "InflictExposure") then
 				surface.meta[#surface.meta + 1] = "expoFlag"
@@ -274,6 +273,7 @@ end
 
 function calcs.calcFullDPS(build, mode, override, specEnv)
 	local fullEnv = calcs.initEnv(build, mode, override, specEnv)
+	fullEnv.triggerSourceCache = mode == "CALCULATOR" and (specEnv and specEnv.triggerSourceCache or {}) or nil
 	local usedEnv = nil
 	-- Optional per-skill result cache driven by input diffing (specEnv.fullDPSCache):
 	-- with capture set, each skill's harvested results are stored in the cache store along
@@ -320,7 +320,8 @@ function calcs.calcFullDPS(build, mode, override, specEnv)
 
 	for activeSkillIndex, sourceSkill in ipairs(initialActiveSkillList) do
 		local activeSkill = sourceSkill
-		if activeSkill.socketGroup and activeSkill.socketGroup.includeInFullDPS then
+		-- (a support's skill that its Minion uses, Living Lightning's Living Bolt, isn't the player's own: it has no cast time of its own)
+		if activeSkill.socketGroup and activeSkill.socketGroup.includeInFullDPS and not (activeSkill.skillTypes[SkillType.UsedByProxy] and activeSkill.skillTypes[SkillType.SkillGrantedBySupport]) then
 			local skillEnv = fullEnv
 			local groupSet = activeSkill.socketGroup.usingSkillSet
 			local crossSetSkill = groupSet ~= initialWeaponSet
@@ -329,11 +330,12 @@ function calcs.calcFullDPS(build, mode, override, specEnv)
 				if not skillEnv then
 					skillEnv = calcs.initEnv(build, mode, getSocketGroupOverride(build, override, activeSkill.socketGroup))
 				end
+				skillEnv.triggerSourceCache = fullEnv.triggerSourceCache
 			end
 			activeSkill = findActiveSkillInEnv(skillEnv, sourceSkill) or activeSkill
 			local uuid = cacheStore and cacheSkillUUID(activeSkill, skillEnv)
 			-- (with approximations, a meta- or support-triggered skill's rate comes from another skill's calculation, outside its own mod list)
-			local canCacheSkill = not crossSetSkill and not (activeSkill.triggeredBy or activeSkill.skillData.triggered
+			local canCacheSkill = not crossSetSkill and not (activeSkill.triggeredBy or activeSkill.skillData.triggered or calcs.hasTriggerConfig(activeSkill)
 				or (activeSkill.skillData.triggeredByMeta or activeSkill.skillData.supportTriggerChance) and skillEnv.modDB:Flag(nil, "Condition:UseApproximations"))
 			local cachedPasses
 			if canCacheSkill and surfaceSame and activeSkill.baseSkillModList then
@@ -386,10 +388,10 @@ function calcs.calcFullDPS(build, mode, override, specEnv)
 					minionOut = captureFields(usedEnv.minion.output)
 					local minionNamePrefix = (activeSkill.minion and activeSkill.minion.minionData.name..": ") or (usedEnv.minion and usedEnv.minion.minionData.name..": ") or ""
 					local minionCount = activeSkillCount
-					-- A support-triggered Minion skill (Living Lightning), with approximations on: the Minions alive are the triggers
+					-- A support-triggered Minion skill (Living Lightning): the Minions alive are the triggers
 					-- per second x their duration, at most the limit (the Minion's own output is one Minion's)
 					local skillOut = usedEnv.player.output
-					if activeSkill.minion and activeSkill.skillData.supportTriggerChance and skillEnv.modDB:Flag(nil, "Condition:UseApproximations")
+					if activeSkill.minion and activeSkill.skillData.triggered and activeSkill.skillData.triggerRate
 						and skillOut.ActiveMinionLimit and skillOut.Duration then
 						minionCount = minionCount * m_min(skillOut.ActiveMinionLimit, (skillOut.Speed or 0) * skillOut.Duration)
 					end
@@ -410,19 +412,6 @@ function calcs.calcFullDPS(build, mode, override, specEnv)
 				end
 
 				local playerOut = captureFields(usedEnv.player.output)
-				if activeSkill.mirage then
-					local mirageCount = (activeSkill.mirage.count or 1) * activeSkillCount
-					t_insert(pass.actors, {
-						out = captureFields(activeSkill.mirage.output),
-						name = activeSkill.mirage.name .. " (Mirage)",
-						count = mirageCount,
-						trigger = activeSkill.mirage.infoTrigger,
-						skillPart = activeSkill.mirage.skillPartName,
-						sourceName = skillName .. " (Mirage)",
-						dotScale = (dotCanStack or (playerOut.TotalDot and playerOut.TotalDot == 0)) and (dotCanStack and mirageCount or 1) or nil,
-					})
-				end
-
 				local minionContributed = minionOut and minionOut.TotalDPS and minionOut.TotalDPS > 0
 				t_insert(pass.actors, {
 					out = playerOut,

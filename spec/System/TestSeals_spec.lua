@@ -61,7 +61,7 @@ Adds 1 to 1 Physical Damage to Attacks
 
 	it("Tul's Avalanche keeps the burst view but does not pace block-gained seals", function()
 		newCrudeBow()
-		build.skillsTab:PasteSocketGroup("Bone Blast 20/0  1\nTul's Avalanche 1/0  1\n")
+		build.skillsTab:PasteSocketGroup("skillId:BoneBlastPlayer Bone Blast 20/0  1\nTul's Avalanche 1/0  1\n")
 		build.configTab:BuildModList()
 		runCallback("OnFrame")
 
@@ -78,7 +78,7 @@ Adds 1 to 1 Physical Damage to Attacks
 
 	it("Tul's Avalanche with waitForMaxSeals does not crash on block-gained seals", function()
 		newCrudeBow()
-		build.skillsTab:PasteSocketGroup("Bone Blast 20/0  1\nTul's Avalanche 1/0  1\n")
+		build.skillsTab:PasteSocketGroup("skillId:BoneBlastPlayer Bone Blast 20/0  1\nTul's Avalanche 1/0  1\n")
 		build.configTab.input.waitForMaxSeals = true
 		build.configTab:BuildModList()
 		runCallback("OnFrame")

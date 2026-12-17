@@ -26,9 +26,10 @@ describe("TestStatSetUmbrella", function()
 	end)
 
 	it("leaves no-damage utility skills at zero damage", function()
-		-- Discipline is an aura whose only stat set deals no damage; the umbrella
+		-- Overwhelming Presence is an aura whose only stat set deals no damage; the umbrella
 		-- summation must not invent damage for skills that have no damaging set.
-		setup("Discipline", nil)
+		-- (1.0: Discipline is item-granted only, so it can no longer be pasted as a gem.)
+		setup("Overwhelming Presence", nil)
 		local output = build.calcsTab.mainOutput
 		assert.is_true((output and output.TotalDPS) == nil or output.TotalDPS == 0)
 	end)

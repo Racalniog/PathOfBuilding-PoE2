@@ -18,7 +18,7 @@ describe("TestCorpseLifecycle", function()
 		return build.calcsTab.mainOutput
 	end
 
-	-- A corpse-consuming build: Leap Slam (Mace-only, so it needs a weapon) supported by Profanity I, which
+	-- A corpse-consuming build: Leap Slam (Mace-only, so it needs a weapon) supported by Profanity (1.0 dropped the "I" tier), which
 	-- declares the corpse spend ("up to 1 corpse"). The corpse availability share (D-014 increment 8, the
 	-- entity-lifecycle foundation's first family) is min(1, kill rate x corpse lifetime) as a percent.
 	local function equip()
@@ -30,14 +30,14 @@ describe("TestCorpseLifecycle", function()
 	it("grants full corpse availability when kills outpace the lifetime", function()
 		-- 1 kill/s x 4 s lifetime = 4 steady-state corpses >= 1 per use -> the full share
 		equip()
-		local output = setup("Leap Slam 20/0  1\nProfanity I 1/0  1", "", { useApproximations = true, approxKillsPerSecond = 1, approxCorpseLifetime = 4 })
+		local output = setup("Leap Slam 20/0  1\nProfanity 1/0  1", "", { useApproximations = true, approxKillsPerSecond = 1, approxCorpseLifetime = 4 })
 		assert.are.equals(100, output.CorpseAvailabilityShare)
 	end)
 
 	it("scales the availability share by the kill rate x lifetime product", function()
 		equip()
 		-- 0.25 kills/s x 2 s = 0.5 corpses per use -> a 50% share
-		local half = setup("Leap Slam 20/0  1\nProfanity I 1/0  1", "", { useApproximations = true, approxKillsPerSecond = 0.25, approxCorpseLifetime = 2 })
+		local half = setup("Leap Slam 20/0  1\nProfanity 1/0  1", "", { useApproximations = true, approxKillsPerSecond = 0.25, approxCorpseLifetime = 2 })
 		assert.are.equals(50, half.CorpseAvailabilityShare)
 		-- the share caps at one corpse per use: 0.5 kills/s x 4 s = 2 -> still 100%
 		local capped = setup(nil, "", { approxKillsPerSecond = 0.5 })
@@ -57,7 +57,7 @@ describe("TestCorpseLifecycle", function()
 	it("produces no share with approximations off", function()
 		-- the whole term is gated on Condition:UseApproximations, so with it off the estimate contributes nothing
 		equip()
-		local output = setup("Leap Slam 20/0  1\nProfanity I 1/0  1", "", { })
+		local output = setup("Leap Slam 20/0  1\nProfanity 1/0  1", "", { })
 		assert.is_nil(output.CorpseAvailabilityShare)
 	end)
 

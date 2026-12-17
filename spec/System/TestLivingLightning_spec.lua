@@ -27,8 +27,8 @@ describe("TestLivingLightning", function()
 	end
 
 	local approx = { useApproximations = true }
-	local group = "Spark 20/0  1\nLiving Lightning II 1/0  1"
-	local id = "TriggeredLivingLightningPlayerTwo"
+	local group = "Spark 20/0  1\nLiving Lightning I 1/0  1"
+	local id = "TriggeredLivingLightningSpellPlayer"
 
 	local function fullDPS()
 		build.skillsTab.socketGroupList[1].includeInFullDPS = true
@@ -43,26 +43,26 @@ describe("TestLivingLightning", function()
 		assert.is_true(hits > 0)
 		newBuild()
 		local output, skill = calc(group, id, approx)
-		assert.are.equals("Living Lightning II's Trigger: Spark", skill.infoMessage)
+		assert.are.equals("Living Lightning's Trigger: Spark", skill.infoMessage)
 		-- 5 stored uses, 0.2 s cooldown: at most 5 per second
 		assert.are.near(math.min(hits, 1 / 0.2), output.Speed, 1e-9)
 		-- more Hits than the cooldown allows
 		newBuild()
 		output = calc(group, id, approx, "500% increased Cast Speed")
 		assert.are.near(5, output.Speed, 1e-9)
-		-- approximations off: the self-cast rate
+		-- upstream's handler models it without approximations too
 		newBuild()
 		output, skill = calc(group, id)
-		assert.is_nil(skill.infoMessage)
-		assert.are.equals(1, output.Speed)
+		assert.are.equals("Living Lightning's Trigger: Spark", skill.infoMessage)
+		assert.are.near(math.min(hits, 1 / 0.2), output.Speed, 1e-9)
 	end)
 
-	it("doesn't trigger from a skill that deals no Lightning damage, or from no skill", function()
-		for _, case in ipairs({ "Fireball 20/0  1\nLiving Lightning II 1/0  1", "Living Lightning II 1/0  1" }) do
+	it("assumes a self-cast without a skill that deals Lightning damage, or without a skill", function()
+		for _, case in ipairs({ "Fireball 20/0  1\nLiving Lightning I 1/0  1", "Living Lightning I 1/0  1" }) do
 			newBuild()
 			local output, skill = calc(case, id, approx)
-			assert.are.equals(0, output.Speed)
-			assert.are.equals("No Hits that deal Lightning damage to trigger Living Lightning: no triggers", skill.infoMessage2)
+			assert.are.equals("No Living Lightning Triggering Skill Found", skill.infoMessage)
+			assert.are.equals("DPS reported assuming Self-Cast", skill.infoMessage2)
 		end
 	end)
 
@@ -72,17 +72,19 @@ describe("TestLivingLightning", function()
 		newBuild()
 		local output, _, env = calc(group, id, approx)
 		local perMinion = env.minion.output.TotalDPS
-		assert.is_true(perMinion > 0 and math.abs(output.Duration - 30) < 0.1 and output.ActiveMinionLimit == 8)
-		local alive = math.min(8, output.Speed * output.Duration)
+		assert.is_true(perMinion > 0 and math.abs(output.Duration - 30) < 0.1 and output.ActiveMinionLimit == 5)
+		-- (the support's Attack variant has no Attack to trigger it, so it is reported as a self-cast Minion: one more Minion)
+		local alive = math.min(5, output.Speed * output.Duration)
 		assert.is_true(alive >= 1)
-		assert.are.near(sparkDPS + alive * perMinion, fullDPS(), 1e-6 * (sparkDPS + alive * perMinion))
+		local expected = sparkDPS + (alive + 1) * perMinion
+		assert.are.near(expected, fullDPS(), 1e-6 * expected)
 		-- a slow trigger rate keeps fewer than the limit alive
 		newBuild()
 		local slowSpark = calc(group, "SparkPlayer", approx, "90% less Cast Speed")
 		newBuild()
 		output, _, env = calc(group, id, approx, "90% less Cast Speed")
-		alive = math.min(8, output.Speed * output.Duration)
-		assert.is_true(alive < 8)
-		assert.are.near(slowSpark.TotalDPS + alive * env.minion.output.TotalDPS, fullDPS(), 1e-6 * fullDPS())
+		alive = math.min(5, output.Speed * output.Duration)
+		assert.is_true(alive < 5)
+		assert.are.near(slowSpark.TotalDPS + (alive + 1) * env.minion.output.TotalDPS, fullDPS(), 1e-6 * fullDPS())
 	end)
 end)

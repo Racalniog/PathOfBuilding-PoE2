@@ -217,7 +217,7 @@ describe("TestOffence", function()
 
 	it("keeps only 1/R of DPS in FINAL repeat mode for 4-repeat skills", function()
 		local function zarokhDps(mode)
-			build.skillsTab:PasteSocketGroup("Bone Blast 20/0  1\nZarokh's Refrain 20/0  1")
+			build.skillsTab:PasteSocketGroup("skillId:BoneBlastPlayer Bone Blast 20/0  1\nZarokh's Refrain 20/0  1")
 			build.configTab.input.repeatMode = mode
 			build.configTab:BuildModList()
 			runCallback("OnFrame")
@@ -259,10 +259,10 @@ describe("TestOffence", function()
 		-- active stack x duration (and for dual wield only the off hand's value survived).
 		local optimizer = LoadModule("Modules/BuildOptimizer")
 		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike" }))
-		build.itemsTab:CreateDisplayItemFromRaw("New Item\nKris Knife\nQuality: 0")
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nGlass Shank\nQuality: 0")
 		build.itemsTab:AddDisplayItem()
 		build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
-		build.itemsTab:CreateDisplayItemFromRaw("New Item\nKris Knife\nQuality: 0")
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nGlass Shank\nQuality: 0")
 		build.itemsTab:AddDisplayItem()
 		build.itemsTab.slots["Weapon 2"]:SetSelItemId(build.itemsTab.items[2].id)
 		build.configTab:BuildModList()
@@ -290,7 +290,7 @@ describe("TestOffence", function()
 	end)
 
 	it("F3: single-wield per-use poison term equals PoisonDPS / Speed and falls with attack speed", function()
-		-- The stack-cap regression guard: a Kris Knife (Viper Strike is Dagger-only) gives
+		-- The stack-cap regression guard: a Glass Shank (Viper Strike is Dagger-only) gives
 		-- PoisonStackPotential > 1, so a single instance's duration is never fully banked. The
 		-- flawed first F3 draft (one instance x applications, no stack-cap share) let attack speed
 		-- RAISE the term. Correct values with this vehicle are 37.2 / 19.3 (PoisonDPS / Speed).
@@ -298,7 +298,7 @@ describe("TestOffence", function()
 		local function viperPerUse(extraMods)
 			newBuild()
 			assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike" }))
-			build.itemsTab:CreateDisplayItemFromRaw("New Item\nKris Knife\nQuality: 0\n" .. (extraMods or ""))
+			build.itemsTab:CreateDisplayItemFromRaw("New Item\nGlass Shank\nQuality: 0\n" .. (extraMods or ""))
 			build.itemsTab:AddDisplayItem()
 			build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
 			build.configTab:BuildModList()
@@ -317,10 +317,10 @@ describe("TestOffence", function()
 		-- Faster attacks must LOWER the per-use term (the flawed draft raised it)
 		assert.is_true(fast.PoisonPerUseDamage < base.PoisonPerUseDamage)
 	end)
-	it("RF2: unarmed-fallback weapon-type substitution applies to TrapTool only", function()
+	it("RF2: caster staves do not satisfy a Staff-only skill; Trap bases carry weapon data", function()
 		-- D-066's slotItem checkType substitution applied to every weaponData that falls back to
 		-- unarmed, so caster staves (no weapon table) satisfied Falling Thunder's Staff-only
-		-- restriction. Only TrapTool bases legitimately lack a weapon table.
+		-- restriction. TrapTool is gone: trap bases are type "Trap" with their own weapon table.
 		local function skillFlags(skill)
 			local ae = skill.activeEffect
 			return (ae.statSetCalcs and ae.statSetCalcs.skillFlags) or (ae.statSet and ae.statSet.skillFlags)
@@ -338,7 +338,7 @@ describe("TestOffence", function()
 		assert.is_true(skillFlags(as).disable, "caster staff must not satisfy a Staff-only skill")
 		assert.are.same("Main Hand weapon is not usable with this skill", as.disableReason)
 
-		-- Trap tools still pass: Mechanised Trap has no weapon table and relies on the substitution.
+		-- Trap bases carry a weapon table, so no unarmed-fallback substitution is needed.
 		newBuild()
 		build.itemsTab:CreateDisplayItemFromRaw("New Item\nMechanised Trap\nQuality: 0")
 		build.itemsTab:AddDisplayItem()
@@ -346,10 +346,14 @@ describe("TestOffence", function()
 		build.skillsTab:PasteSocketGroup("Cluster Trap 20/20  1")
 		build.configTab:BuildModList()
 		runCallback("OnFrame")
-		as = build.calcsTab.mainEnv.player.activeSkillList[1]
+		-- upstream 1.0 split: the gem grants the damage effect (ClusterTrapPlayer) and the throw as separate skills
+		as = nil
+		for _, skill in ipairs(build.calcsTab.mainEnv.player.activeSkillList) do
+			if skill.activeEffect.grantedEffect.id == "ClusterTrapThrowPlayer" then as = skill end
+		end
 		assert.is_not_nil(as)
-		assert.are.same("ClusterTrapThrowPlayer", as.activeEffect.grantedEffect.id)
-		assert.falsy(skillFlags(as).disable, "trap tool must still enable the throw")
+		assert.falsy(skillFlags(as).disable, "trap base must still enable the throw")
+		assert.are.same("Trap", build.calcsTab.mainEnv.player.weaponData1.type)
 	end)
 	it("RF3: a weaponTypes skill is disabled by an incompatible off hand", function()
 		-- D-066 narrowed the off-hand disable to DualWieldOnly for all skills, so Viper Strike
@@ -360,7 +364,7 @@ describe("TestOffence", function()
 			local ae = skill.activeEffect
 			return (ae.statSetCalcs and ae.statSetCalcs.skillFlags) or (ae.statSet and ae.statSet.skillFlags)
 		end
-		build.itemsTab:CreateDisplayItemFromRaw("New Item\nKris Knife\nQuality: 0")
+		build.itemsTab:CreateDisplayItemFromRaw("New Item\nGlass Shank\nQuality: 0")
 		build.itemsTab:AddDisplayItem()
 		build.itemsTab.slots["Weapon 1"]:SetSelItemId(build.itemsTab.items[1].id)
 		build.itemsTab:CreateDisplayItemFromRaw("New Item\nShortsword\nQuality: 0")
@@ -426,9 +430,12 @@ describe("TestOffence", function()
 		runCallback("OnFrame")
 
 		-- storedUses or 0 + Sum parsed as storedUses or (0 + Sum), dropping the +1; with the fix the
-		-- second use pushes the uptime past the 100% cap
-		assert.is_true(base > 0 and base < 100)
-		assert.are.near(100, build.calcsTab.mainOutput.InfernalCryUptimeRatio, 1e-9)
+		-- second use roughly doubles the uptime (1.0 data: base ~39% with Rolling Slam, so 2 uses stay below the
+		-- 100% cap; pre-1.0 the base was >50% and the second use hit the cap). Not exactly 2x: the extra
+		-- Limit also nudges the Rolling Slam speed that feeds the base ratio.
+		local boosted = build.calcsTab.mainOutput.InfernalCryUptimeRatio
+		assert.is_true(base > 0 and base < 50)
+		assert.is_true(boosted > base * 1.9 and boosted <= 100)
 	end)
 
 	it("L4: counts the base term of TripleDamageChance", function()

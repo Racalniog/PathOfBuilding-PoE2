@@ -3,6 +3,14 @@ describe("TestCharges", function()
 		newBuild()
 	end)
 
+	local function with(config, extra)
+		local merged = copyTable(config)
+		for var, val in pairs(extra) do
+			merged[var] = val
+		end
+		return merged
+	end
+
 	local function setup(customMods, config, skill)
 		if skill then
 			build.skillsTab:PasteSocketGroup(skill .. " 20/0 1\n")
@@ -191,6 +199,8 @@ describe("TestCharges", function()
 		assert.are.near(math.min(3, hits), output.FrenzyCharges, 1e-9)
 	end)
 
+	-- 1.0's Armour Break and Enduring Impact stats are a "surpassing chance" of X% per Monster Power of the enemy (the Power option, 20 by
+	-- default): the expected count per event is X x Power / 100, above 1 too
 	it("armour break charge chance rides the enemy fully-broken condition", function()
 		local function withArmourBreak()
 			build.itemsTab:CreateDisplayItemFromRaw("New Item\nWrapped Quarterstaff\n")
@@ -200,96 +210,45 @@ describe("TestCharges", function()
 		end
 		withArmourBreak()
 		local approx = { conditionEnemyArmourBroken = true, useApproximations = true, approxKillsPerSecond = 0 }
-		-- "Is enemy Armour Broken?" on: 20% of hits fully break Armour; the count is the rate over the duration
+		-- "Is enemy Armour Broken?" on: every hit fully breaks Armour, 10% per Power 20 = 2 charges per hit; the count is the rate over the duration
 		local output = setup("", approx)
 		local hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
-		assert.are.near(math.min(3, 0.2 * hits * output.EnduranceChargesDuration), output.EnduranceCharges, 1e-9)
+		assert.are.near(math.min(3, 2 * hits * output.EnduranceChargesDuration), output.EnduranceCharges, 1e-9)
+		-- the Monster Power option scales it: Power 1 is 10% of a charge per hit
+		local weak = setup("90% reduced Endurance Charge Duration", with(approx, { monsterPower = 1 }))
+		assert.are.near(math.min(3, 0.1 * hits), weak.EnduranceCharges, 1e-9)
 		-- ... off: no fully-broken enemy, so no gain
 		assert.are.equals(0, setup("", { conditionEnemyArmourBroken = false, useApproximations = true, approxKillsPerSecond = 0 }).EnduranceCharges)
 		-- without the support the stat is not on the skill at all
 		build.skillsTab.socketGroupList = { }
 		build.skillsTab:PasteSocketGroup("Falling Thunder 20/0 1\n")
 		assert.are.equals(0, setup("", approx).EnduranceCharges)
-		-- the rate is exact when it does not overflow: 90% reduced duration floors to 1 s, so the count is 20% of the hit rate
-		withArmourBreak()
-		output = setup("90% reduced Endurance Charge Duration", approx)
-		hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
-		assert.are.near(math.min(3, 0.2 * hits), output.EnduranceCharges, 1e-9)
 	end)
 
-	it("heavy stun charge chance reads the stun buildup rate", function()
-		local function withEnduringImpact()
-			build.itemsTab:CreateDisplayItemFromRaw("New Item\nWrapped Quarterstaff\n")
-			build.itemsTab:AddDisplayItem()
-			build.skillsTab.socketGroupList = { }
-			build.skillsTab:PasteSocketGroup("Falling Thunder 20/0 1\nEnduring Impact I 1/0 1\n")
-		end
-		withEnduringImpact()
-		-- the engine's default enemy is boss-type (Unique flag set), which the stat's "non-unique enemy"
-		-- qualifier excludes; declare None so the base scenario describes a normal enemy
-		local approx = { useApproximations = true, approxKillsPerSecond = 0, enemyIsBoss = "None" }
-		-- on: 30% of Heavy Stun events grant a charge; the stun rate is the proportional share of hits that close
-		-- the stun threshold (HeavyStunBuildupAvg is % of threshold per hit)
-		local output = setup("", approx)
-		assert.is_true((output.HeavyStunBuildupAvg or 0) > 0)
-		local hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
-		local stunShare = math.min((output.HeavyStunBuildupAvg or 0) / 100, 1)
-		assert.are.near(math.min(3, 0.3 * stunShare * hits * output.EnduranceChargesDuration), output.EnduranceCharges, 1e-9)
-		-- without the support the stat is not on the skill at all
-		build.skillsTab.socketGroupList = { }
-		build.skillsTab:PasteSocketGroup("Falling Thunder 20/0 1\n")
-		assert.are.equals(0, setup("", approx).EnduranceCharges)
-		-- the rate is exact when it does not overflow: 90% reduced duration floors to 1 s
-		withEnduringImpact()
-		output = setup("90% reduced Endurance Charge Duration", approx)
-		hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
-		stunShare = math.min((output.HeavyStunBuildupAvg or 0) / 100, 1)
-		assert.are.near(math.min(3, 0.3 * stunShare * hits), output.EnduranceCharges, 1e-9)
-		-- the stat's "non-unique enemy" qualifier: a declared boss (Unique flag) is excluded from the chance
-		-- channel; the gem's unique-enemy stat (flat 1 Endurance Charge per Heavy Stun) grants instead — the
-		-- dedicated test below covers that channel in detail
-		local bossOutput = setup("", { useApproximations = true, approxKillsPerSecond = 0, enemyIsBoss = "Boss" })
-		local bossStunShare = math.min((bossOutput.HeavyStunBuildupAvg or 0) / 100, 1)
-		local bossHits = (bossOutput.HitSpeed or bossOutput.Speed) * (bossOutput.HitChance or 0) / 100
-		assert.are.near(math.min(3, 1 * bossStunShare * bossHits * bossOutput.EnduranceChargesDuration), bossOutput.EnduranceCharges, 1e-9)
-	end)
-
-	it("heavy stuns on a unique enemy grant the flat Enduring Impact count", function()
+	it("heavy stun charge chance reads the stun buildup rate, scaled by the Monster Power", function()
 		local function withEnduringImpact(gem)
 			build.itemsTab:CreateDisplayItemFromRaw("New Item\nWrapped Quarterstaff\n")
 			build.itemsTab:AddDisplayItem()
 			build.skillsTab.socketGroupList = { }
 			build.skillsTab:PasteSocketGroup("Falling Thunder 20/0 1\n" .. gem .. " 1/0 1\n")
 		end
+		-- 90% reduced duration floors to 1 s, so the count is the exact rate; Power 5 keeps it under the maximum of 3
+		local approx = { useApproximations = true, approxKillsPerSecond = 0, monsterPower = 5 }
+		for _, case in ipairs({ { "Enduring Impact I", 10 }, { "Enduring Impact II", 15 } }) do
+			withEnduringImpact(case[1])
+			local output = setup("90% reduced Endurance Charge Duration", approx)
+			assert.is_true((output.HeavyStunBuildupAvg or 0) > 0)
+			local hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
+			local stunShare = math.min((output.HeavyStunBuildupAvg or 0) / 100, 1)
+			assert.are.near(math.min(3, case[2] * 5 / 100 * stunShare * hits), output.EnduranceCharges, 1e-9)
+		end
+		-- the declared enemy type only matters through its stun threshold in 1.0 (the "non-unique enemy" qualifier and the flat unique count
+		-- are gone): the same chance per Power for a boss
 		withEnduringImpact("Enduring Impact I")
-		-- the declared boss (Unique flag) is what the stat's "unique enemy" qualifier needs — the mirror of the
-		-- non-unique channel's neg condition, so the two are mutually exclusive through the same declaration
-		local approx = { useApproximations = true, approxKillsPerSecond = 0, enemyIsBoss = "Boss" }
-		-- on: Enduring Impact I grants a flat 1 Endurance Charge per Heavy Stun event (no chance roll)
-		local output = setup("", approx)
-		assert.is_true((output.HeavyStunBuildupAvg or 0) > 0)
-		local hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
-		local stunShare = math.min((output.HeavyStunBuildupAvg or 0) / 100, 1)
-		assert.are.near(math.min(3, 1 * stunShare * hits * output.EnduranceChargesDuration), output.EnduranceCharges, 1e-9)
-		-- the rate is exact when the duration floors to 1 s
-		output = setup("90% reduced Endurance Charge Duration", approx)
-		hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
-		stunShare = math.min((output.HeavyStunBuildupAvg or 0) / 100, 1)
-		assert.are.near(math.min(3, 1 * stunShare * hits), output.EnduranceCharges, 1e-9)
-		-- Enduring Impact II grants 3 instead of 1
-		withEnduringImpact("Enduring Impact II")
-		output = setup("90% reduced Endurance Charge Duration", approx)
-		hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
-		stunShare = math.min((output.HeavyStunBuildupAvg or 0) / 100, 1)
-		assert.are.near(math.min(3, 3 * stunShare * hits), output.EnduranceCharges, 1e-9)
-		-- a declared normal enemy excludes the unique stat's condition, so only the 30% non-unique chance
-		-- channel grants (exact when the duration floors to 1 s)
-		withEnduringImpact("Enduring Impact I")
-		local noneOut = setup("90% reduced Endurance Charge Duration", { useApproximations = true, approxKillsPerSecond = 0, enemyIsBoss = "None" })
-		local noneStunShare = math.min((noneOut.HeavyStunBuildupAvg or 0) / 100, 1)
-		local noneHits = (noneOut.HitSpeed or noneOut.Speed) * (noneOut.HitChance or 0) / 100
-		assert.are.near(math.min(3, 0.3 * noneStunShare * noneHits), noneOut.EnduranceCharges, 1e-9)
-		-- without the support neither channel is on the skill at all
+		local boss = setup("90% reduced Endurance Charge Duration", with(approx, { enemyIsBoss = "Boss" }))
+		local bossHits = (boss.HitSpeed or boss.Speed) * (boss.HitChance or 0) / 100
+		assert.are.near(math.min(3, 0.5 * math.min((boss.HeavyStunBuildupAvg or 0) / 100, 1) * bossHits), boss.EnduranceCharges, 1e-9)
+		-- without the support the stat is not on the skill at all
 		build.skillsTab.socketGroupList = { }
 		build.skillsTab:PasteSocketGroup("Falling Thunder 20/0 1\n")
 		assert.are.equals(0, setup("", approx).EnduranceCharges)
@@ -323,22 +282,20 @@ describe("TestCharges", function()
 		assert.are.equals(0, withBoss().PowerCharges)
 	end)
 
-	it("wing blast stun charge stays zero on the gem's own no-buildup constant", function()
-		-- Wing Blast (Wyvern shapeshift): "Enemies Primed for Heavy Stun will be stunned ... and have a chance to
-		-- grant you a Power Charge" — the stat rides the engine's only stun rate (rates.stuns, the Heavy Stun
-		-- buildup share, as Enduring Impact). Wing Blast's own hits build no stun: the gem's -100% "hit damage
-		-- stun multiplier" constant maps to EnemyHeavyStunBuildup MORE (SkillStatMap) and zeroes the buildup share,
-		-- so the on-stun term is structurally zero in a Wing Blast build. The in-game trigger is a Primed-enemy
-		-- stun the engine does not model; a non-zero rate needs the primed-enemy event model (D-014 event loop).
-		-- This test locks the honest zero.
+	it("wing blast stun charge reads the stun buildup rate of the gem's own hits", function()
+		-- Wing Blast (Wyvern shapeshift): "Enemies Primed for Heavy Stun will be stunned ... and have a 15% chance to grant you a Power
+		-- Charge". The stat rides the engine's only stun rate (rates.stuns, the Heavy Stun buildup share, as Enduring Impact). 1.0's Wing
+		-- Blast no longer carries the -100% stun multiplier constant, so its hits build stun; the Primed-enemy event is still not modelled.
 		build.itemsTab:CreateDisplayItemFromRaw("New Item\nChangeling Talisman\n")
 		build.itemsTab:AddDisplayItem()
 		build.skillsTab.socketGroupList = { }
 		build.skillsTab:PasteSocketGroup("Wing Blast 20/0 1\n")
 		local approx = { useApproximations = true, approxKillsPerSecond = 0 }
-		local output = setup("", approx)
-		assert.are.equals(0, output.HeavyStunBuildupAvg)
-		assert.are.equals(0, output.PowerCharges)
+		local output = setup("90% reduced Power Charge Duration", approx)
+		local hits = (output.HitSpeed or output.Speed) * (output.HitChance or 0) / 100
+		local stunShare = math.min((output.HeavyStunBuildupAvg or 0) / 100, 1)
+		assert.is_true(stunShare >= 0)
+		assert.are.near(math.min(3, 0.15 * stunShare * hits), output.PowerCharges, 1e-9)
 	end)
 
 	it("block charge chances read the enemy-hits-on-you block rate", function()
@@ -373,18 +330,18 @@ describe("TestCharges", function()
 
 	it("combo-spend charges read the Combo stacks expended per use", function()
 		-- Ailith's Chimes lineage support, reached through Combo Finisher I (which grants the ComboStacking type
-		-- and a 3-stack requirement to the supported Melee attack): a chance per Combo stack expended to gain a
+		-- and a 6-stack requirement to the supported Melee attack): a chance per Combo stack expended to gain a
 		-- Power Charge. The spend event is each use of the skill (the Combo gate disables it below the
 		-- requirement); the stacks expended are the configured Combo count. 90% reduced Power Charge Duration
-		-- floors to 1 s, so the count is the exact rate: 25% x 3 stacks x uses per second.
+		-- floors to 1 s, so the count is the exact rate: 100% x 6 stacks x uses per second.
 		build.itemsTab:CreateDisplayItemFromRaw("New Item\nHardwood Spear\n")
 		build.itemsTab:AddDisplayItem()
 		build.skillsTab.socketGroupList = { }
 		build.skillsTab:PasteSocketGroup("Rake 20/0 1\nCombo Finisher I 1/0 1\nAilith's Chimes 1/0 1\n")
 		local dur = "90% reduced Power Charge Duration"
-		local approx = { useApproximations = true, approxKillsPerSecond = 0, multiplierCombo = 3 }
+		local approx = { useApproximations = true, approxKillsPerSecond = 0, multiplierCombo = 6 }
 		local output = setup(dur, approx)
-		assert.are.near(math.min(3, 0.25 * 3 * output.Speed * output.PowerChargesDuration), output.PowerCharges, 1e-9)
+		assert.are.near(math.min(3, 1.0 * 6 * output.Speed * output.PowerChargesDuration), output.PowerCharges, 1e-9)
 		-- without the support there is no gain
 		build.skillsTab.socketGroupList = { }
 		build.skillsTab:PasteSocketGroup("Rake 20/0 1\nCombo Finisher I 1/0 1\n")

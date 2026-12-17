@@ -29,35 +29,38 @@ describe("TestSupportTriggers", function()
 	end
 	local approx = { useApproximations = true }
 
-	it("keeps the self-cast rate with approximations off", function()
-		-- Mana Flare self-cast: 1 s cast time, capped by its 1 s cooldown rounded up to server ticks
+	-- upstream models the supports' triggers exactly (CalcTriggers.lua, configTable), with or without Use approximations; each source
+	-- cast is a trigger with the Critical Hit chance, and the cooldown wastes the casts in it (calcCooldownAlignmentImpact)
+	local function aligned(interval, cooldown, chance)
+		local events = math.max(math.ceil(cooldown / interval - 1e-9), 1)
+		return 1 / ((events - 1) * interval + interval / chance)
+	end
+	local flareCooldown = math.ceil(data.misc.ServerTickRate) / data.misc.ServerTickRate
+
+	it("triggers Mana Flare without Use approximations too", function()
 		local output, skill = calc("Wooden Club", "Spark 20/0  1\nMana Flare 1/0  1", "TriggeredManaFlarePlayer")
-		assert.is_nil(skill.infoMessage)
-		assert.is_nil(skill.skillData.triggered)
-		assert.are.near(1 / (math.ceil(data.misc.ServerTickRate) / data.misc.ServerTickRate), output.Speed, 1e-9)
+		assert.are.equals("Mana Flare's Trigger: Spark", skill.infoMessage)
+		assert.is_true(skill.skillData.triggered)
+		assert.is_true(output.Speed > 0 and output.Speed < 1 / flareCooldown)
 	end)
 
 	it("triggers Mana Flare on the supported Spell's Critical Hits, with the cooldown's alignment", function()
 		local group = "Spark 20/0  1\nMana Flare 1/0  1"
-		-- fewer Critical Hits than one per cooldown: each one triggers, never more often than the events (the alignment simulation's
-		-- 1000 events can count 1001 triggers)
-		for _, crit in ipairs({ 10, 20, 30, 40, 45, 50 }) do
+		for _, crit in ipairs({ 10, 20, 30, 40, 45, 50, 100 }) do
 			newBuild()
 			local mods = "+" .. crit .. "% to Critical Hit Chance"
 			local spark = calc("Wooden Club", group, "SparkPlayer", approx, mods)
-			local crits = spark.Speed * spark.HitChance / 100 * spark.CritChance / 100
-			assert.is_true(crits > 0 and crits < 0.9)
+			local chance = spark.CritChance / 100
 			newBuild()
 			local output, skill = calc("Wooden Club", group, "TriggeredManaFlarePlayer", approx, mods)
 			assert.are.equals("Mana Flare's Trigger: Spark", skill.infoMessage)
-			assert.is_true(output.Speed <= crits * (1 + 1e-12)) -- (the same product, in another order)
-			assert.are.near(crits, output.Speed, crits * 1e-9)
+			assert.are.near(aligned(1 / spark.Speed, flareCooldown, chance), output.Speed, 1e-9)
+			assert.is_true(output.Speed <= spark.Speed * chance * (1 + 1e-12) and output.Speed <= output.TriggerRateCap)
 			assert.are.near(output.AverageDamage * output.Speed, output.TotalDPS, 1e-6)
 		end
-		local output
 		-- every Hit a Critical Hit, one per 0.7 s cast: the 1 s cooldown (31 server ticks) lets every second one trigger
 		newBuild()
-		output = calc("Wooden Club", group, "TriggeredManaFlarePlayer", approx, "+100% to Critical Hit Chance")
+		local output = calc("Wooden Club", group, "TriggeredManaFlarePlayer", approx, "+100% to Critical Hit Chance")
 		assert.are.near(1 / 0.7 / 2, output.Speed, 1 / 0.7 / 2 * 2e-3)
 	end)
 
@@ -91,14 +94,17 @@ describe("TestSupportTriggers", function()
 		assert.are.near(fresh, preview, 1e-9)
 	end)
 
+
 	it("doesn't trigger from a triggered skill", function()
-		-- Fireball triggered by Cast on Critical, supported by Mana Flare
+		-- Fireball triggered by Cast on Critical, supported by Mana Flare: no source, so the Mana Flare is a self-cast
 		local output, skill = calc("Wooden Club", "Cast on Critical 20/0  1\nFireball 20/0  1\nMana Flare 1/0  1", "TriggeredManaFlarePlayer", approx)
-		assert.are.equals(0, output.Speed)
-		assert.are.equals("Supported skill is triggered: no triggers modelled", skill.infoMessage2)
+		assert.are.equals("No Mana Flare Triggering Skill Found", skill.infoMessage)
+		assert.are.equals("DPS reported assuming Self-Cast", skill.infoMessage2)
+		assert.is_nil(skill.skillData.triggered)
+		assert.are.near(1 / flareCooldown, output.Speed, 1e-9)
 	end)
 
-	it("triggers Coursing Current on Shocks, capped at one per cooldown with stored uses", function()
+	it("triggers Coursing Current on Shocks, capped by its cooldown with stored uses", function()
 		local group = "Spark 20/0  1\nCoursing Current 1/0  1"
 		local mods = "+100% chance to Shock"
 		local spark = calc("Wooden Club", group, "SparkPlayer", approx, mods)
@@ -114,55 +120,29 @@ describe("TestSupportTriggers", function()
 		assert.are.near(5, output.Speed, 1e-9)
 	end)
 
-	it("triggers Fan the Flames on Hits against Ignited enemies, from the Ignite uptime of the supported skill", function()
-		local group = "Wind Blast 20/0  1\nFan The Flames 1/0  1"
-		-- the enemy configured as Ignited: every Hit counts
+	it("triggers Fan the Flames on Hits against Ignited enemies, the enemy configured as Ignited", function()
+		local group = "Wind Blast 20/0  1\nFan The Flames I 1/0  1"
 		local wind = calc("Long Quarterstaff", group, "GaleStrikePlayer", approx)
 		newBuild()
-		local output, skill = calc("Long Quarterstaff", group, "TriggeredFanTheFlamesPlayer", { useApproximations = true, conditionEnemyIgnited = true })
-		assert.are.equals("Fan The Flames's Trigger: Wind Blast", skill.infoMessage)
-		local hits = wind.Speed * wind.HitChance / 100
-		assert.is_true(hits > 0)
-		assert.are.near(hits, output.Speed, 1e-9)
-		-- otherwise its own Ignites: Hits x (1 - e^(-Ignites/s x Ignite duration))
-		local mods = "Gain 100% of Physical Damage as Extra Fire Damage\n+50% chance to Ignite"
+		local output, skill = calc("Long Quarterstaff", group, "TriggeredFanTheFlamesPlayer", { conditionEnemyIgnited = true })
+		assert.are.equals("Fan the Flames's Trigger: Wind Blast", skill.infoMessage)
+		assert.is_true(output.Speed > 0 and output.Speed <= wind.Speed * wind.HitChance / 100 * (1 + 1e-9))
+		-- an enemy that isn't Ignited: no triggers
 		newBuild()
-		wind = calc("Long Quarterstaff", group, "GaleStrikePlayer", approx, mods)
-		hits = wind.Speed * wind.HitChance / 100
-		local ignites = hits * wind.IgniteChancePerHit / 100
-		assert.is_true(ignites > 0 and wind.IgniteDuration > 0)
-		local expected = hits * (1 - math.exp(-ignites * wind.IgniteDuration))
-		newBuild()
-		output = calc("Long Quarterstaff", group, "TriggeredFanTheFlamesPlayer", approx, mods)
-		assert.are.near(expected, output.Speed, 1e-9)
-		-- no Ignites, and no supported skill, trigger it 0 times
-		for _, case in ipairs({ { group, "Fan The Flames's Trigger: Wind Blast" }, { "Fan The Flames 1/0  1", "Fan The Flames Trigger" } }) do
-			newBuild()
-			output, skill = calc("Long Quarterstaff", case[1], "TriggeredFanTheFlamesPlayer", approx)
-			assert.are.equals(0, output.Speed)
-			assert.are.equals(case[2], skill.infoMessage)
-			assert.are.equals("No Hits against Ignited enemies to trigger Fan the Flames: no triggers", skill.infoMessage2)
-		end
+		output, skill = calc("Long Quarterstaff", group, "TriggeredFanTheFlamesPlayer", approx)
+		assert.are.equals(0, output.Speed)
 	end)
 
-	it("triggers Fiery Death on kills of Ignited enemies and Doom Blast once per Curse duration (approximations)", function()
-		-- 3 kills per second x 60% chance, the enemy configured as Ignited; no cooldown
-		local output, skill = calc("Wooden Club", "Fireball 20/0  1\nFiery Death 1/0  1", "TriggeredFieryDeathPlayer", { useApproximations = true, conditionEnemyIgnited = true, approxKillsPerSecond = 3 })
+	it("triggers Fiery Death on kills of Ignited enemies and Doom Blast once per use of a Curse (every Hit assumed to kill)", function()
+		local output, skill = calc("Wooden Club", "Fireball 20/0  1\nFiery Death 1/0  1", "TriggeredFieryDeathPlayer", { conditionEnemyIgnited = true })
 		assert.are.equals("Fiery Death's Trigger: Fireball", skill.infoMessage)
-		assert.are.near(3 * 0.6, output.Speed, 1e-9)
-		-- "enemies it Ignites": a source that can't Ignite triggers it 0 times, whatever the configuration says
+		assert.is_true(output.Speed > 0)
+		-- Impending Doom: when the Cursed enemy is killed, assumed on every use of the Curse
 		newBuild()
-		output, skill = calc("Wooden Club", "Spark 20/0  1\nFiery Death 1/0  1", "TriggeredFieryDeathPlayer", { useApproximations = true, conditionEnemyIgnited = true, approxKillsPerSecond = 3 })
-		assert.are.equals(0, output.Speed)
-		assert.are.equals("No Ignited enemies dying to trigger Fiery Death: no triggers", skill.infoMessage2)
-		-- Impending Doom: "when the Curse expires", at most as often as the Curse is cast
-		local group = "Vulnerability 20/0  1\nImpending Doom 1/0  1"
+		local curse = calc("Wooden Club", "Vulnerability 20/0  1\nImpending Doom 1/0  1", "VulnerabilityPlayer", approx)
 		newBuild()
-		local curse = calc("Wooden Club", group, "VulnerabilityPlayer", approx)
-		assert.is_true(curse.Duration > 1 / curse.Speed)
-		newBuild()
-		output, skill = calc("Wooden Club", group, "DoomBlastPlayer", approx)
-		assert.are.equals("Impending Doom's Trigger: Vulnerability", skill.infoMessage)
-		assert.are.near(1 / curse.Duration, output.Speed, 1e-9)
+		output, skill = calc("Wooden Club", "Vulnerability 20/0  1\nImpending Doom 1/0  1", "DoomBlastPlayer", approx)
+		assert.are.equals("Doom Blast's Trigger: Vulnerability", skill.infoMessage)
+		assert.is_true(output.Speed > 0 and output.Speed <= curse.Speed * (1 + 1e-9))
 	end)
 end)

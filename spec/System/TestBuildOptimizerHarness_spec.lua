@@ -54,14 +54,14 @@ describe("BuildOptimizer proof harness", function()
 	-- seconds of the Optimize call. Ceilings are deliberately loose (the score/evals are the
 	-- real gate; wall only catches runtime blow-ups across machines).
 	local BASELINE = {
-		attack = { score = 167763.277460, evals = 20821, wall = 44.503 },
-		spell = { score = 193805.031853, evals = 37786, wall = 48.712 },
-		minion = { score = 11673.939419, evals = 10986, wall = 24.228 },
-		ehp = { score = 55436.730624, evals = 18626, wall = 26.672 },
-		-- Re-recorded 2026-12-16 (D-064): Inc 5.1's seenType implicit key shifts the jewellery
-		-- candidate order; this fixture lands 0.22% lower on a new trajectory (the alternative
-		-- configuration costs ehp 6.5%, so 5.1 ships and this baseline moves).
-		uniques = { score = 265059.814250, evals = 31038, wall = 65.275 },
+		-- Re-recorded 2026-12-17 (upstream 1.0 sync): the 1.0 skill/gem/base/mod data (Lightning Arrow, Spark, Raging
+		-- Spirits, rare affix tiers, weapon bases) changes every absolute score; measured on the merged tree, deterministic
+		-- (two runs identical). wall was measured with other test runs sharing the CPU (spell 217s), so it is a loose ceiling.
+		attack = { score = 118806.195070, evals = 20149, wall = 63.533 },
+		spell = { score = 95037.738384, evals = 58938, wall = 217.686 },
+		minion = { score = 8322.882684, evals = 20490, wall = 94.360 },
+		ehp = { score = 35317.501021, evals = 30766, wall = 56.852 },
+		uniques = { score = 302954.398582, evals = 29201, wall = 49.752 },
 	}
 
 	local fixtures = {

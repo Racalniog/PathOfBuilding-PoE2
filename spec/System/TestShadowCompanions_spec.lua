@@ -54,11 +54,12 @@ describe("TestShadowCompanions", function()
 		local env = build.calcsTab.mainEnv
 		-- the mapped marker (SkillStatMap: viper_strike_on_first_hit_from_stealth_empower...) reaches the skill's skillData
 		assert.is_true((env.player.mainSkill.skillData.viperStrikeEmpowerNovaHits or 0) > 0)
-		-- the stealth gate: no stealth source yet, so socket Eclipse to turn Virulent Burst on
-		assert.is_nil(findSkill(env, "TriggeredViperStrikeNovaPlayer"))
+		-- the stealth gate: no stealth source yet (so no term), then socket Eclipse to turn Virulent Burst on
+		assert.is_nil(build.calcsTab.mainOutput.VirulentBurstDPS)
 		socketEclipse(build)
 		env = build.calcsTab.mainEnv
-		-- the gated CalcSetup wiring added the companion and the CalcOffence event loop scored it
+		-- the nova is the Viper Strike gem's own second effect in 1.0 data (always in the skill list); the
+		-- CalcOffence event loop scores it only once the stealth gate is open
 		local nova = findSkill(env, "TriggeredViperStrikeNovaPlayer")
 		assert.is_not_nil(nova)
 		assert.is_true((calcs.getCachedOutputValue(env, nova, "AverageDamage") or 0) > 0)
@@ -67,11 +68,10 @@ describe("TestShadowCompanions", function()
 
 	it("Viper Strike: no stealth source keeps Virulent Burst silent even with approximations on", function()
 		-- mechanic gate (correctness, D-016): without a socketed grantsStealth skill there are no ambushes,
-		-- so the companion is never created regardless of the frequency approximation
+		-- so the term is never scored regardless of the frequency approximation (the nova itself is part of
+		-- the 1.0 Viper Strike gem, so the gate is in CalcOffence rather than in the companion's creation)
 		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike", config = approxConfig }))
 		optimizer.Optimize(build, quickOptions)
-		local env = build.calcsTab.mainEnv
-		assert.is_nil(findSkill(env, "TriggeredViperStrikeNovaPlayer"))
 		assert.is_nil(build.calcsTab.mainOutput.VirulentBurstDPS)
 	end)
 
@@ -91,7 +91,7 @@ describe("TestShadowCompanions", function()
 		local group = build.skillsTab.socketGroupList[build.mainSocketGroup]
 		group.gemList[#group.gemList + 1] = {
 			level = 1, quality = 0, count = 1, enabled = true, enableGlobal1 = true, enableGlobal2 = true,
-			gemId = "Metadata/Items/Gems/SupportGemVolatileShades", nameSpec = "Volatile Shades", skillId = "SupportVolatileShadesPlayer",
+			gemId = "Metadata/Items/Gems/SkillGemVolatileShadesSupport", nameSpec = "Volatile Shades", skillId = "SupportVolatileShadesPlayer",
 		}
 		build.skillsTab:ProcessSocketGroup(group)
 		build.buildFlag = true
@@ -111,8 +111,6 @@ describe("TestShadowCompanions", function()
 	it("no companion and no term while approximations are off", function()
 		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike" }))
 		optimizer.Optimize(build, quickOptions)
-		local env = build.calcsTab.mainEnv
-		assert.is_nil(findSkill(env, "TriggeredViperStrikeNovaPlayer"))
 		assert.is_nil(build.calcsTab.mainOutput.VirulentBurstDPS)
 	end)
 
@@ -211,7 +209,7 @@ describe("TestShadowCompanions", function()
 		}
 		group.gemList[#group.gemList + 1] = {
 			level = 1, quality = 0, count = 1, enabled = true, enableGlobal1 = true, enableGlobal2 = true,
-			gemId = "Metadata/Items/Gems/SupportGemConceal", nameSpec = "Conceal", skillId = "SupportConcealPlayer",
+			gemId = "Metadata/Items/Gems/SkillGemConcealSupport", nameSpec = "Conceal", skillId = "SupportConcealPlayer",
 		}
 		build.skillsTab:ProcessSocketGroup(group)
 		build.buildFlag = true

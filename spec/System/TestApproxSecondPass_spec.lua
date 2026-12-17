@@ -108,14 +108,14 @@ describe("TestApproxSecondPass", function()
 	end)
 
 	it("feeds the estimated infusions to per-infusion effects", function()
-		-- Inhibitor: 4% more damage per infusion type you have. Cold Remnants 0.1/s x 20 s = 2 Cold Infusions (Fireball doesn't
+		-- Infusion Inhibitor: 15% more damage while you have an Infusion (1.0 data; the 0.x one was 4% per type). Cold Remnants 0.1/s x 20 s = 2 Cold Infusions (Fireball doesn't
 		-- consume them), estimated in the first pass, which used none
-		local base = setup("Fireball 20/0  1\nInhibitor 1/0  1", "", { approxColdRemnantsPerSecond = 0.1 })
+		local base = setup("Fireball 20/0  1\nInfusion Inhibitor 1/0  1", "", { approxColdRemnantsPerSecond = 0.1 })
 		local output = setup(nil, "", { useApproximations = true })
 		assert.is_true(output.ApproxSecondPass)
 		assert.are.near(2, output.ColdInfusions, 1e-9)
 		assert.are.near(2, build.calcsTab.mainEnv.modDB:GetMultiplier("ColdInfusion"), 1e-9)
-		assert.are.near(base.AverageHit * 1.04, output.AverageHit, 0.5) -- damage rolls are whole numbers
+		assert.are.near(base.AverageHit * 1.15, output.AverageHit, 0.5) -- damage rolls are whole numbers
 		-- the configured count wins
 		output = setup(nil, "", { multiplierColdInfusion = 1 })
 		assert.are.equals(1, output.ColdInfusions)

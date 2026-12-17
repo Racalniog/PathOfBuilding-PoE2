@@ -21,7 +21,7 @@ describe("TestDeathmarchHeal", function()
 	end
 
 	it("exposes the heal share scaled by the configured death rate", function()
-		local output, env = setup("Skeletal Warrior 20/0 1\nDeathmarch 1/0 1\n", {
+		local output, env = setup("skillId:SummonSkeletalWarriorsPlayer Skeletal Warrior Minion 20/0 1\nDeathmarch 1/0 1\n", {
 			useApproximations = true, approxMinionDeathsPerSecond = 2,
 		})
 		-- The heal stat lands on the supported minion skill via the support gem.
@@ -33,7 +33,7 @@ describe("TestDeathmarchHeal", function()
 	end)
 
 	it("scales linearly with the configured minion death rate", function()
-		local output = setup("Skeletal Warrior 20/0 1\nDeathmarch 1/0 1\n", {
+		local output = setup("skillId:SummonSkeletalWarriorsPlayer Skeletal Warrior Minion 20/0 1\nDeathmarch 1/0 1\n", {
 			useApproximations = true, approxMinionDeathsPerSecond = 5,
 		})
 		-- 25% x 5 deaths/s = 125 %/s.
@@ -41,7 +41,7 @@ describe("TestDeathmarchHeal", function()
 	end)
 
 	it("is nil when the approximations are off", function()
-		local output = setup("Skeletal Warrior 20/0 1\nDeathmarch 1/0 1\n", {
+		local output = setup("skillId:SummonSkeletalWarriorsPlayer Skeletal Warrior Minion 20/0 1\nDeathmarch 1/0 1\n", {
 			useApproximations = false,
 		})
 		assert.is_nil(output.DeathmarchLifeHealPctPerSecond)

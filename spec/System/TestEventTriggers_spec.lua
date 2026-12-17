@@ -95,14 +95,15 @@ describe("TestEventTriggers", function()
 	end)
 
 	describe("Void Illusion", function()
-		-- the explosion is the node's hidden second skill (the first is the buff that makes the copies)
-		local setup = { class = "Monk", skill = "Void Illusion", skillSource = "tree", level = 95, active = 2 }
+		-- the explosion is the node's hidden third skill (the first is the buff that makes the copies, the second spawns them)
+		local setup = { class = "Monk", skill = "Void Illusion", skillSource = "tree", level = 95, active = 3 }
 
-		it("keeps the cooldown-only rate with approximations off", function()
+		it("keeps the self-cast numbers with approximations off", function()
 			local output, skill = calc(setup)
 			assert.is_nil(skill.infoMessage)
-			assert.are.equals("VoidIllusionSpawnPlayer", skill.activeEffect.grantedEffect.id)
-			assert.are.equals(1 / 4, output.Speed)
+			assert.are.equals("ExplodeVoidIllusionPlayer", skill.activeEffect.grantedEffect.id)
+			assert.is_true(output.Speed > 0.25) -- the explosion's own cast time, not the approximated copies destroyed
+			assert.is_true(output.TotalDPS > 0)
 			assert.are.equals(100, skill.skillData.supportTriggerOnCopyDestroyed)
 		end)
 
@@ -128,7 +129,7 @@ describe("TestEventTriggers", function()
 				weaponCombos = 1, treeVerify = 1, treeRefineFails = 1, runes = false, auxSkills = false, flasks = false, uniquePairAnchors = 1,
 				weaponSets = false, treeWidth = 1, approximations = true, pin = pin })
 			assert.is_true(result.score > 0)
-			assert.are.equals("VoidIllusionSpawnPlayer", build.calcsTab.mainEnv.player.mainSkill.activeEffect.grantedEffect.id)
+			assert.are.equals("ExplodeVoidIllusionPlayer", build.calcsTab.mainEnv.player.mainSkill.activeEffect.grantedEffect.id)
 		end)
 
 		it("doesn't explode without dodge rolls", function()
@@ -140,52 +141,44 @@ describe("TestEventTriggers", function()
 	end)
 
 	describe("Elemental Expression", function()
-		-- Invoker: the node triggers it on the Critical Hits of the Melee Attack of the build with the most; the stat sets are the roll
-		-- (1), Fiery Explosion (2, Strength), Icy Wave (3, Intelligence) and Arcing Bolt (4, Dexterity)
+		-- Invoker: the node triggers it on the Critical Hits of the Melee Attack of the build with the most (upstream's configTable, always,
+		-- the Wooden Club's Mace Strike here); the stat sets are the roll (1), Fiery Explosion (2, Strength), Icy Wave (3, Intelligence)
+		-- and Arcing Bolt (4, Dexterity)
 		local function setup(statSet, groups)
 			return { class = "Monk", ascendancy = "Invoker", skill = "Elemental Expression", skillSource = "tree", level = 95, statSet = statSet, groups = groups }
 		end
 		local sunder = { "Sunder 20/0  1" }
 
-		it("keeps the untriggered numbers with approximations off", function()
+		it("triggers with approximations off too (upstream models it exactly)", function()
 			local output, skill = calc(setup(1, sunder))
-			assert.is_nil(skill.infoMessage)
-			assert.is_nil(skill.skillData.triggered)
-			assert.are.equals(0, output.Speed)
+			assert.are.equals("Elemental Expression's Trigger: Mace Strike", skill.infoMessage)
+			assert.is_true(skill.skillData.triggered)
+			assert.is_true(output.Speed > 0 and output.Speed < 1)
+			-- the marker the optimizer's source rule reads (ModParser.lua)
 			assert.is_true(skill.skillData.supportTriggerOnMeleeCrit)
 		end)
 
 		it("triggers on the Melee Critical Hits, each stat set with its attribute's share", function()
-			-- Sunder's Critical Hits per second, calculated as the main skill
-			local main = setup(1, sunder)
-			main.mainExtra = true
-			local sunderOutput = calc(main)
-			local crits = (sunderOutput.HitSpeed or sunderOutput.Speed) * sunderOutput.HitChance / 100 * math.min(sunderOutput.CritChance / sunderOutput.AccuracyHitChance, 1)
-			assert.is_true(crits > 0 and crits < 1 / 0.25)
-			local shares, total = { }, 0
+			newBuild()
+			local roll = (calc(setup(1, sunder))).Speed
+			local total = 0
 			for set, attribute in pairs({ [2] = "Str", [3] = "Int", [4] = "Dex" }) do
 				newBuild()
 				local output, skill = calc(setup(set, sunder), approx)
-				assert.are.equals("Elemental Expression's Trigger: Sunder", skill.infoMessage)
-				shares[set] = output[attribute] / (output.Str + output.Dex + output.Int)
-				assert.are.near(crits * shares[set], output.Speed, crits * 1e-9)
+				-- the Wooden Club's Mace Strike has more Critical Hits than Sunder
+				assert.are.equals("Elemental Expression's Trigger: Mace Strike", skill.infoMessage)
+				local share = output[attribute] / (output.Str + output.Dex + output.Int)
+				assert.are.near(roll * share, output.Speed, roll * 1e-9)
 				total = total + output.Speed
 			end
 			-- the three outcomes together are every trigger
-			assert.are.near(crits, total, crits * 1e-9)
-			-- the roll itself (the first set) is every trigger
-			newBuild()
-			assert.are.near(crits, (calc(setup(1, sunder), approx)).Speed, crits * 1e-9)
+			assert.are.near(roll, total, roll * 1e-9)
 		end)
 
-		it("doesn't trigger without a Melee Attack", function()
+		it("assumes a self-cast without a Melee Attack", function()
 			local output, skill = calc(setup(2), approx)
-			assert.are.equals(0, output.Speed)
-			assert.are.equals("No Critical Hits with Melee Attacks to trigger Elemental Expression: no triggers", skill.infoMessage2)
-			-- a Spell isn't one
-			newBuild()
-			output = calc(setup(2, { "Spark 20/0  1" }), approx)
-			assert.are.equals(0, output.Speed)
+			assert.are.equals("No Elemental Expression Triggering Skill Found", skill.infoMessage)
+			assert.are.equals("DPS reported assuming Self-Cast", skill.infoMessage2)
 		end)
 	end)
 

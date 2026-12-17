@@ -23,12 +23,12 @@ describe("TestGemStats", function()
 		newBuild()
 		equipMace()
 		build.skillsTab:PasteSocketGroup("Leap Slam 1/0  1\nCombo Finisher I 1/0  1")
-		-- Combo Finisher I requires 3 combo stacks (RequiredComboStacks gate in CalcActiveSkill); set the
-		-- configured combo count so the skill is enabled and its 25% more-damage applies
-		build.configTab.input.multiplierCombo = 3
+		-- Combo Finisher I requires 6 combo stacks (1.0 data) (RequiredComboStacks gate in CalcActiveSkill); set the
+		-- configured combo count so the skill is enabled and its 40% more-damage applies
+		build.configTab.input.multiplierCombo = 6
 		build.configTab:BuildModList()
 		recalculate()
-		assert.are.near(base * 1.25, build.calcsTab.mainOutput.AverageDamage, 0.01 * base)
+		assert.are.near(base * 1.4, build.calcsTab.mainOutput.AverageDamage, 0.01 * base)
 	end)
 
 	it("applies the damage and area penalties of Echoing Cry", function()
