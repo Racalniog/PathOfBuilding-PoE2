@@ -266,6 +266,8 @@ def main():
         if folders and not code:
             rank(paths[0], folders)
         sys.exit(code)
+    if "--deadmods" in sys.argv[1:2]:
+        sys.exit(run("CalcDeadMods.lua", sys.argv[2:3]))
     if "--run" in sys.argv[1:2]:
         # Child mode: Lua writes straight to the inherited stdout
         sys.exit(run("OptimizeBuild.lua", sys.argv[2:]))

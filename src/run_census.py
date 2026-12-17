@@ -44,4 +44,6 @@ def run(src, script, args):
 
 
 if __name__ == "__main__":
-    sys.exit(run(sys.argv[1], "CalcGaps.lua", [sys.argv[2]]))
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    sys.exit(run(sys.argv[1] if len(sys.argv) > 1 else here, "CalcGaps.lua", sys.argv[2:]))
