@@ -4001,3 +4001,49 @@ User decisions 2026-12-17: merge (not cherry-pick) from `d9afca99f` onto `upstre
 - Reload-check on the merged tree differs from `baseline.txt` by ~2800 lines (1.0 data, trap weapon model, ActiveTrapLimit 15 -> 5);
   baseline **not** updated — review per fixture before the merge into `build-optimizer`. Census delta and 5.0 proof harness not yet re-run.
 - Not merged into `build-optimizer`, not pushed: that is the user's call.
+
+## D-071 — Phase U close-out: the trap `weaponTypes ["TrapTool"]→["Trap"]` flip, landed in post-merge data
+
+### What
+The trap-model decision (`f0e97e8f9`, user 2026-12-17: upstream model wins — engine uses weapon
+stats) said "flip the skill `weaponTypes ["TrapTool"]→["Trap"]` in shadow_1_0.lua". The merge then
+deleted `shadow_1_0.lua` and upstream's export gives trap throws **no** `weaponTypes` at all, so the
+flip never landed: `RankBases("Weapon 1")` offered every main-hand base to a trap throw (probe:
+177 non-TrapTool entries for Cluster Trap). Landed in the post-merge layout instead:
+- `weaponTypes = { ["Trap"] = true }` + a `-- fork:` comment on the 9 trap-throw skills:
+  `act_int.lua` (Cluster, Concussive, Electrocution, Fire, Freezing, Null, Poison, Weaver) and
+  `other.lua` (Shrapnel). Hand-edit precedent: `act_dex.lua:2807` (D-037); the close-out diff sweep
+  tracks fork-only skill-file edits.
+- Base side already landed with the merge: `Bases/traptool.lua` `type = "Trap"` with weapon tables,
+  `weaponTypeInfo["Trap"]` in `Modules/Data.lua`. RF2's TrapTool fallback goes inert
+  (`weaponData.type == "Trap"`, not `"None"`) — left alone per the decision.
+- Probe expectation updated `TrapTool`→`Trap` (`optimizer-inc52/probe_weapontypes.lua`, stale
+  comment fixed); runner variant `phase_u_gates/run_probe_weapontypes_sync.py` (engine = this tree).
+
+### Evidence
+- `probe_weapontypes` 3/3 PASS: Viper Strike → Dagger (3 bases), Cluster Trap → Trap (3),
+  Lightning Arrow → Bow (2).
+- Trap specs green on this tree: UmbrellaMerge 1/0 (Mechanised Trap vehicle still valid),
+  GemData 13/0, AssumeHit 8/0, Offence 31/0. `TestSocketables` collects 0 tests — **pre-existing**
+  (identical on `build-optimizer` @ `9e44e903e`), noted, not caused by this change.
+
+## D-072 — G4 step 1: gem-stat classification table + NoCalc batch 1
+
+### What
+- `docs/build-optimizer/census/gem_classification.tsv` (1,265 rows: `scope stat gems class
+  reason example_gem`) classifies every unmapped 1.0 gem stat — active 868 / support 397 split:
+  CALC-HIGH 434 (wiring candidates), CALC-LOW 694, COSMETIC 134, UNSURE 3. This is the G4
+  triage input; the table is committed so the wiring picks can be re-derived after data churn.
+- `SkillStatNoCalc.lua` +29 (batch 1 of the COSMETIC class: art variations, range indicators,
+  sound/visual toggles, statset identity markers — "1.0 cosmetic (G4 classification 2026-12-17)").
+
+### Evidence
+- Census re-run on this tree (`phase_u_gates/census_phaseg.log`): skill gems 368/448 unreadable
+  (82%), support gems 306/657 (47%) — the remaining entries are CALC-LOW/UNSURE plus the
+  un-wired COSMETIC batch.
+
+### Notes / follow-ups
+- Wiring the 434 CALC-HIGH stats (contingency trap limit, infinite poison stacks, impale-on-hit,
+  ambush chains, dual-wield projectiles — the forwardPlan G4 list) is **not** in this increment;
+  it rides G3/G4 wiring with per-stat decisions.
+- UNSURE (3) and the CALC-LOW tail get re-triaged when their consumers are wired.
