@@ -6569,7 +6569,7 @@ c["Attacks have 40% chance to Maim on Hit"]={{}," to Maim  "}
 c["Attacks have Added maximum Lightning Damage equal to 8% of maximum Mana"]={{[1]={[1]={percent=8,stat="Mana",type="PercentStat"},[2]={skillType=1,type="SkillType"},flags=0,keywordFlags=0,name="LightningMax",type="BASE",value=1}},nil}
 c["Attacks have Added maximum Lightning Damage equal to 9% of maximum Mana"]={{[1]={[1]={percent=9,stat="Mana",type="PercentStat"},[2]={skillType=1,type="SkillType"},flags=0,keywordFlags=0,name="LightningMax",type="BASE",value=1}},nil}
 c["Attacks have Added minimum Lightning Damage equal to 1% of maximum Mana"]={nil,"Added minimum Lightning Damage equal to 1% of maximum Mana "}
-c["Attacks have added Chaos damage equal to 3% of maximum Life"]={{[1]={[1]={percent=3,stat="Life",type="PercentStat"},[2]={skillType=1,type="SkillType"},flags=0,keywordFlags=0,name="ChaosMin",type="BASE",value=1},[2]={[1]={percent=3,stat="Life",type="PercentStat"},[2]={skillType=1,type="SkillType"},flags=0,keywordFlags=0,name="ChaosMax",type="BASE",value=1}},nil}
+c["Attacks have added Chaos damage equal to 3% of maximum Life"]={{[1]={[1]={percent=3,stat="Life",type="PercentStat"},flags=1,keywordFlags=0,name="ChaosMin",type="BASE",value=1},[2]={[1]={percent=3,stat="Life",type="PercentStat"},flags=1,keywordFlags=0,name="ChaosMax",type="BASE",value=1}},nil}
 c["Attacks have added Physical damage equal to 3% of maximum Life"]={{[1]={[1]={percent=3,stat="Life",type="PercentStat"},[2]={skillType=1,type="SkillType"},flags=0,keywordFlags=0,name="PhysicalMin",type="BASE",value=1},[2]={[1]={percent=3,stat="Life",type="PercentStat"},[2]={skillType=1,type="SkillType"},flags=0,keywordFlags=0,name="PhysicalMax",type="BASE",value=1}},nil}
 c["Attacks have added Physical damage equal to 5% of maximum Life"]={{[1]={[1]={percent=5,stat="Life",type="PercentStat"},[2]={skillType=1,type="SkillType"},flags=0,keywordFlags=0,name="PhysicalMin",type="BASE",value=1},[2]={[1]={percent=5,stat="Life",type="PercentStat"},[2]={skillType=1,type="SkillType"},flags=0,keywordFlags=0,name="PhysicalMax",type="BASE",value=1}},nil}
 c["Attacks spend 5% of your maximum Runic Ward if possible to gain that much added Physical damage"]={nil,"Attacks spend 5% of your maximum Runic Ward if possible to gain that much added Physical damage "}
@@ -8863,7 +8863,7 @@ c["Maximum Life is 1"]={{[1]={flags=0,keywordFlags=0,name="Life",type="OVERRIDE"
 c["Maximum Physical Damage Reduction is 50%"]={{[1]={flags=0,keywordFlags=0,name="PhysicalDamageReductionMax",type="MAX",value=50}},nil}
 c["Maximum Quality is 200%"]={{},nil}
 c["Maximum Quality is 40%"]={{},nil}
-c["Maximum amount of Guard is based on maximum Energy Shield instead"]={{[1]={flags=0,keywordFlags=0,name="GuardBasedOnEnergyShield",type="FLAG",value=true}},nil}
+c["Maximum amount of Guard is based on maximum Energy Shield instead"]={{[1]={flags=0,keywordFlags=0,name="GuardBasedOnEnergyShield",type="FLAG",value=true},[2]={flags=0,keywordFlags=0,name="GuardMaximumBasedOnEnergyShield",type="FLAG",value=true}},nil}
 c["Maximum base Critical Hit Chance for Spells is 15%"]={{[1]={flags=2,keywordFlags=0,name="CritChance",type="OVERRIDE",value=15}},"Maximum base   "}
 c["Melee Attacks have 30% chance to Poison on Hit"]={{[1]={flags=256,keywordFlags=0,name="PoisonChance",type="BASE",value=30}},nil}
 c["Melee Critical Hits Poison the Enemy"]={nil,"Melee Critical Hits Poison the Enemy "}

@@ -5494,7 +5494,7 @@ local specialModList = {
 	["gain guard equal to (%d+)%% of maximum life for (%d+) seconds on taking savage hit"] = function(num) return { mod("Guard", "MAX", 1, { type = "PercentStat", stat = "Life", percent = num }, { type = "Condition", var = "HaveGuard" }, { type = "Condition", var = "UseApproximations" }) } end,
 	-- dodge-roll Guard rune (SoulCore): the Life spent is the amount gained as Guard
 	["sacrifice (%d+)%% of maximum life to gain that much guard when you dodge roll"] = function(num) return { mod("Guard", "MAX", 1, { type = "PercentStat", stat = "Life", percent = tonumber(num) }, { type = "Condition", var = "HaveGuard" }, { type = "Condition", var = "UseApproximations" }) } end,
-	["maximum amount of guard is based on maximum energy shield instead"] = { flag("GuardBasedOnEnergyShield") },
+	["maximum amount of guard is based on maximum energy shield instead"] = { flag("GuardBasedOnEnergyShield"), flag("GuardMaximumBasedOnEnergyShield") }, -- fork pool + upstream sharedGuardAbsorb cap
 	-- Archon (CalcPerform doActorMisc). Only the approximated Archon uptime reads the recovery period and the event of a source (mana spent);
 	-- a source names the Archon Buff it grants;
 	-- stat descriptions: archon_delay_expires_x%_faster, archon_no_recovery_period, gain_archon_*, chance_%_to_gain_archon_*

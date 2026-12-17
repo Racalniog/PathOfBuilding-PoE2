@@ -4842,7 +4842,7 @@ end
 -- skills. When the selected skill deals nothing, select the group's best one; if none deals damage yet (an Attack without a weapon),
 -- fall back to the group's first Triggered skill, then its first Attack-type skill with weapon requirements (so the weapon step
 -- has something to compare). A skill that deals damage stays selected
-local function chooseGroupSkill(ctx)
+local function chooseGroupSkill(ctx, afterWeapons)
 	local group = ctx.group
 	local list = group.displaySkillList
 	-- (a meta skill's group is handled by optimizeMetaSpell)
@@ -4851,11 +4851,10 @@ local function chooseGroupSkill(ctx)
 	end
 	local first = group.mainActiveSkill or 1
 	-- fork: the selected skill is itself a weapon Attack whose damage is only waiting for a weapon (Viper Strike, whose 1.0 gem
-	-- grants the Virulent Burst nova as a Triggered sibling): keep it rather than switch to the sibling it triggers
+	-- grants the Virulent Burst nova as a Triggered sibling): don't fall back to the Triggered sibling (before the weapon step; afterwards a scoring sibling wins)
 	local firstEffect = list[first] and list[first].activeEffect.grantedEffect
-	if firstEffect and firstEffect.skillTypes[SkillType.Attack] and next(firstEffect.weaponTypes or { }) then
-		return
-	end
+	-- before the weapon step the skill is kept; if it still deals nothing afterwards, it is not the damage dealer
+	local keepFirst = not afterWeapons and firstEffect and firstEffect.skillTypes[SkillType.Attack] and next(firstEffect.weaponTypes or { })
 	local best, bestScore, triggered, sword = first, 0, nil, nil
 	for index, skill in ipairs(list) do
 		if index ~= first then
@@ -4873,7 +4872,7 @@ local function chooseGroupSkill(ctx)
 			end
 		end
 	end
-	best = bestScore > 0 and best or triggered or sword or first
+	best = keepFirst and first or bestScore > 0 and best or triggered or sword or first
 	group.mainActiveSkill, group.mainActiveSkillCalcs = best, best
 	if best ~= first then
 		log(ctx, "  %s: %.1f (the selected skill dealt nothing)", list[best].activeEffect.grantedEffect.name, bestScore)
@@ -4889,7 +4888,7 @@ local function runRound(ctx, round, allowUniques)
 		-- Attacks do nothing without a weapon, so supports can't be compared before one is equipped
 		log(ctx, "[round %d] weapons", round)
 		optimizeWeapons(ctx, allowUniques)
-		chooseGroupSkill(ctx)
+		chooseGroupSkill(ctx, true)
 		chooseStatSet(ctx)
 	end
 	optimizeTriggerSource(ctx)

@@ -53,7 +53,6 @@ local itemTypes = {
 	"jewel",
 	"flask",
 	"incursionlimb",
-	"traptool",
 }
 
 local function makeSkillMod(modName, modType, modVal, flags, keywordFlags, ...)

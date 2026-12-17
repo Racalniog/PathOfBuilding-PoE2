@@ -3975,3 +3975,29 @@ increment.
 - Harness spec under busted: 5/0/0/0 (302s).
 - Full suite: **1379/0/0/0 exit=0** (2291.6s — same count as Phase F; the G0 increment adds no specs).
 - LF-only committed blobs verified (autocrlf).
+
+## D-069 — Phase U: upstream 1.0 sync (merge `dea212e5a` + review fixes), branch `sync-upstream-1.0`
+
+User decisions 2026-12-17: merge (not cherry-pick) from `d9afca99f` onto `upstream/dev` @ `3d6df1a66`; drop the
+`shadow_1_0.lua` mirror for upstream's skills; delete the RF2 TrapTool fallback (upstream weapon-stats trap model wins:
+`type="Trap"` + `weapon` tables); accuracy-to-the-game is the tie-break (upstream "Grants Skill" implicits on trap bases kept).
+
+- Conflicts: 39 files (generated data taken from upstream; ModCache regenerated), ~33 real code hunks, **7** spec files.
+- Fork trigger work re-expressed on upstream's CalcTriggers rewrite as `approxTrigger` (after upstream configTable, before meta gems);
+  families whose stats vanished in 1.0 (Coursing Current stat, Static Shocks, Mana Flare, Fan the Flames, Doom Blast, Living Lightning
+  wording) were re-modelled or retired; Mirage block kept as dead code (CalcMirages removed upstream).
+- Specs re-based to 1.0 data. Full suite after the merge: 1659 ok / 5 fail (suite2) -> fixed (stale spec / spec-order leak in upstream
+  `TestCompareCalcs_spec` cursor stub / loosened `FullDPS >=` / Corrupted Cry blood spec **pending**: 1.0 stat
+  `skill_corrupted_blood_amount_to_apply` has no calc support upstream either).
+- Opus 5.5 xhigh review of the merge, fixed here: BuildOptimizer `chooseGroupSkill` (weapon Attack kept before the weapon step, a scoring
+  sibling may win after it), `ActiveTrapLimit` read `characterConstants` instead of `gameConstants.TrapBaseLimit` (was 0, now 5),
+  duplicate `traptool` in `Data.lua` itemTypes, Guard ES flag (fork key shadowed upstream's `GuardMaximumBasedOnEnergyShield`).
+- **Open (not fixed):** two Guard models coexist (fork pool vs upstream sharedGuardAbsorb; "also grants N guard" key is overridden by the
+  fork's); two Monster Power models (upstream default 20 feeds Armour Break / Enduring Impact; rarity feeds Glory); Coursing Current models
+  Shock only (1.0 stat is shock-or-electrocute); Slowing Potency increased/reduced split multiplies (SlowEffectOnSelf x SlowPotency);
+  `ActiveMineLimit` is 0 (no 1.0 constant); dead keys in SkillStatMap (`instanceLimit`, retired trigger stats), BuildOptimizer mirage
+  reads and stale approximation gate for Elemental Storm/Expression; Eclipse as Stealth source and Nightguard-only drain pool are
+  fork decisions D-016/D-030 unverified against the game; Elemental Storm TriggerOverlaps uncapped (`number_of_tornados_allowed` = 50).
+- Reload-check on the merged tree differs from `baseline.txt` by ~2800 lines (1.0 data, trap weapon model, ActiveTrapLimit 15 -> 5);
+  baseline **not** updated — review per fixture before the merge into `build-optimizer`. Census delta and 5.0 proof harness not yet re-run.
+- Not merged into `build-optimizer`, not pushed: that is the user's call.
