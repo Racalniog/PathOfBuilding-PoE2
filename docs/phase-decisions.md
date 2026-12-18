@@ -4063,3 +4063,23 @@ flip never landed: `RankBases("Weapon 1")` offered every main-hand base to a tra
   ambush chains, dual-wield projectiles — the forwardPlan G4 list) is **not** in this increment;
   it rides G3/G4 wiring with per-stat decisions.
 - UNSURE (3) and the CALC-LOW tail get re-triaged when their consumers are wired.
+## D-075 — headless userPath writable (kills Settings.xml promptMsg leak)
+
+- Symptom: full suite on phase-g 1.0 merge = 1672/3/0/1; the 3 failures are new
+  upstream TestSkills stat-set specs (@508/528/544) asserting
+  `is_nil(launch.promptMsg)`, getting "Error saving 'Settings.xml':
+  /Settings.xml: Permission denied".
+- Root cause (probe traceback): TestPoEAPIAuth auth-FAILURE paths call
+  PoEAPI:ResetDetails → UpdateMain → main:SaveSettings. Headless stub
+  GetScriptPath()="" → userPath="/" → unwritable for non-admin Windows →
+  ShowErrMsg → promptMsg set; promptMsg is not cleared between specs, so it
+  leaks into TestSkills. Upstream CI passes because test.yml runs in the
+  pathofbuilding-tests docker container as root ("/" writable).
+- Fix: _SimpleGraphic.def.lua stubs GetScriptPath/GetRuntimePath return
+  os.getenv("TEMP") (kept equal — Main.lua:82 devMode check). SaveSettings now
+  succeeds headless; failure class eliminated at the root instead of adding
+  per-spec guards (the codebase's existing pattern: TestCompareCalcs off-screen
+  cursor, TestTradeQueryRequests ShowErrMsg stub).
+- Ops: rm %TEMP%/Settings.xml before suite runs (stale-settings guard).
+- Verified: targeted TestPoEAPIAuth+TestSkills unfiltered = 125/0/0/1 (60s, was 3 failures);
+  full suite = 1675/0/0/1 (full_suite_fix.log).

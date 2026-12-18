@@ -415,18 +415,26 @@ function GetTime()
 	return 0
 end
 
+-- Headless stubs must stay equal (Modules/Main.lua devMode check) and point at an
+-- existing writable directory: userPath = GetScriptPath().."/", and SaveSettings
+-- writes userPath.."Settings.xml". "" resolves to "/" -> unwritable root on
+-- Windows -> SaveSettings fails -> stale launch.promptMsg leaks into later specs
+-- (TestSkills stat-set specs assert is_nil). Upstream CI passes only because its
+-- test container runs as root.
+local headlessDataDir = os.getenv("TEMP") or os.getenv("TMPDIR") or "."
+
 ---@return string  scriptPath
 ---@return string? scriptFallback
 ---@return string? errMsg
 function GetScriptPath()
-	return ""
+	return headlessDataDir
 end
 
 ---@return string  runtimePath
 ---@return string? fallbackPath
 ---@return string? errMsg
 function GetRuntimePath()
-	return ""
+	return headlessDataDir
 end
 
 ---@return string? userPath
