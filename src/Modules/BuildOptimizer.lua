@@ -4731,16 +4731,17 @@ local function optimizeTriggerSource(ctx)
 			t_remove(groups, index)
 		end
 	end
-	-- (the rules only run with Use approximations on)
-	if not build.configTab.input.useApproximations or ctx.opts.maxSkills < 2 then
+	if ctx.opts.maxSkills < 2 then
 		return
 	end
 	sync(ctx)
 	local ok, _, env = pcall(calcOutput, ctx)
 	local skillData = ok and env.player.mainSkill and env.player.mainSkill.skillData
 	local rule
-	-- (the rules of the skills that trigger on an interval and take their Hits from the build are in intervalSourceRules)
-	for _, rules in ipairs({ ctx.calcs.supportTriggerEvents or { }, ctx.calcs.intervalSourceRules or { } }) do
+	-- (the rules of the skills that trigger on an interval and take their Hits from the build are in intervalSourceRules; the interval
+	-- model only runs with Use approximations on, while upstream's handlers for the skills of supportTriggerEvents run without)
+	local intervalRules = build.configTab.input.useApproximations and ctx.calcs.intervalSourceRules or { }
+	for _, rules in ipairs({ ctx.calcs.supportTriggerEvents or { }, intervalRules }) do
 		for _, candidate in ipairs(rules) do
 			if not rule and candidate.source and skillData and skillData[candidate.key] then
 				rule = candidate

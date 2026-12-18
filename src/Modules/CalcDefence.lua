@@ -1496,12 +1496,6 @@ function calcs.defence(env, actor)
 		output.SpellProjectileEvasion = m_max(round(output.Evasion * calcLib.mod(modDB, nil, "SpellProjectileEvasion")), 0)
 		output.LowestOfArmourAndEvasion = m_min(output.Armour, output.Evasion)
 		output.Ward = m_max(round(output.Ward), 0)
-		-- 1.0.0 Nightguard pool (keystone "Embrace the Night"): fixed reservation pool, BASE only — no inc/more/conversion.
-		-- Base ("Base Maximum Nightguard is 100", dedicated ModParser pattern → BASE) + per-level gain
-		-- ("+10 to Maximum Nightguard per Level" = BASE × Level multiplier, auto-scaled by Sum) = 1050 at L95.
-		-- The 5-second reservation window is not modelled (ponytail: per-hit reservation already approximates it;
-		-- upgrade path = Phase 6 calibration).
-		output.Nightguard = m_max(round(modDB:Sum("BASE", nil, "Nightguard")), 0)
 		output["Gear:Ward"] = gearWard
 		output["Gear:EnergyShield"] = gearEnergyShield
 		output["Gear:Armour"] = gearArmour
