@@ -328,7 +328,7 @@ after each phase that changes what the optimizer scores; Phase S runs per upstre
 
 ## Agent routing (role / model / effort per open item)
 
-Per `.github/copilot-instructions.md`. Caps: 3 haiku or 2 sonnet at once, one opus at a time; each parallel agent in its
+Per `.github/copilot-instructions.md`. Caps: 7 points total (haiku 0.5/1/1.5/2, sonnet 1.5/2/2.5/3, opus 3.5/4/4.5/5 for low/medium/high/xhigh), at most 3 haiku, 2 sonnet, 1 opus at once; each parallel agent in its
 own worktree. `planner` = the session model (decisions, verification, merges, gates, pushes). Owner column: **C** = Claude
 session, **pi** = the pi agent (its own worktree/branch; it takes G3, G5, G7, calcOffence F1/F2/L19 and Phases R, T, S).
 

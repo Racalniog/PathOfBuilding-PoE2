@@ -32,8 +32,9 @@ Plan row template:
 
 ## Concurrency caps
 
-At most 3 haiku or 2 sonnet at once (haiku = 1 point, sonnet = 1.5, budget 3) and at most one opus at a time.
-Each parallel agent gets its own worktree and branch. If a plan wave has more increments than the cap, split it into waves.
+Point cost per running agent: haiku 0.5/1/1.5/2, sonnet 1.5/2/2.5/3, opus 3.5/4/4.5/5 (low/medium/high/xhigh).
+Total at most 7 points, and at most 3 haiku, 2 sonnet, 1 opus at once. Full table: `.github/copilot-instructions.md`.
+Each parallel agent gets its own worktree and branch; split a plan wave that exceeds the budget.
 
 ## Retrofitting an existing plan
 

@@ -47,7 +47,19 @@ Rules:
 
 ### Concurrency caps (user, 2026-12-18)
 
-At most **3 haiku or 2 sonnet** agents running at once (budget 3 points: haiku = 1, sonnet = 1.5; e.g. 1 sonnet + 1 haiku is fine, 1 sonnet + 2 haiku is not), and **always at most one opus** (reviewer or an opus-overridden engineer) at a time, on top of that. Start independent increments up to the cap in one message; queue the rest. Agents never share a worktree: each parallel agent gets its own `git worktree` and branch; the planner merges.
+Every delegate costs points by model and reasoning effort (user, 2026-12-18):
+
+| Model | low | medium | high | xhigh |
+|---|---|---|---|---|
+| haiku | 0.5 | 1 | 1.5 | 2 |
+| sonnet | 1.5 | 2 | 2.5 | 3 |
+| opus | 3.5 | 4 | 4.5 | 5 |
+
+Running agents must sum to **at most 7 points**, and also respect the tier caps: **at most 3 haiku, at most 2 sonnet,
+at most 1 opus**. Examples: 3 haiku medium (3); 2 sonnet high (5); opus xhigh + sonnet medium (7); opus high + 1 haiku
+medium (5.5); 2 sonnet medium + 1 haiku high (5.5). A reasoning override (e.g. `engineer` at opus/xhigh) is priced by
+its actual model and level. Start independent increments up to the cap in one message and queue the rest; each parallel
+agent gets its own `git worktree` and branch; the planner merges.
 
 ### Default routing for recurring work in this repo
 
