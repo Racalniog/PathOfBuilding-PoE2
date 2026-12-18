@@ -14,6 +14,11 @@ name=<text>; parallelism defaults to the physical cores and free memory):
 Census of the modifiers the engine can't calculate (see docs/archive/calculationGapsPlan.md):
 
     python OptimizeBuild.py --gaps [lines.tsv]
+
+CALC-HIGH gem stats (docs/build-optimizer/census/gem_classification.tsv) still in neither SkillStatMap.lua nor
+SkillStatNoCalc.lua, most-used first:
+
+    python OptimizeBuild.py --gemgaps
 """
 import base64
 import ctypes
@@ -121,7 +126,22 @@ def selftest():
         ("Bonded: Gain (5-10)% of Life", "1", "0", "", "5", "3.5"),
         ("Gain 7% of Mana", "0", "0", "", "5", "0.5")], got
     duplicate_parser_keys()
+    # wired in G4-2 (gone from the gap list) while an unwired one stays
+    left = [r[1] for r in gem_gaps()]
+    assert "hazard_rearm_surpassing_%_chance" not in left and "support_ancestral_call_damage_+%_final" not in left and left, left[:5]
     print("selftest ok")
+
+
+def gem_gaps():
+    """CALC-HIGH rows of the gem classification table whose stat is in neither SkillStatMap.lua nor SkillStatNoCalc.lua
+    (a stat wired through a skill's own statMap still shows up here; ponytail: only the two shared files are read)."""
+    mapped = set()
+    for name in ("SkillStatMap.lua", "SkillStatNoCalc.lua"):
+        with open(os.path.join(SRC, "Data", name), encoding="utf-8") as f:
+            mapped.update(re.findall(r'^\["([^"]+)"\]\s*=', f.read(), re.M))
+    with open(os.path.join(os.path.dirname(SRC), "docs", "build-optimizer", "census", "gem_classification.tsv"), encoding="utf-8") as f:
+        rows = [line.rstrip("\r\n").split("\t") for line in f][1:]
+    return sorted((r for r in rows if r[3] == "CALC-HIGH" and r[1] not in mapped), key=lambda r: -int(r[2]))
 
 
 def duplicate_parser_keys():
@@ -286,6 +306,11 @@ def main():
         if folders and not code:
             rank(paths[0], folders)
         sys.exit(code)
+    if "--gemgaps" in sys.argv[1:2]:
+        rows = gem_gaps()
+        print("\n".join("%s\t%s\t%s\t%s" % (r[0], r[1], r[2], r[4]) for r in rows))
+        print("%d CALC-HIGH gem stats unmapped" % len(rows))
+        sys.exit(0)
     if "--deadmods" in sys.argv[1:2]:
         sys.exit(run("CalcDeadMods.lua", sys.argv[2:3]))
     if "--run" in sys.argv[1:2]:

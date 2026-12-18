@@ -74,4 +74,30 @@ describe("TestGemStats", function()
 		recalculate()
 		assert.are.near(baseCount + 1.6, build.calcsTab.mainOutput.ProjectileCount, 0.001)
 	end)
+
+	it("keeps the G4-2 wired gem stats mapped to their mods", function()
+		-- stat -> { mod name, type, tag type of the first tag or nil, tag value key }
+		local wired = {
+			["hazard_rearm_surpassing_%_chance"] = { "HazardRearmChance", "BASE", "SkillType" },
+			["trap_rearm_surpassing_%_chance"] = { "HazardRearmChance", "BASE", "SkillType" },
+			["support_ancestral_call_damage_+%_final"] = { "Damage", "MORE" },
+			["support_meginord_damage_+%_final"] = { "Damage", "MORE" },
+			["support_clustertrap_damage_+%_final"] = { "Damage", "MORE" },
+			["support_chain_reaction_damage_+%_final"] = { "Damage", "MORE" },
+			["skill_buff_grants_spell_damage_+%_final"] = { "Damage", "MORE", "GlobalEffect" },
+			["skill_buff_grants_damage_over_time_+%_final"] = { "Damage", "MORE", "GlobalEffect" },
+		}
+		for stat, want in pairs(wired) do
+			local mod = data.skillStatMap[stat] and data.skillStatMap[stat][1]
+			assert.is_truthy(mod, stat)
+			assert.are.equals(want[1], mod.name, stat)
+			assert.are.equals(want[2], mod.type, stat)
+			assert.are.equals(want[3], mod[1] and mod[1].type, stat)
+			assert.is_nil(data.skillStatNoCalc[stat], stat)
+		end
+		-- the Trap keyword on Chain Reaction's "Trap Damage", Spell/Dot flags on the Covenant buffs
+		assert.are.equals(KeywordFlag.Trap, data.skillStatMap["support_chain_reaction_damage_+%_final"][1].keywordFlags)
+		assert.are.equals(ModFlag.Spell, data.skillStatMap["skill_buff_grants_spell_damage_+%_final"][1].flags)
+		assert.are.equals(ModFlag.Dot, data.skillStatMap["skill_buff_grants_damage_over_time_+%_final"][1].flags)
+	end)
 end)

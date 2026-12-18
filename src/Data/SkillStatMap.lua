@@ -575,6 +575,14 @@ return function(mod, flag, skill)
 ["hazard_rearm_%_chance"] = {
 	mod("HazardRearmChance", "BASE", nil, 0, 0, { type = "SkillType", skillType = SkillType.Hazard } ),
 },
+-- G4-2: "Hazards/Traps created by Supported Skills have N% Surpassing Chance to Rearm" -> same mod; consumer CalcOffence:1953
+-- (DPS MORE, only on skills with the CanCreateHazards flag), so a trap without is_hazard gets no DPS credit.
+["hazard_rearm_surpassing_%_chance"] = {
+	mod("HazardRearmChance", "BASE", nil, 0, 0, { type = "SkillType", skillType = SkillType.Hazard } ),
+},
+["trap_rearm_surpassing_%_chance"] = {
+	mod("HazardRearmChance", "BASE", nil, 0, 0, { type = "SkillType", skillType = SkillType.Hazard } ),
+},
 ["movement_speed_+%_final_while_performing_action"] = {
 	mod("SkillMovementSpeed", "MORE", nil),
 },
@@ -3836,6 +3844,27 @@ return function(mod, flag, skill)
 },
 ["support_long_fuse_detonation_damage_+%_final"] = {
 	mod("Damage", "MORE", nil),
+},
+-- G4-2: "Supported Skills deal N% more/less Damage" (1.0 supports sharing the plain Damage MORE shape)
+["support_ancestral_call_damage_+%_final"] = {
+	mod("Damage", "MORE", nil),
+},
+["support_meginord_damage_+%_final"] = {
+	mod("Damage", "MORE", nil),
+},
+["support_clustertrap_damage_+%_final"] = {
+	mod("Damage", "MORE", nil),
+},
+["support_chain_reaction_damage_+%_final"] = {
+	-- "Supported Skills deal N% less Trap Damage"
+	mod("Damage", "MORE", nil, 0, KeywordFlag.Trap),
+},
+-- Covenant of Beidat / Ghorr buffs: "Covenant Buff grants N% more Spell Damage / Damage over Time"
+["skill_buff_grants_spell_damage_+%_final"] = {
+	mod("Damage", "MORE", nil, ModFlag.Spell, 0, { type = "GlobalEffect", effectType = "Buff" }),
+},
+["skill_buff_grants_damage_over_time_+%_final"] = {
+	mod("Damage", "MORE", nil, ModFlag.Dot, 0, { type = "GlobalEffect", effectType = "Buff" }),
 },
 ["support_increased_armour_break_armour_break_amount_+%_final"] = {
 	mod("ArmourBreakPerHit", "MORE", nil),
