@@ -4348,3 +4348,15 @@ checks all four wordings -> `AftershockChance` BASE + tags). Smoke: `TestParserO
   statMap, stage/interval stats needing a model, and the G3 families (pi agent).
 - Spec: TestGemStats "keeps the G4-2 wired gem stats mapped to their mods" (shown able to fail). No before/after
   number comparison was run on a build.
+
+## D-079g — G2 remainder: extra-Combo parsed; census skips non-calculation lines (01d343606)
+
+- Parsed "N% chance to build an additional Combo on Hit" (11 lines) to `ComboGainChanceInc` BASE, the mod the combo
+  gate in CalcActiveSkill (~1027) already reads for gem stat `additional_combo_gain_chance_%`. The census drops lines
+  containing "Quantity of" / "Rarity of" / "Fishing" (gold, rarity, fishing: no calculation meaning). Census 1162 -> 1135.
+- ModCache: the 6 stale combo lines were edited in place (6 insertions/deletions, no other hunk) instead of a full
+  regeneration, which the plan archive records as erroring headless and dropping hand-written literals. A full
+  regeneration is still owed before a release (see the Phase S gates).
+- Left unread, no engine consumer: Remnant collection range (21), Pin duration (12, parses to Duration INC with a
+  stray " Pin"), Shade maximum Life (13; Shades are G3), "When you gain Combo, gain an additional Combo" and
+  "Gain Combo from all Attack Hits" (unclear). A consumer for Remnant range or Pin duration is a design decision.
