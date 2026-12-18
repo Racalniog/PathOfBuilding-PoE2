@@ -1521,8 +1521,8 @@ local function doActorMisc(env, actor)
 			if modDB:Flag(nil, "SelfChillEffectIsReversed") then
 				modDB:NewMod("ActionSpeed", "INC", effect, "Chill")
 			else
-				-- fork: "N% reduced Slowing Potency of Debuffs on You" parses to SlowPotency INC (ModParser, the SlowOnYou model); upstream's name is SlowEffectOnSelf. Both scale the Chill slow.
-				modDB:NewMod("ActionSpeed", "INC", -effect * calcLib.mod(modDB, nil, "SlowEffectOnSelf") * m_max(1 + modDB:Sum("INC", nil, "SlowPotency") / 100, 0), "Chill")
+				-- fork: "N% reduced Slowing Potency of Debuffs on You" parses to SlowPotency INC (ModParser, the SlowOnYou model); upstream's name is SlowEffectOnSelf. Both name the same stat, so increased and reduced sum into one multiplier (INC pooled, MORE applied once).
+				modDB:NewMod("ActionSpeed", "INC", -effect * m_max(calcLib.mod(modDB, nil, "SlowEffectOnSelf", "SlowPotency"), 0), "Chill")
 			end
 		end
 		if modDB:Flag(nil, "Freeze") then
@@ -2097,7 +2097,7 @@ function calcs.actionSpeedMod(actor)
         -- The UnaffectedBySlows branch above already excludes slows; the clamps below still apply.
         local slowOnYou = modDB:Sum("BASE", nil, "SlowOnYou") or 0
         if slowOnYou ~= 0 then
-            actionSpeedSum = actionSpeedSum - slowOnYou * (1 + (modDB:Sum("INC", nil, "SlowPotency") or 0) / 100)
+            actionSpeedSum = actionSpeedSum - slowOnYou * m_max(calcLib.mod(modDB, nil, "SlowEffectOnSelf", "SlowPotency"), 0)
         end
     end
 

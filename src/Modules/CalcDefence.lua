@@ -1995,7 +1995,7 @@ function calcs.defence(env, actor)
 		-- Maimed/Hindered's -30 INC), scaled by Slowing Potency. UnaffectedBySlows excludes them.
 		local slowOnYou = modDB:Sum("BASE", nil, "SlowOnYou") or 0
 		if slowOnYou ~= 0 and not modDB:Flag(nil, "UnaffectedBySlows") then
-			movementSpeedInc = movementSpeedInc - slowOnYou * (1 + (modDB:Sum("INC", nil, "SlowPotency") or 0) / 100) / 100
+			movementSpeedInc = movementSpeedInc - slowOnYou * m_max(calcLib.mod(modDB, nil, "SlowEffectOnSelf", "SlowPotency"), 0) / 100
 		end
 		output.MovementSpeedMod = round((1 + modDB:Sum("BASE", nil, "MovementSpeed")) * movementSpeedInc * movementSpeedMore, 3)
 	end
