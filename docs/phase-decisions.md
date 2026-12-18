@@ -4332,3 +4332,19 @@ checks all four wordings -> `AftershockChance` BASE + tags). Smoke: `TestParserO
   `conditionThrownTrapOrMineRecently` (shared with traps). `usedByMirage`/`mirageUses` reads at CalcOffence ~4058-4110
   are inert and upstream-owned.
 - Specs on close-e HEAD: 206 ok / 0 fail (optimizer + trigger family), plus per-bullet area specs.
+
+## D-079f — G4 step 2 (remainder): --gemgaps and 8 gem stats wired (33b635a1a)
+
+- `OptimizeBuild.py --gemgaps` lists CALC-HIGH classified gem stats in neither SkillStatMap nor SkillStatNoCalc
+  (422 of 434 still open; stats wired through a skill's own `statMap` still show up: ponytail). `--gaps --selftest`
+  asserts the wired stats are gone from it.
+- Wired: `hazard_rearm_surpassing_%_chance` / `trap_rearm_surpassing_%_chance` -> `HazardRearmChance` (consumer
+  CalcOffence ~1953 credits DPS only for skills with `CanCreateHazards`; not tested end to end on a real Rearm
+  support); `support_ancestral_call_` / `meginord_` / `clustertrap_damage_+%_final` -> Damage MORE;
+  `support_chain_reaction_damage_+%_final` -> Damage MORE (Trap keyword); Covenant buffs
+  `skill_buff_grants_spell_damage_+%_final` / `..._damage_over_time_+%_final` -> MORE Spell/Dot via GlobalEffect Buff.
+- Skipped with reason (see commit report): ambiguous labels (Necrotic poison, Machinations, Overflowing Channel,
+  Herald of Blood sign), no consumer (Maim, Pin duration, Impending Doom curse duration), duplicate of a skill-own
+  statMap, stage/interval stats needing a model, and the G3 families (pi agent).
+- Spec: TestGemStats "keeps the G4-2 wired gem stats mapped to their mods" (shown able to fail). No before/after
+  number comparison was run on a build.
