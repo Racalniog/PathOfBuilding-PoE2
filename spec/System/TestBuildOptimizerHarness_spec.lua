@@ -11,16 +11,17 @@
 --   uniques - allowUniques + baseCandidates > 1 (unique pairing, base diversity; avoids the
 --             D-060 baseCandidates = 1 no-op)
 --
--- Baselines were recorded at HEAD 908685d0a on this machine. To re-record deliberately:
+-- Baselines were first recorded at HEAD 908685d0a and re-recorded for 1.0 data (see BASELINE). To re-record deliberately:
 --   set POB_HARNESS_RECORD=1 and run the spec; it prints the measured score/evals/wall for
 --   every fixture. Update BASELINE below from that output and cite the change in
 --   docs/phase-decisions.md.
+local TREE = os.getenv("POB_HARNESS_TREE") or "1_0" -- 0_5 only for comparing against the pre-1.0 tree; baselines are for 1_0
 describe("BuildOptimizer proof harness", function()
 	local optimizer
 	local origTreeVersion = rawget(_G, "latestTreeVersion")
 
 	before_each(function()
-		_G.latestTreeVersion = "0_5"
+		_G.latestTreeVersion = TREE
 		newBuild()
 		optimizer = LoadModule("Modules/BuildOptimizer")
 	end)
@@ -54,14 +55,16 @@ describe("BuildOptimizer proof harness", function()
 	-- seconds of the Optimize call. Ceilings are deliberately loose (the score/evals are the
 	-- real gate; wall only catches runtime blow-ups across machines).
 	local BASELINE = {
-		-- Re-recorded 2026-12-17 (upstream 1.0 sync): the 1.0 skill/gem/base/mod data (Lightning Arrow, Spark, Raging
-		-- Spirits, rare affix tiers, weapon bases) changes every absolute score; measured on the merged tree, deterministic
-		-- (two runs identical). wall was measured with other test runs sharing the CPU (spell 217s), so it is a loose ceiling.
-		attack = { score = 118806.195070, evals = 20149, wall = 63.533 },
-		spell = { score = 95037.738384, evals = 58938, wall = 217.686 },
-		minion = { score = 8322.882684, evals = 20490, wall = 94.360 },
-		ehp = { score = 35317.501021, evals = 30766, wall = 56.852 },
-		uniques = { score = 302954.398582, evals = 29201, wall = 49.752 },
+		-- Re-recorded 2026-12-18 (U-5): the fixtures now run on the shipping 1_0 passive tree (TREE below) with 1.0 data,
+		-- measured at cd6abb3c8 on this machine, deterministic score. Earlier baselines: 0.5 data (D-063/D-064: attack
+		-- 167763, spell 193805, minion 11674, ehp 55437, uniques 265060) and 1.0 data on the 0_5 tree (4755d5a41: attack
+		-- 118806, spell 95038, minion 8323, ehp 35318, uniques 302954; still reproducible with POB_HARNESS_TREE=0_5).
+		-- wall was measured with two harness runs sharing the CPU, so it is a loose ceiling.
+		attack = { score = 93424.296851, evals = 22702, wall = 70.743 },
+		spell = { score = 91122.704794, evals = 58846, wall = 218.490 },
+		minion = { score = 8080.516813, evals = 21054, wall = 125.609 },
+		ehp = { score = 33849.259747, evals = 29937, wall = 84.148 },
+		uniques = { score = 241328.904661, evals = 33572, wall = 81.949 },
 	}
 
 	local fixtures = {
