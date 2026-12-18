@@ -52,6 +52,10 @@ end
 local lines, counts, groupTemplates, allTemplates = { }, { }, { }, { }
 local function record(source, text)
 	text = text:gsub("[\r\n\t]", " ")
+	-- Gold, item quantity/rarity and fishing lines have no calculation meaning (nothing in a build's output depends on them)
+	if text:find("Quantity of", 1, true) or text:find("Rarity of", 1, true) or text:find("Fishing", 1, true) then
+		return
+	end
 	local group = groupOf(text)
 	counts[group] = (counts[group] or 0) + 1
 	local tpl = template(text)

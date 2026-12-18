@@ -5551,6 +5551,8 @@ local specialModList = {
 		end
 	end,
 	["every (%d+) seconds, gain a verisium infusion"] = function(num) return { mod("VerisiumInfusionRate", "BASE", 1 / num) } end,
+	-- 1.0 Practiced Combo wording; the consumer is the combo gate in CalcActiveSkill (gem stat additional_combo_gain_chance_%)
+	["(%d+)%% chance to build an additional combo on hit"] = function(num) return { mod("ComboGainChanceInc", "BASE", num) } end,
 	["(%d+)%% chance to create an additional remnant"] = function(num) return { mod("ExtraRemnantChance", "BASE", num) } end,
 	["(%d+)%% chance for remnants you pick up to count as picking up an additional remnant"] = function(num) return { mod("RemnantDoublePickupChance", "BASE", num) } end,
 	["(%d+)%% chance for remnants you create to grant their effects twice"] = function(num) return { mod("RemnantDoublePickupChance", "BASE", num) } end,
