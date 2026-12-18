@@ -1023,6 +1023,21 @@ Item Level: 80
 		assert.are.equals(1, sparkGroups)
 	end)
 
+	it("adds the source of Elemental Storm without Use approximations (upstream models it exactly)", function()
+		local ok, pin = optimizer.SetupCharacter(build, { class = "Sorceress", ascendancy = "Stormweaver", skill = "Elemental Storm", skillSource = "tree" })
+		assert.is_true(ok)
+		local options = copyTable(quickOptions)
+		options.pin = pin
+		options.approximations = false
+		assert.is_truthy(optimizer.Optimize(build, options))
+		local source
+		for _, group in ipairs(build.skillsTab.socketGroupList) do
+			source = source or (group.label == "Trigger source" and group)
+		end
+		assert.is_truthy(source)
+		assert.are.equals("Elemental Storm's Trigger: " .. source.gemList[1].nameSpec, build.calcsTab.mainEnv.player.mainSkill.infoMessage)
+	end)
+
 	it("gives Midnight Zenith a source of Critical Hits and selects its Crystal stat set", function()
 		-- its damage is in the second stat set and needs Critical Hits of another skill: with no source both sets score 0
 		local ok, pin = optimizer.SetupCharacter(build, { class = "Witch", skill = "Midnight Zenith", skillSource = "item", level = 95 })
