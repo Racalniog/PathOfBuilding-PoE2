@@ -2184,6 +2184,14 @@ return function(mod, flag, skill)
 ["active_skill_projectile_speed_+%_final"] = {
 	mod("ProjectileSpeed", "MORE", nil),
 },
+-- G4 step 2 (D-076): dual-wield projectile-count modifiers (Ethereal Knives / Molten Blast)
+["active_skill_projectile_count_+%_final_while_dual_wielding"] = {
+	mod("ProjectileCount", "MORE", nil, 0, 0, { type = "Condition", var = "DualWielding" }),
+},
+["double_number_of_projectiles_from_dual_wielding"] = {
+	-- string stat: "double the number of Projectiles while Dual Wielding" = +100% MORE (x2)
+	mod("ProjectileCount", "MORE", 100, 0, 0, { type = "Condition", var = "DualWielding" }),
+},
 ["cast_speed_additive_modifiers_also_apply_to_projectile_speed_at_%_value"] = {
 	flag("CastSpeedAppliesToProjectileSpeed"),
 	mod("ImprovedCastSpeedAppliesToProjectileSpeed", "MAX", nil)
@@ -2798,6 +2806,13 @@ return function(mod, flag, skill)
 },
 ["number_of_additional_traps_to_throw"] = {
 	mod("TrapThrowCount", "BASE", nil)
+},
+-- Contingency Plan constantStats: +1 trap throw / +4 active-trap cap (gem-specific names for the generic trap mods)
+["contingency_plan_additional_traps_to_attempt_to_throw"] = {
+	mod("TrapThrowCount", "BASE", nil),
+},
+["contingency_plan_additional_max_number_of_active_traps"] = {
+	mod("ActiveTrapLimit", "BASE", nil),
 },
 -- Mine
 ["number_of_additional_remote_mines_allowed"] = {

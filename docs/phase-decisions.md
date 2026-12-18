@@ -4161,3 +4161,24 @@ checks all four wordings -> `AftershockChance` BASE + tags). Smoke: `TestParserO
 - Ops: rm %TEMP%/Settings.xml before suite runs (stale-settings guard).
 - Verified: targeted TestPoEAPIAuth+TestSkills unfiltered = 125/0/0/1 (60s, was 3 failures);
   full suite = 1675/0/0/1 (full_suite_fix.log).
+
+## D-076 — G4 step 2: contingency trap + dual-wield projectile stats wired
+
+- The four clear Shadow-stat candidates from the D-072 classification (contingency trap
+  limits, dual-wield projectiles) mapped in `SkillStatMap.lua`:
+  - `active_skill_projectile_count_+%_final_while_dual_wielding` -> `ProjectileCount` MORE,
+    `Condition DualWielding` (MORE precedent: `active_skill_projectile_speed_+%_final` at
+    SkillStatMap.lua:2184; condition precedent: CalcPerform.lua:557, ModParser.lua:1803).
+  - `double_number_of_projectiles_from_dual_wielding` -> `ProjectileCount` MORE 100, same
+    condition (string stat "double ... while Dual Wielding").
+  - `contingency_plan_additional_traps_to_attempt_to_throw` -> `TrapThrowCount` BASE.
+  - `contingency_plan_additional_max_number_of_active_traps` -> `ActiveTrapLimit` BASE
+    (consumer cap = `gameConstants.TrapBaseLimit` 5, the D-071 merge fix).
+- Evidence: `phase_u_gates/probe_g4step2.lua` 4/4 PASS (mod descriptors, DualWielding
+  condition tags, every stat reachable from gem constantStats/stats — act_int.lua
+  27439/27507/32188, act_str.lua:13828). Consumers: ProjectileCount CalcOffence.lua:1295
+  (MORE supported), TrapThrowCount, ActiveTrapLimit.
+- Open (G4 step 3): `contingency_plan_trap_cooldown_speed_granted` has no mapping; the
+  `TrapThrowingSpeed` consumer exists (CalcOffence.lua:2068).
+- Regression policy 2026-12-18 (user): no per-change spec batches; regression coverage runs
+  at the code-review gate (full suite + reload baseline + proof harness) only.
