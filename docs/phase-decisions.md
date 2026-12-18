@@ -4268,3 +4268,19 @@ checks all four wordings -> `AftershockChance` BASE + tags). Smoke: `TestParserO
 - **Noted, not changed**: CalcDefence still uses the PoE1 enemy impale model (`ImpaleStoredDamageBase`
   0.1); D-075 writes `Settings.xml` to the shared `%TEMP%` root (generic file name; a dedicated subfolder
   would be cleaner, needs a headless mkdir).
+
+## D-079b — Phase U close-out: Slowing Potency, probe specs, meta Full DPS (branch build-optimizer)
+
+- **6d Slowing Potency (done, cb5ad3bda)**: "increased" parses to `SlowEffectOnSelf`, "reduced" to `SlowPotency`;
+  the Chill path multiplied the two, and the SlowOnYou paths in CalcPerform/CalcDefence read only `SlowPotency`
+  (increase ignored). All three now use `max(calcLib.mod(modDB, nil, "SlowEffectOnSelf", "SlowPotency"), 0)`:
+  increased pooled, MORE applied once. Check: 30% slow with 20% increased + 25% reduced gives ActionSpeedMod
+  0.715 (was 0.775). Spec in TestSlowOnYou; the Chill-multiplication path has no spec of its own.
+- **6c Coursing Current Electrocute (open, design)**: the engine has no Electrocute state (only poise buildup
+  `ElectrocuteBuildupAvg`; `skillFlags.inflictElectrocute` is hard-false), so the trigger cannot key on it.
+  Needs a model (hits-to-electrocute from buildup per hit). Static Shocks has the same shock-only wiring.
+- **U-2 probe specs (done)**: TestChooseGroupSkill already pins Walking Calamity, Toxic Domain and Seething Metal
+  (non-nil, score > 0; commit 648d606ca). No new commit.
+- **6i meta coverage (done, 3bc8f45e7)**: `TestMetaFullDPS_spec` pins Cast on Critical + Spark + Fireball: each
+  Spell keeps its single-Spell contribution and Full DPS equals the sum of `SkillDPS` entries (shown able to fail).
+  The loosened `FullDPS >= CombinedDPS` in TestBuildOptimizer stays: a buff Spell can win the second slot there.
