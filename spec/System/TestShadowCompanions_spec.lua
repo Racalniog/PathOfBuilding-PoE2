@@ -253,6 +253,46 @@ describe("TestShadowCompanions", function()
 		assert.are.equals(0, build.calcsTab.mainOutput.Nightguard or 0)
 	end)
 
+	-- poe2db Darkness/Eclipse (fetched 2026-12-18): Darkness (default max 30, BaseMaximumDarkness) and the
+	-- keystone Nightguard pool are separate resources; Eclipse drains Darkness only.
+	local function eclipseSetup()
+		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike", config = eclipseConfig }))
+		optimizer.Optimize(build, quickOptions)
+		socketEclipse(build)
+		socketStealthSupply(build)
+		-- returns (uptime, static Darkness pool from the breakdown) for the given custom mods
+		return function(customMods)
+			build.configTab.input.customMods = customMods
+			build.configTab:BuildModList()
+			build.buildFlag = true
+			runCallback("OnFrame")
+			local static
+			for _, l in ipairs(build.calcsTab.mainEnv.player.breakdown.EclipseUptime) do static = static or tonumber(l:match("([%d%.]+) static")) end
+			return build.calcsTab.mainOutput.EclipseUptime, static
+		end
+	end
+
+	it("Eclipse: without Nightguard the drain pool still holds the default 30 Darkness", function()
+		local run = eclipseSetup()
+		local base, static = run("")
+		assert.are.equals(0, build.calcsTab.mainOutput.Nightguard or 0)
+		assert.are.equals(30, static)
+		-- +10 Darkness lifts the 100 accumulated + 30 static pool over the 4th drain step (138): 7 s -> 8 s up
+		local more, moreStatic = run("+10 to Maximum Darkness")
+		assert.are.equals(40, moreStatic)
+		assert.is_true(more > base, string.format("%s vs %s", tostring(more), tostring(base)))
+	end)
+
+	it("Eclipse: the Embrace the Night Nightguard pool adds nothing to the Darkness drain pool", function()
+		local run = eclipseSetup()
+		local base, baseStatic = run("")
+		local uptime, static = run("Base Maximum Nightguard is 100\n+10 to Maximum Nightguard per Level")
+		assert.is_true((build.calcsTab.mainOutput.Nightguard or 0) >= 100)
+		assert.are.equals(30, static)
+		assert.are.equals(baseStatic, static)
+		assert.are.equals(base, uptime)
+	end)
+
 	it("Eclipse: approximations off means no supply, so no uptime", function()
 		assert.is_true(optimizer.SetupCharacter(build, { class = "Shadow", ascendancy = "Assassin", skill = "Viper Strike", config = { useApproximations = false } }))
 		optimizer.Optimize(build, quickOptions)
