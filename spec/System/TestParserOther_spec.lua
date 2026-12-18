@@ -316,6 +316,98 @@ describe("TestParserOther", function()
 		end
 	end)
 
+	it("reads the 1.0 'Surpassing chance' wording onto the existing chance modifiers", function()
+		-- Aftershock: every Slam wording, the weapon/shapeshift/empowered restrictions
+		local list = parse("10% Surpassing chance for Slam Skills you use yourself to cause an Aftershock")
+		check(list[1], "AftershockChance", "BASE", 10)
+		assert.are.equals(SkillType.Slam, list[1][1].skillType)
+		list = parse("5% Surpassing chance for Slam Skills to cause an Aftershock")
+		check(list[1], "AftershockChance", "BASE", 5)
+		list = parse("8% Surpassing chance for Mace Slam Skills you use yourself to cause an Aftershock")
+		check(list[1], "AftershockChance", "BASE", 8, ModFlag.Mace)
+		list = parse("15% Surpassing chance for Shapeshift Slam Skills you use yourself to cause an Aftershock")
+		check(list[1], "AftershockChance", "BASE", 15)
+		assert.are.equals(SkillType.Slam, list[1][1].skillType)
+		assert.are.equals(SkillType.Shapeshift, list[1][2].skillType)
+		list = parse("20% Surpassing chance for Empowered Slams to cause an Aftershock")
+		check(list[1], "AftershockChance", "BASE", 20)
+		assert.are.equals("Empowered", list[1][2].var)
+		-- Projectiles, Pierce: expected extra count = chance / 100 in CalcOffence
+		list = parse("Bow Attacks have +24% Surpassing chance to fire an additional Projectile")
+		assert.are.equals(1, #list)
+		check(list[1], "SurpassingProjectileChance", "BASE", 24, ModFlag.Bow)
+		check(parse("+30% Surpassing chance to Pierce a target")[1], "PierceChance", "BASE", 30)
+		-- Fissures (expected count), Hazard / Trap Rearm
+		list = parse("15% Surpassing Chance to create an additional Fissure")
+		check(list[1], "FissureCount", "BASE", 0.15)
+		assert.are.equals(SkillType.CreatesFissure, list[1][1].skillType)
+		check(parse("30% Surpassing Chance for Fissures to Branch an additional time")[1], "FissureCount", "BASE", 0.3)
+		list = parse("Hazards have 10% Surpassing Chance to Rearm")
+		check(list[1], "HazardRearmChance", "BASE", 10)
+		assert.are.equals(SkillType.Hazard, list[1][1].skillType)
+		list = parse("Traps have 15% Surpassing Chance to Rearm")
+		check(list[1], "HazardRearmChance", "BASE", 15)
+		assert.are.equals(SkillType.ThrowsTrap, list[1][1].skillType)
+	end)
+
+	it("feeds Surpassing Aftershock and Projectile chance into the calc like the old chance wording", function()
+		local function setup(skill, weapon, customMods)
+			build.skillsTab:PasteSocketGroup(skill .. " 20/0 1\n")
+			build.itemsTab:CreateDisplayItemFromRaw("New Item\n" .. weapon .. "\n")
+			build.itemsTab:AddDisplayItem()
+			build.configTab.input.customMods = customMods
+			build.configTab:BuildModList()
+			runCallback("OnFrame")
+			return build.calcsTab.mainOutput
+		end
+		local base = setup("Rolling Slam", "Felled Greatclub", nil).TotalDPS
+		assert.is_true(base > 0)
+		build.configTab.input.customMods = "50% Surpassing chance for Slam Skills you use yourself to cause an Aftershock"
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		assert.is_true(math.abs(build.calcsTab.mainOutput.TotalDPS / base - 1.5) < 0.01)
+		-- a Slam with a Mace-only line still counts with a Mace, and a Pierce chance is an expected extra pierce
+		newBuild()
+		local pierce = setup("Rain of Arrows", "Crude Bow", "+50% Surpassing chance to Pierce a target").PierceCount
+		assert.are.near(0.5, pierce - 0, 1e-9)
+		newBuild()
+		local projectiles = setup("Rain of Arrows", "Crude Bow", "Bow Attacks have +50% Surpassing chance to fire an additional Projectile").ProjectileCount
+		newBuild()
+		local baseProjectiles = setup("Rain of Arrows", "Crude Bow", nil).ProjectileCount
+		assert.are.near(baseProjectiles + 0.5, projectiles, 1e-9)
+	end)
+
+	it("reads Impale Magnitude as Impale effect and Slow Magnitude as a Chill slow scaler", function()
+		check(parse("12% increased Impale Magnitude")[1], "ImpaleEffect", "INC", 12)
+		check(parse("Debuffs you inflict have 10% increased Slow Magnitude")[1], "SlowMagnitude", "INC", 10)
+		check(parse("Debuffs you inflict have 10% reduced Slow Magnitude")[1], "SlowMagnitude", "INC", -10)
+		-- the per-stack forms stay unread: no impale-extraction event, so they must not apply the per-stack value flat
+		for _, line in ipairs({
+			"4% increased Impale Magnitude per Impale you have extracted in the past 8 seconds, up to 40%",
+			"15% increased Impale Magnitude per Necrotic Poison on target, up to a maximum of 45%",
+		}) do
+			modLib.parseModCache[line] = nil
+			local list, extra = modLib.parseMod(line)
+			assert.are.equals(0, #list, line)
+			assert.is_truthy(extra, line)
+		end
+		-- scales the slow of the Chill you inflict, not the Chill magnitude
+		build.configTab.input.conditionEnemyChilled = true
+		build.configTab.input.enemyIsBoss = "None"
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		local chill = build.calcsTab.mainOutput.CurrentChill
+		local function enemyActionSpeed()
+			return build.calcsTab.calcs.actionSpeedMod(build.calcsTab.mainEnv.player.enemy)
+		end
+		assert.are.near(1 - chill / 100, enemyActionSpeed(), 0.001)
+		build.configTab.input.customMods = "Debuffs you inflict have 50% increased Slow Magnitude"
+		build.configTab:BuildModList()
+		runCallback("OnFrame")
+		assert.are.equals(chill, build.calcsTab.mainOutput.CurrentChill)
+		assert.are.near(1 - chill * 1.5 / 100, enemyActionSpeed(), 0.001)
+	end)
+
 	it("reads the item line the game wraps over two lines (Cracklecreep's Ignite spread) as one modifier", function()
 		local item = new("Item"):Item("Rarity: Unique\nCracklecreep\nRuby Ring\nImplicits: 0\nIgnites you inflict spread to other Enemies that\nstay within 1.5 metres for 0.5 seconds")
 		assert.is_true(item.baseModList:Flag(nil, "IgniteSpreads"))

@@ -4018,6 +4018,21 @@ User decisions 2026-12-17: merge (not cherry-pick) from `d9afca99f` onto `upstre
   uses a new config checkbox (Low ES is 35%, not half); radius-jewel conversions are parse-only.
 - Note: ModCache regeneration looked nondeterministic for ambiguous lines; check unrelated hunks.
 
+## D-070b — Phase G2 pass 2: Surpassing-chance family and Impale/Slow Magnitude
+
+- 1.0 renamed several chance mods to "Surpassing chance"; the parser only knew the old wording.
+  Templates added onto existing consumers: AftershockChance (Slam/Mace/Shapeshift/Empowered),
+  SurpassingProjectileChance (Bow), PierceChance, FissureCount, HazardRearmChance (hazards, traps),
+  ImpaleEffect, SlowMagnitude. Census 1,267 -> 1,162 lines; Surpassing 99 -> 24 (no consumer).
+- Fixed a worse-than-gap bug: the Bow "+N% Surpassing chance to fire an additional Projectile"
+  line parsed as ProjectileCount BASE +N (hundreds of projectiles on uniques).
+- New consumer: CalcPerform scales the enemy Chill slow by Slow Magnitude (Chill magnitude itself
+  unchanged; Temporal Chains/Hinder not scaled - ponytail).
+- Assumptions (unverified vs game): Surpassing = expected value chance/100; Fissure "Branch an
+  additional time" = +1 fissure; trap rearm via ThrowsTrap tag, capped at 100 by the consumer.
+- Open: Rearm support gem stats (`hazard_rearm_surpassing_%_chance`, `trap_rearm_surpassing_%_chance`)
+  are not in SkillStatMap; mapping shifts builds using those supports (G4 step 2).
+
 ## D-071 — Phase U close-out: the trap `weaponTypes ["TrapTool"]→["Trap"]` flip, landed in post-merge data
 
 ### What

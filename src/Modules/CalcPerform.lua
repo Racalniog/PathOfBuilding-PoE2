@@ -4573,7 +4573,8 @@ local function performPass(env, skipEHP)
 			mods = function(num)
 				local mods = {  }
 				-- Reduced Slowing Potency, such as on Unique enemies, lessens the slow but not the Chill magnitude
-				local slow = num * calcLib.mod(enemyDB, nil, "SlowEffectOnSelf")
+				-- "Debuffs you inflict have N% increased Slow Magnitude" scales the slow, again not the Chill magnitude
+				local slow = num * calcLib.mod(enemyDB, nil, "SlowEffectOnSelf") * calcLib.mod(modDB, nil, "SlowMagnitude")
 
 				if modDB:Flag(nil, "ChillCanStack") then
 					output["CurrentChill"] = num * m_min(enemyDB:Sum("BASE", nil, "Multiplier:ChillStacks"), modDB:Override(nil, "ChillStacksMax") or modDB:Sum("BASE", nil, "ChillStacksMax"))
