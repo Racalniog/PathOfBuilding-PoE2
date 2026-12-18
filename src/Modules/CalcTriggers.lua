@@ -1418,9 +1418,10 @@ function calcs.eclipseUptime(env, mainSkill)
 	end
 	local fillTime = data.gloryRequired / gloryRate
 
-	-- The pool Eclipse drains: the static pool (the Nightguard pool the 1.0 merge substituted for Darkness, D-069, plus "+N to Maximum Darkness"
-	-- mods, the line the fork read as Darkness before the merge) plus what the supply accumulates during the fill phase
-	local staticPool = (env.player.output.Nightguard or 0) + (env.player.modDB:Sum("BASE", nil, "Darkness") or 0)
+	-- The pool Eclipse drains: the static pool (the default maximum Darkness, 30, plus "+N to Maximum Darkness" mods) plus what the supply
+	-- accumulates during the fill phase. Darkness is its own resource in 1.0 (poe2db Darkness/Eclipse, 2026-12-18): the Nightguard keystone
+	-- pool (Embrace the Night, D-069) is a separate pool Eclipse does not drain, so it is not counted here.
+	local staticPool = env.data.gameConstants["BaseMaximumDarkness"] + (env.player.modDB:Sum("BASE", nil, "Darkness") or 0)
 	local accumulated = darknessPerSec * fillTime
 	local pool = staticPool + accumulated
 
