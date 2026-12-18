@@ -6,6 +6,11 @@ G0 census → Phase U upstream 1.0 sync → Phase G gaps); the old phase plans l
 `docs/archive/`. The other tracks (optimizer perf, Phase 4/5/6 measurement, Shadow 1.0) keep their
 own documents.
 
+## Model routing
+
+Plans name role / model / effort per increment: see `.github/copilot-instructions.md` (routing table) and the skill
+`.github/skills/plan-model-routing/SKILL.md`. No co-author trailers in commits.
+
 ## Mission
 
 The agent completes Phase 2 (gem-stat wiring) and Phase 3 (missing mechanics)
