@@ -1,8 +1,8 @@
 TotemPlacementSpeed	34	yes
 WarcrySpeed	34	yes
 FlaskRecovery	30	yes
-FlaskCharges	29	yes
 FlaskLifeRecovery	29	yes
+FlaskCharges	28	yes
 EvasionAndEnergyShield	26	yes
 LocalEffect	26	yes
 All	24	yes
@@ -11,6 +11,7 @@ FlaskChargesGained	22	yes
 FlaskChargesUsed	22	yes
 FlaskManaRecovery	22	yes
 StrRequirement	20	yes
+AftershockChance	16	-
 ExplodeMod	16	-
 IntRequirement	16	yes
 EnergyGenerated	15	yes
@@ -19,6 +20,7 @@ SlowPotency	14	-
 CharmChargesGained	13	yes
 ReloadSpeed	12	yes
 BlindChance	11	yes
+FissureCount	11	-
 FlaskLifeRecoveryLowLife	10	yes
 FlaskLifeRecoveryRate	10	yes
 TotemLife	10	yes
@@ -34,9 +36,11 @@ CharmDuration	7	yes
 StrInt	7	yes
 CharmChargesGenerated	6	-
 CurseActivation	6	yes
+Darkness	6	yes
 EnemyKnockbackChance	6	yes
 FlaskManaRecoveryRate	6	yes
 FullyBrokenArmourEffect	6	yes
+HazardRearmChance	6	-
 LifeFlaskChargesGained	6	yes
 LootQuantity	6	yes
 SocketedSoulCoreEffect	6	yes
@@ -119,7 +123,6 @@ TrapDuration	2	yes
 WeaponRange	2	yes
 ActiveSkeletonLimit	1	yes
 AdditionalChargeChance	1	-
-AftershockChance	1	-
 AggravateBleedAge	1	-
 AggravateBleedOnCritChance	1	-
 AggravateBleedOnInflictChance	1	-
@@ -210,6 +213,7 @@ FullyBrokenArmourIncreasesAllDamageFromHits	1	-
 GuardBasedOnEnergyShield	1	-
 GuardFromLifeFlaskRecovery	1	-
 GuardMaximumBasedOnEnergyShield	1	-
+IgniteSpreads	1	-
 ImprovedMinionAttackSpeedAppliesToPlayer	1	-
 IronReflexes	1	-
 LegacyOf8	1	-

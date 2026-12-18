@@ -4182,3 +4182,48 @@ checks all four wordings -> `AftershockChance` BASE + tags). Smoke: `TestParserO
   `TrapThrowingSpeed` consumer exists (CalcOffence.lua:2068).
 - Regression policy 2026-12-18 (user): no per-change spec batches; regression coverage runs
   at the code-review gate (full suite + reload baseline + proof harness) only.
+
+## D-077 — G6: dead-mods + misparse sweep on the 1.0 cache (branch phase-g-followup)
+
+- Dead-mods census re-run on the current tree (`CalcDeadMods.lua`, 5 harness fixtures):
+  **335 candidates / 1029 cache lines** (merged census: 331 / 991). Delta **+4**:
+  `Darkness`, `FissureCount`, `HazardRearmChance`, `IgniteSpreads` — merge/G2 added
+  parse paths with no consumer (Darkness keyword ModParser:179, fissure wordings, G2
+  surpassing hazard-rearm :5006-5011, ignite-spread flag :2683). Census updated 331 → 335.
+- Classification of the forwardPlan-named 6 + the delta 4 (evidence-based; no fixtures added —
+  see deviation):
+  - **Truly dead (no consumer)**: `GuardFromLifeFlaskRecovery` (ModParser only);
+    `DodgeRollDistance`/`DodgeRollSpeed` (item-affix sources exist — ModItem:2559-2560
+    Uhtred's, ModItemExclusive:2503-2504 unique, ModVeiled:171 Amanamu — but no calc models
+    dodge roll).
+  - **Delta 4 = unmodelled mechanics**: FissureCount (D12 research: fissure count → output
+    mapping), HazardRearmChance, IgniteSpreads, Darkness (item 6f: Darkness→Nightguard mapping
+    ruling; ModParser:177 comment says the pool is its own in 1.0).
+  - **Conditionally dead (consumer exists, unreachable)**: `DecayInflicted` (doDecay consumer
+    CalcPerform:281-317; 1.0 data has NO decay skill/item source — the parser wordings
+    ModParser:4654-4659 exist for hypothetical/PoB-generated items);
+    `GuardMaximumBasedOnEnergyShield` (Flag query CalcDefence:3122 sits in the shared-guard
+    branch, unreachable while GuardAbsorbRate/Limit keys are shadowed — D-069 two Guard models
+    open); `PlayerHasNightguard` (UI-only ifFlag query ConfigOptions:1904; the Nightguard mod
+    itself is alive — queried CalcDefence:137/1504).
+- **Deviation from forwardPlan G6 advice** ("first add fixtures that use Guard, Decay and
+  Nightguard"): fixtures cannot legitimately reach these names — Decay has no 1.0 data source,
+  PlayerHasNightguard is UI-only in headless, GuardFromLifeFlaskRecovery has nothing to query,
+  GuardMaximumBasedOnEnergyShield is gated by D-069. Fabricating fixture data would silence the
+  census without fixing code; classification documented instead.
+- **Misparse sweep** (`phase_g6/misparse_scan.lua`, 10593 ModCache entries): 13 hits →
+  **11 genuine, all one class**: the generic keyword entries `["projectile"]/
+  ["projectiles"] → ProjectileCount` (ModParser:609-612) over-match chance/subject lines,
+  emitting `ProjectileCount BASE/INC` from the line's number. Targets: fork chance ×7
+  ("N% chance for an additional Projectile when Forking" — no stat exists), pierce-within-3m
+  ×2 (`PierceChance` exists with /100 expected-value semantics, CalcOffence:1789 — needs a
+  full-line pattern + within-3m condition), projectile range ×1 (no `ProjectileRange` stat),
+  merging double ×1 ("18% chance to double Projectiles of Merging Skills" — the Dagger doubling
+  pattern exists (Multiplier:ProjectileCountDoubled + MORE 100, :5267 family) but the variant
+  falls through). 2 false positives (compound Surpassing+LifeRegen line — LifeRegen/INC correct;
+  Dagger "double number of Projectiles fired" MORE 100 correct). Re-parse probe
+  (`phase_g6/reparse_flagged.lua`): all 13 reproduce under the current parser — cache not stale.
+- **Queued (not G6 scope)**: misparse fixes + truly-dead consumers need new-mechanic modelling
+  (4 mechanics, 2 with no stat at all) → G4 step 3 / G7 decision items.
+- Evidence: `phase_g6/deadmods_pre.log` (335/1029), `misparse_scan.log` (13 hits),
+  `reparse_flagged.log` (0 stale / 13 live).
