@@ -4312,3 +4312,23 @@ checks all four wordings -> `AftershockChance` BASE + tags). Smoke: `TestParserO
   (spell -51% from data, ehp). **Open, unexplained**: minion (-31%, Raging Spirits diff is tag-only), the 1.0-data
   share of attack (-29%), and why the uniques fixture falls on the 1_0 tree (up 14% on 0_5, down 20% on 1_0).
   Phase R / the reviewer should look at these.
+
+## D-079e — Phase U close-out item 7: dead-code cleanup (branch close-e, 6076507f7..d73639e2b)
+
+- **Deleted**: 7 fork-only retired trigger stats in SkillStatMap (`triggered_by_mana_flare_support_%`,
+  `triggered_by_deadly_current_support`, `triggered_by_grounding_shocks_support_on_shock_%`,
+  `triggered_by_support_fan_the_flames_%`, `chance_to_trigger_living_lightning_on_lightning_damage_%`,
+  `support_%_chance_to_trigger_deadly_current_on_shock`, `trigger_vicious_hex_explosion_when_curse_ends`); the fork's
+  BASE-only `output.Nightguard` (overwritten by upstream's `doActorNightguard`); ConfigOptions `DetonatedMinesRecently`,
+  `multiplierMineDetonatedRecently`, `minesPerThrow` and the CalcSections "Mines" block (D-079c). `instanceLimit`
+  kept, comment corrected.
+- **Fixed (c)**: BuildOptimizer's approximations gate was stale: `optimizeTriggerSource` now returns early only on
+  `maxSkills < 2`; `intervalSourceRules` (Midnight Zenith) still need approximations, `supportTriggerEvents` do not.
+  Spec: "adds the source of Elemental Storm without Use approximations".
+- **Left on purpose**: (b) Mirage — done by the pi agent (D-083); upstream-owned keys 1.0 also retired (merge-conflict
+  cost); `chance_to_trigger_volcanic_eruption` / `triggered_by_fiery_death_support_%` (live in 1.0 data);
+  (e) `reservedNightguard` config (upstream-owned, live readers; the EHP pool ignoring it was fixed by the pi agent in
+  7a92e7f0e); (f) the Darkness wording in the Eclipse tooltip (still the 1.0 stat description; belongs to 6f);
+  `conditionThrownTrapOrMineRecently` (shared with traps). `usedByMirage`/`mirageUses` reads at CalcOffence ~4058-4110
+  are inert and upstream-owned.
+- Specs on close-e HEAD: 206 ok / 0 fail (optimizer + trigger family), plus per-bullet area specs.
