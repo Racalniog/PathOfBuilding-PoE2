@@ -4360,3 +4360,21 @@ checks all four wordings -> `AftershockChance` BASE + tags). Smoke: `TestParserO
 - Left unread, no engine consumer: Remnant collection range (21), Pin duration (12, parses to Duration INC with a
   stray " Pin"), Shade maximum Life (13; Shades are G3), "When you gain Combo, gain an additional Combo" and
   "Gain Combo from all Attack Hits" (unclear). A consumer for Remnant range or Pin duration is a design decision.
+
+## D-079h — Corrupted Blood in 1.0: informational amount, not DPS (6fef98418; closes close-out 6h)
+
+- **Game rule (poe2db Corrupted_Blood, Corrupting_Cry_I, 2026-12-18; medium confidence)**: 1.0 Corrupted Blood is one
+  accumulated amount on the target, capped at half its max Life; when the target loses Life it loses that much extra
+  (up to the amount) and the amount is removed. No stack/DPS/duration model is published; the old 10-stage Physical DoT
+  is the pre-1.0 version.
+- **Decision**: map the three stats (`skill_corrupted_blood_amount_to_apply`, `..._is_multiplied_by_monster_power`,
+  the Unique -50) and expose `CorruptedBloodApplied = min(amount x MonsterPower x Unique, monsterLife/2)` plus a
+  CalcSections row. It is NOT fed into DPS (no source for a tick model). Sample (Corrupting Cry I, level 84 enemy):
+  gem level 20 / power 2 -> 2916; Unique -> 1458; power 20 hits the cap 17481.5.
+- **Ponytail/flags**: enemy Life is the level base only (boss/rarity Life multipliers ignored: cap overstated for
+  bosses); Monster Power defaults to 20 from the Power option model even for non-Unique enemies (D-069 two-model
+  issue, 6b); the option UI is gated on Meta skills.
+- **Left for cleanup**: the dead `CorruptingBloodDPS` path (CalcOffence ~6996-7000 and ~7688, Calcs.lua:153/164,
+  BuildDisplayStats:79/93, ConfigOptions:473, `dotIsCorruptingBlood`/stage baseMods in sup_str.lua and other.lua).
+  The spec at TestSkills ~1171 compares 0 == 0 and should read `CorruptedBloodApplied` instead.
+- 6f (Eclipse/Nightguard): research result recorded in the close-h branch decision (D-079i) when it lands.
