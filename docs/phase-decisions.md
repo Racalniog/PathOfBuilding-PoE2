@@ -4078,6 +4078,69 @@ flip never landed: `RankBases("Weapon 1")` offered every main-hand base to a tra
   ambush chains, dual-wield projectiles — the forwardPlan G4 list) is **not** in this increment;
   it rides G3/G4 wiring with per-stat decisions.
 - UNSURE (3) and the CALC-LOW tail get re-triaged when their consumers are wired.
+## D-073 — F1a impale 1.0 model: the inflicting skill stops crediting impale DPS (gate G1, branch phase-g357)
+
+Adopts the calcOffenceFixPlan.md G1 recommendation (F1a). Replaces the dormant PoE1 impale model
+(10% stored × 20 stacks credited to every hit of the inflicting skill — probe showed ImpaleDPS at 2×
+hit DPS) with the 1.0 model: the inflicting skill stores the impale but is credited no impale DPS;
+extraction is credited to the extracting skill (F1b, next).
+
+- **Inflicting skill**: `ImpaleModifier = 1`, `ImpaleDPS = 0`, info message (other skills' Attack
+  Hits extract its impales). Gate: `canDeal.Physical and (ImpaleChance + ImpaleChanceOnCrit) > 0`.
+- **Stored per impale**: `ImpaleStoredPerImpale = PhysicalStoredCombinedAvg ×
+  data.gameConstants.ImpalePercentage (0.3) × storedExpectedDamageModifier`. Accessor is
+  `data.gameConstants.ImpalePercentage` (`Misc.lua:105`, inside the `gameConstants` table) — **not**
+  `data.misc.ImpalePercentage` (nil). The nil read raised a runtime error that the offence call's
+  pcall swallowed, aborting the block before the post-loop combine — the root cause of the first F1a
+  regression (`postLoopN=6` vs `offN=7`).
+- **Stacks**: reverted to `m_min(maxStacks, enemyDB:Sum("BASE", cfg, "Multiplier:ImpaleStacks"))` —
+  an explicit config 0 is honoured (CalcPerform already defaults to max when unset).
+- **Explosion**: configured-share approximation (`Multiplier:ImpaleExplosionShare`, default 0) on the
+  stored total; the 1.5 m splash (`BaseImpaleAOERadius`) is not modelled.
+  [NEEDS OFFICIAL CONFIRMATION; source: 1.0 mirror EN L819-823 / CN L813-817]
+- **CalcSections**: "Damage Mod." rows replaced with "Stored per Impale" + "Impales per second".
+- **CalcOffence no longer reads `ImpaleStoredDamageBase`** (the PoE1 constant). CalcDefence's
+  enemy-impales-on-you is L19 (separate).
+- **SkillStatMap**: mapped `cannot_extract_impale` + `cannot_impale` → `flag("CannotExtractImpale")` /
+  `flag("CannotImpale")`. The plan's `cannot_consume_impale` has 0 hits in the 1.0 data (stale name);
+  the two mapped stats exist (5 / 6 hits).
+  - **Ponytail / F1b follow-up**: these gem statList flags do **not** currently apply — in BladeVortex
+    they sit in `statSets[2]` while the calcs path consumes `statSetCalcs.index` (=1, a 2-stat set), so
+    the flag never reaches `skillModList`. The mappings are correct 1.0 data and stay; application is
+    blocked on the PoE2 multi-statSet gem-data architecture. The `TestImpale` flag test is `pending`
+    with this reason.
+- **Combine**: per-pass `output.*` writes are merged after the pass loop via `combineStat` gated on
+  `skillFlags.impale` — the proven per-hand + combine path (offence runs 7× per OnFrame).
+
+Specs: `TestImpale` 4/0/0/1-pending (flag test pending per the ponytail above), `TestImpaleExplosion`
+5/0/0/0. Smoke (no general regression from the `calcs.offence` edit): `TestOffence` 31/0/0/0,
+`TestAttacks` 28/0/0/0. Ripple: impale builds lose the inflicting skill's Impale DPS until F1b lands.
+
+## 2026-12-17 — F2a: parse the 1.0 "Surpassing … Aftershock" wordings (branch phase-g357)
+
+The 1.0 tree feeds Slam Aftershock through "N% Surpassing chance for [Shapeshift|Mace] Slam
+Skills you use yourself / Empowered Slams to cause an Aftershock" lines (ModCache 1721/1722/
+2374/2514/2516/2517/2939/3123/3571/3607). ModParser only had the older non-Surpassing
+"…cause an additional aftershock" forms (2392-2395), so every 1.0 Surpassing line parsed to
+nothing and fed zero `AftershockChance`. Added four `scan` rules (lowercased, mutually
+exclusive on the word after "for"): plain -> `SkillType.Slam`; Shapeshift -> +`SkillType.Shapeshift`;
+Mace -> `ModFlag.Mace` + `SkillType.Slam`; Empowered -> `SkillType.Slam` + `Condition:Empowered`.
+Each full 100% is a guaranteed aftershock, which the existing `(1 + chance/100)` multiplier in
+`CalcOffence` already models, so no new engine term.
+
+- **F2b scoped as a follow-up (ponytail).** Show-average slams (Rolling Slam, Sunder, Leap
+  Slam, Supercharged Slam) score `CombinedDPS = AverageDamage`, which excludes `DpsMultiplier`;
+  Aftershock currently multiplies `DpsMultiplier`, so it still does not reach their score. The
+  plan's gate-G2 fix is a `HitsPerUse` channel (MORE, default 1) feeding both `DpsMultiplier`
+  and the show-average score, with Aftershock multiplying `HitsPerUse`. That is a core
+  DPS-pipeline change (Supercharged Slam's per-stage hits + the F2c audit ride with it), so it
+  gets its own focused window gated by the full suite, not bundled with this parser-only fix.
+  The concatenated Fissure+Aftershock line (ModCache 2514) still only partially parses.
+
+Specs: `TestParserGaps` 7/0/0/0 (new "parses 1.0 Surpassing Aftershock wordings (F2a)" case
+checks all four wordings -> `AftershockChance` BASE + tags). Smoke: `TestParserOther` 21/0,
+`TestItemParse` 106/0, `TestItemMods` 38/0, `TestOffence` 31/0, `TestAttacks` 28/0.
+
 ## D-075 — headless userPath writable (kills Settings.xml promptMsg leak)
 
 - Symptom: full suite on phase-g 1.0 merge = 1672/3/0/1; the 3 failures are new
