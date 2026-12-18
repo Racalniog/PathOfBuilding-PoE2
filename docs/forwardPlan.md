@@ -326,6 +326,43 @@ Phase U close-out (items 1–8) → Phase T UI0–UI2, in parallel with the G4 c
 with calcOffence F1/F2 (Impale, Aftershock) → G3 Surpassing → G5 → rest of G3 → G6 → G7. Phase R runs
 after each phase that changes what the optimizer scores; Phase S runs per upstream release.
 
+## Agent routing (role / model / effort per open item)
+
+Per `.github/copilot-instructions.md`. Caps: 3 haiku or 2 sonnet at once, one opus at a time; each parallel agent in its
+own worktree. `planner` = the session model (decisions, verification, merges, gates, pushes). Owner column: **C** = Claude
+session, **pi** = the pi agent (its own worktree/branch; it takes G3, G5, G7, calcOffence F1/F2/L19 and Phases R, T, S).
+
+| Item | Increment | Agent | Owner |
+|---|---|---|---|
+| U-1 | Full suite on the branch head (background, 55–70 min) | `planner` runs; `tester / haiku / low` digests the log | C |
+| U-2 | Reviewer probes as specs (Walking Calamity, Toxic Domain, Seething Metal) | `implementer / sonnet / medium` | C |
+| U-4 | Reload-check: per-fixture diff review | `tester / haiku / low` digest, `planner` decides, `scribe / haiku / medium` writes the decision entry | C |
+| U-4b | Decide the two `0_5` fixtures | `planner` | C |
+| U-5 | 5.0 proof harness re-baseline on 1.0 data | `engineer / sonnet / high` | C |
+| U-6a | One Guard model | `planner` decides, then `engineer / sonnet / high` | C |
+| U-6b | One Monster Power model | `planner` decides, then `implementer / sonnet / medium` | C |
+| U-6c, U-6d | Coursing Current Electrocute; Slowing Potency add vs multiply | `implementer / sonnet / medium` | C |
+| U-6e | `ActiveMineLimit` 0: does 1.0 have mines | `researcher / sonnet / medium`, then `implementer` | C |
+| U-6f | Eclipse / Nightguard assumptions against the game | `researcher / sonnet / medium`, `planner` decides | C |
+| U-6g | Elemental Storm overlap cap (`number_of_tornados_allowed` 50) | `engineer / sonnet / high` | C |
+| U-6h | Corrupted Cry / Corrupted Blood stat | `researcher / sonnet / medium`, then `engineer` | C |
+| U-6i | Restore two-spell meta-skill spec coverage | `implementer / sonnet / medium` | C |
+| U-7 | Dead-code cleanup after 1.0 | `engineer / sonnet / high` (gate: suite + reload-check, planner) | C |
+| U-8 | Housekeeping removals | `planner`, only with the user's OK | C |
+| G2 rest | Remaining unreadable templates (Remnant range, Pin, Ambush, extract-Impale) | `implementer / sonnet / medium` per template family | C |
+| G4-2 | Wire the remaining CALC-HIGH gem stats; `--gemgaps`; Rearm map | `implementer / sonnet / medium` (`engineer` for a new consumer) | C |
+| G6 | Dead-mod triage: add consumers or allowlist | `engineer / sonnet / high`; census rerun `tester / haiku / low` | C |
+| G3 | Mechanic families (Surpassing, Shades, Impale, Boosted, Fragment) | `engineer / sonnet / high`; `planner` logs the model decision | pi |
+| G5 | Non-modifier tree mechanics | `planner` decides each, `engineer / sonnet / high` builds | pi |
+| G7 | Items: unique generator, third weapon set in the optimizer, trap crafting, Hand Wraps | `engineer / sonnet / high` | pi |
+| F1b/F2b/L19 | Impale extraction pairing, show-average Aftershock channel, defence-side Impale | `engineer / sonnet / high` (`opus` override if two attempts fail) | pi |
+| R | Optimizer re-runs on 1.0 (three targets, then cluster trap) | `planner` starts; `tester / haiku / low` watches and digests | pi |
+| T | UI test driver UI0–UI7 | `engineer / sonnet / high` (UI0–UI2), `implementer / sonnet / medium` (UI3+) | pi |
+| S | Upstream sync | `planner` merges, `engineer / sonnet / high` for conflicts, `reviewer / opus / high` for the diff | C |
+| Review | Per-phase diff review | `reviewer / opus / high` | C |
+| Final | End-of-plan code review | `reviewer / opus 5.5 / xhigh` | C |
+| Status | Plan status and `D-nnn` entries after each increment | `scribe / haiku / medium` | owner of the increment |
+
 ## Archive convention
 
 Superseded plans move to `docs/archive/` (git mv, history intact) and are never edited again;

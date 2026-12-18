@@ -30,6 +30,11 @@ Plan row template:
 |---|---|---|---|---|
 | X1 | one-line behaviour | `src/Modules/...` | `spec/System/TestX_spec.lua` | `implementer / sonnet / medium` |
 
+## Concurrency caps
+
+At most 3 haiku or 2 sonnet at once (haiku = 1 point, sonnet = 1.5, budget 3) and at most one opus at a time.
+Each parallel agent gets its own worktree and branch. If a plan wave has more increments than the cap, split it into waves.
+
 ## Retrofitting an existing plan
 
 Add the `Agent` column to each phase table; do not rewrite the plan's content. Default by the

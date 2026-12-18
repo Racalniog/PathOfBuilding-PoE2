@@ -45,6 +45,10 @@ Rules:
 6. **Gates stay with the planner.** Full-suite runs, reload-check baseline updates, merges, pushes, and the final
    Opus 5.5 xhigh review are planner steps; haiku `tester` may run a named gate command and report, never judge it.
 
+### Concurrency caps (user, 2026-12-18)
+
+At most **3 haiku or 2 sonnet** agents running at once (budget 3 points: haiku = 1, sonnet = 1.5; e.g. 1 sonnet + 1 haiku is fine, 1 sonnet + 2 haiku is not), and **always at most one opus** (reviewer or an opus-overridden engineer) at a time, on top of that. Start independent increments up to the cap in one message; queue the rest. Agents never share a worktree: each parallel agent gets its own `git worktree` and branch; the planner merges.
+
 ### Default routing for recurring work in this repo
 
 | Work | Role / model / effort |
