@@ -4284,3 +4284,18 @@ checks all four wordings -> `AftershockChance` BASE + tags). Smoke: `TestParserO
 - **6i meta coverage (done, 3bc8f45e7)**: `TestMetaFullDPS_spec` pins Cast on Critical + Spark + Fireball: each
   Spell keeps its single-Spell contribution and Full DPS equals the sum of `SkillDPS` entries (shown able to fail).
   The loosened `FullDPS >= CombinedDPS` in TestBuildOptimizer stays: a buff Spell can win the second slot there.
+
+## D-079c — Phase U close-out: Elemental Storm overlap cap (6g) and mines (6e)
+
+- **6g (done, e49a1a90e)**: `number_of_tornados_allowed` (50 on Elemental Storm) was already mapped to
+  `skillData.instanceLimit` but nothing read it. `TriggerOverlaps = min(rate x Duration, instanceLimit)` in the
+  `triggerOverlapsDuration` block of CalcOffence (Elemental Storm is its only user). Probe (100000% duration):
+  overlaps 473.16 -> 50, TotalDPS 2365.8 -> 250. Spec in TestNodeTriggers fails on the old code.
+  Ponytail: "a new storm replaces the oldest" is an assumption (steady-state average equals the limit).
+  `instanceLimit` is no longer a dead key.
+- **6e (decided: hide, keep code)**: no 1.0 gem is a mine skill (no gem uses `Mineable`/`RemoteMined`; Explosive
+  Spear's "remote spear mines" stat is internal naming for its spear limit). The mine calc/parser code is inert
+  PoE1 leftovers across ~60 sites; removing it risks PoE1-style item text parsing and upstream merge conflicts.
+  `ActiveMineLimit` stays 0. The UI rows are already flag-gated; the dead-code cleanup (U-7) may delete the
+  ConfigOptions mine entries and the CalcSections mine block. Source: poe2db Explosive Spear page; the poe2db
+  Mine tag page was a 404, so "no player mines" is medium confidence.
