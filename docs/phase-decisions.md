@@ -4227,3 +4227,21 @@ checks all four wordings -> `AftershockChance` BASE + tags). Smoke: `TestParserO
   (4 mechanics, 2 with no stat at all) → G4 step 3 / G7 decision items.
 - Evidence: `phase_g6/deadmods_pre.log` (335/1029), `misparse_scan.log` (13 hits),
   `reparse_flagged.log` (0 stale / 13 live).
+
+### D-078 — Remnant aux-gate test re-weighted after G2 (D-070b) merge (2026-12-18)
+- **Symptom**: full suite on merged tree `9bd5b545e` = 1683/1/0/2; sole failure
+  `TestBuildOptimizer_spec.lua:299` "sockets a remnant buff gem as an aux skill" (Remnants of
+  Kalguur not socketed). Bisect: fails at `78ad07944` (G2 merge) + `b19d04f65`; passes at
+  `f19259eb8` (D-075). Run A (G2 ModCache + pre-G2 ModParser) passes → cache exonerated.
+- **Cause (not a parser bug)**: G2's 5 slam-aftershock templates (ModParser:2398-2402) parse the
+  1.0 wording "X% surpassing chance for slam skills … aftershock" → `AftershockChance` BASE raw
+  percent — correct (consumer CalcOffence:4518 does `aftershockChance/100`). Pre-G2 the old
+  template required "additional aftershock" and did not match the 1.0 wording, so the test build's
+  pool affix was unparsed. G2 closed that data gap → the Hammer-of-the-Gods (slam) build's damage
+  rose → its damage-aux rival now out-scores the remnant. The test relied on the gap.
+- **Fix**: re-weight the test (survivability 0.3→0.9, recoveryHorizon 4→20) so recovery stays
+  decisive; the damage rival is capped at (1−survivability) of the score regardless of the
+  aftershock boost, making the guard robust to further damage-balance drift. Kept the fast slam
+  build (non-slam builds Spark/Shield Charge run >200s). recoveryRate already scores
+  RemnantWardRecovery (gated on Condition:UseApproximations, which the test sets).
+- **Evidence**: single-spec remnant run = 1 success / 0 failures (82.7s); bisect + Run A above.

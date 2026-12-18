@@ -303,8 +303,12 @@ describe("BuildOptimizer", function()
 		local options = copyTable(quickOptions)
 		options.auxSkills = true
 		options.approximations = true
-		options.survivability = 0.3
-		options.recoveryHorizon = 4
+		-- D-070b parses the 1.0 "Surpassing chance for slam skills ... aftershock" wording into
+		-- AftershockChance, raising this slam build's damage and its damage-aux rival's score. Weight recovery
+		-- heavily (and widen the horizon) so the remnant's recovery still decides the aux slot: the damage
+		-- rival is capped at (1 - survivability) of the score no matter how far the aftershock boost scales it.
+		options.survivability = 0.9
+		options.recoveryHorizon = 20
 		local result, errMsg = optimizer.Optimize(build, options)
 		assert.is_nil(errMsg)
 		assert.are.equals(0, result.errors)
