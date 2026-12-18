@@ -4299,3 +4299,16 @@ checks all four wordings -> `AftershockChance` BASE + tags). Smoke: `TestParserO
   `ActiveMineLimit` stays 0. The UI rows are already flag-gated; the dead-code cleanup (U-7) may delete the
   ConfigOptions mine entries and the CalcSections mine block. Source: poe2db Explosive Spear page; the poe2db
   Mine tag page was a 404, so "no player mines" is medium confidence.
+
+## D-079d — Phase U close-out item 5: proof harness re-baselined on the 1_0 tree (8fab7ee64)
+
+- `TestBuildOptimizerHarness_spec` (D-063) had been re-baselined by the merge (4755d5a41) on 1.0 data but still on
+  the 0_5 tree. It now runs on the shipping 1_0 tree (`POB_HARNESS_TREE=0_5` reproduces the older baselines).
+- Baselines (score; old 0.5-data baseline in brackets): attack 93424.30 (167763.28), spell 91122.70 (193805.03),
+  minion 8080.52 (11673.94), ehp 33849.26 (55436.73), uniques 241328.90 (265059.81). Verified twice, 5/0/0, ~11 min,
+  scores deterministic; with the old baselines on the 1_0 tree all five fail, so the gate bites.
+- Drops are 1.0 data changes, not optimizer regressions (no merge-regression line touches these skills). Known cause:
+  Spark `base_number_of_projectiles` 0.2 -> 0.15 per level and `spark_min_time_between_target_clearing_ms` 660 -> 1000
+  (spell -51% from data, ehp). **Open, unexplained**: minion (-31%, Raging Spirits diff is tag-only), the 1.0-data
+  share of attack (-29%), and why the uniques fixture falls on the 1_0 tree (up 14% on 0_5, down 20% on 1_0).
+  Phase R / the reviewer should look at these.
