@@ -4378,3 +4378,17 @@ checks all four wordings -> `AftershockChance` BASE + tags). Smoke: `TestParserO
   BuildDisplayStats:79/93, ConfigOptions:473, `dotIsCorruptingBlood`/stage baseMods in sup_str.lua and other.lua).
   The spec at TestSkills ~1171 compares 0 == 0 and should read `CorruptedBloodApplied` instead.
 - 6f (Eclipse/Nightguard): research result recorded in the close-h branch decision (D-079i) when it lands.
+
+## D-079i — Eclipse drains Darkness only; Nightguard is a separate pool (0a2af78b3; closes close-out 6f)
+
+- **Game (poe2db Darkness and Eclipse pages, 2026-12-18; high confidence)**: Darkness (default max 30; +max Darkness
+  mods) and Nightguard (Acolyte of Chayula keystone Embrace the Night, 0 unless taken) are separate resources.
+  Eclipse drains Darkness (grace 3 s, then escalating drain), gives 80% less Darkness gained, needs 100 Glory.
+  Medium confidence: Nightguard is the 1.0 rename of the Acolyte keystone pool (inferred from the tree data).
+  Not found: the Conceal per-entry value in game, and any Assassin-specific base pool (assumed none).
+- **Fix**: `calcs.eclipseUptime` static pool = `gameConstants.BaseMaximumDarkness` (30, already in Misc.lua) +
+  `Sum("BASE","Darkness")`; the Nightguard keystone pool no longer counts. This corrects the D-069/D-016/D-030
+  assumption (my earlier "Eclipse pool = Nightguard + Darkness" note). Sample Shadow Assassin: default uptime unchanged
+  (0.1228, same four drain steps); +10 Maximum Darkness 0.1379; with Embrace the Night 0.180 -> 0.1228 (before figures
+  hand-calculated). Specs: TestShadowCompanions +2 (shown failing on the old code), TestNightguard/Defence/
+  DefenceMechanics/Triggers green.
