@@ -4520,14 +4520,20 @@ function calcs.offence(env, actor, activeSkill)
 		end
 		-- Triggered skills that keep hitting for their duration overlap instead of replacing each other
 		if skillData.triggerOverlapsDuration and skillData.triggerRate and globalOutput.Duration then
-			globalOutput.TriggerOverlaps = skillData.triggerRate * globalOutput.Duration
+			-- the game keeps at most number_of_tornados_allowed (Elemental Storm: 50) of them alive; a new one replaces the oldest
+			local overlaps = skillData.triggerRate * globalOutput.Duration
+			local limit = skillData.instanceLimit
+			globalOutput.TriggerOverlaps = limit and m_min(overlaps, limit) or overlaps
 			output.DpsMultiplier = output.DpsMultiplier * globalOutput.TriggerOverlaps
 			if globalBreakdown then
 				globalBreakdown.TriggerOverlaps = {
 					s_format("%.2f ^8(trigger rate)", skillData.triggerRate),
 					s_format("x %.2fs ^8(duration)", globalOutput.Duration),
-					s_format("= %.2f ^8(average active at once)", globalOutput.TriggerOverlaps),
+					s_format("= %.2f ^8(average active at once)", overlaps),
 				}
+				if limit and overlaps > limit then
+					t_insert(globalBreakdown.TriggerOverlaps, s_format("limited to %d ^8(number of storms allowed)", limit))
+				end
 			end
 		end
 

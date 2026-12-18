@@ -116,7 +116,7 @@ describe("TestNodeTriggers", function()
 		assert.is_true(output.Speed > 0 and output.Speed < rates[best])
 	end)
 
-	it("scores the damage of the storms alive: triggers per second x duration (no storm limit)", function()
+	it("scores the damage of the storms alive: triggers per second x duration (up to the storm limit)", function()
 		-- upstream's triggerOverlapsDuration: each trigger's storm keeps hitting for its duration, a Hit every 250 ms
 		local dps = { }
 		for _, crit in ipairs({ 0, 10 }) do
@@ -129,11 +129,12 @@ describe("TestNodeTriggers", function()
 		end
 		assert.is_true(dps[2].Speed > dps[1].Speed)
 		assert.are.near(dps[2].Speed / dps[1].Speed, dps[2].TotalDPS / dps[1].TotalDPS, 1e-9)
-		-- a long duration: the storms keep stacking (no limit)
+		-- a long duration: the storms keep stacking, up to the gem's number_of_tornados_allowed (50; 473 uncapped here)
 		newBuild()
-		local long = calc({ "Spark 20/0  1" }, "ElementalStormPlayer", approx, "10000% increased Skill Effect Duration", 2)
-		assert.are.near(long.Speed * long.Duration, long.TriggerOverlaps, 1e-9)
-		assert.is_true(long.TriggerOverlaps > 20)
+		local long, longSkill = calc({ "Spark 20/0  1" }, "ElementalStormPlayer", approx, "100000% increased Skill Effect Duration", 2)
+		assert.are.equals(50, longSkill.skillData.instanceLimit)
+		assert.is_true(long.Speed * long.Duration > 50)
+		assert.are.equals(50, long.TriggerOverlaps)
 		assert.are.near(long.AverageDamage * 4 * long.TriggerOverlaps, long.TotalDPS, long.AverageDamage * 4e-9)
 	end)
 
