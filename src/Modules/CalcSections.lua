@@ -1671,6 +1671,7 @@ return {
 		{ breakdown = "CullingStrike" },
 		{ modName = { "CullPercent", "CriticalCullPercent", cfg = "skill" } } ,
 	}, },
+	{ label = "Corrupted Blood", haveOutput = "CorruptedBloodApplied", { format = "{0:output:CorruptedBloodApplied}", { breakdown = "CorruptedBloodApplied" }, }, },
 	{ label = "Enemy Life Recovery", haveOutput = "EnemyLifeRegen", { format =  "{0:output:EnemyLifeRegen}%", { modName = "LifeRegen", modType = "INC", enemy = true }, }, },
 	{ label = "Enemy Mana Recovery", haveOutput = "EnemyManaRegen", { format =  "{0:output:EnemyManaRegen}%", { modName = "ManaRegen", modType = "INC", enemy = true }, }, },
 	{ label = "Enemy ES Recovery", haveOutput = "EnemyEnergyShieldRegen", { format =  "{0:output:EnemyEnergyShieldRegen}%", { modName = "EnergyShieldRegen", modType = "INC", enemy = true }, }, },

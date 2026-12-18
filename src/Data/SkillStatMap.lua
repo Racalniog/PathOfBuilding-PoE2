@@ -3538,6 +3538,17 @@ return function(mod, flag, skill)
 ["armour_break_physical_damage_%_dealt_as_armour_break"] = {
 	flag("Condition:CanArmourBreak", { type = "GlobalEffect", effectType = "Buff", effectName = "ArmourBreak" }),
 },
+-- 1.0 Corrupted Blood (Corrupting Cry): a flat AMOUNT added to each target (not a DoT); CalcOffence reads these three into the
+-- informational output CorruptedBloodApplied (Monster Power, Unique -50% final, 50% enemy Life cap), never into DPS (D-079h)
+["skill_corrupted_blood_amount_to_apply"] = {
+	skill("CorruptedBloodAmount", nil),
+},
+["corrupted_blood_is_multiplied_by_monster_power"] = {
+	skill("CorruptedBloodMultipliedByPower", true),
+},
+["support_corrupting_cry_corrupted_blood_inflicted_on_uniques_+%_final"] = {
+	skill("CorruptedBloodUniqueMore", nil),
+},
 -- Armour Break supports: a chance per hit to gain an Endurance Charge when the hit Fully Breaks Armour
 -- (CalcPerform approxCharges reads it from the skill's merged view under the enemy ArmourFullyBroken condition)
 ["surpassing_chance_%_to_gain_endurance_charge_per_monster_power_on_full_armour_break"] = { -- 1.0 stat: X% per Monster Power (CalcPerform approxCharges)

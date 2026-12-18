@@ -1128,26 +1128,34 @@ describe("TestSkills", function()
 		assert.are.equal(1000, skillData.ColdBonusMax)
 	end)
 
-	-- Pending: the upstream 1.0 export replaced Corrupted Cry's base_physical_damage_to_deal_per_minute with
-	-- skill_corrupted_blood_amount_to_apply ("Inflicts N Corrupted Blood"), which SkillStatMap does not map yet, so
-	-- Corrupting Cry deals no Corrupted Blood DPS (0 > 0 fails; the same on upstream's own tree). Re-enable once the
-	-- 1.0 Corrupted Blood debuff is modelled (see Bloodbarrier's "% of maximum life" Corrupted Blood in other.lua).
-	pending("Test corrupted blood config", function()
-		build.skillsTab:PasteSocketGroup("Seismic Cry 20/0  1\nCorrupting Cry I 1/0  1")
-		runCallback("OnFrame")
-		selectActiveSkillById(build.skillsTab.socketGroupList[#build.skillsTab.socketGroupList], "TriggeredCorruptingCryPlayer")
-
-		local baseCorruptingCryDps = build.calcsTab.mainOutput.CorruptingBloodDPS -- placeholder/input is 10
-
-		build.configTab.input.conditionCorruptingCryStages = 5
-		build.configTab:BuildModList()
-		runCallback("OnFrame")
-		assert.True(baseCorruptingCryDps > build.calcsTab.mainOutput.CorruptingBloodDPS)
-
-		build.configTab.input.conditionCorruptingCryStages = 100 -- test limit
-		build.configTab:BuildModList()
-		runCallback("OnFrame")
-		assert.True(baseCorruptingCryDps == build.calcsTab.mainOutput.CorruptingBloodDPS)
+	-- 1.0 Corrupted Blood is a flat amount added to the target (D-079h: informational CorruptedBloodApplied, not DPS). The old
+	-- stage-based CorruptingBloodDPS spec ("Test corrupted blood config", conditionCorruptingCryStages) modelled the pre-1.0 10-stage
+	-- Physical DoT, which the 1.0 gem no longer has, and is removed.
+	it("Corrupting Cry exposes the Corrupted Blood amount it applies (Monster Power, Unique malus, Life cap)", function()
+		local function applied(warcryLevel, config)
+			newBuild()
+			build.skillsTab:PasteSocketGroup("Seismic Cry " .. warcryLevel .. "/0  1\nCorrupting Cry I 1/0  1")
+			runCallback("OnFrame")
+			selectActiveSkillById(build.skillsTab.socketGroupList[#build.skillsTab.socketGroupList], "TriggeredCorruptingCryPlayer")
+			for k, v in pairs(config or {}) do build.configTab.input[k] = v end
+			build.configTab:BuildModList()
+			runCallback("OnFrame")
+			return build.calcsTab.mainOutput.CorruptedBloodApplied
+		end
+		local normal = { enemyIsBoss = "None", conditionEnemyRareOrUnique = false, enemyLevel = 84, monsterPower = 2 }
+		local base = applied(20, normal)
+		assert.is_not_nil(base)
+		assert.True(base > 0)
+		-- scales with the (inherited) gem level
+		assert.True(applied(10, normal) < base)
+		-- scales with Monster Power
+		assert.are.equals(base * 2, applied(20, { enemyIsBoss = "None", conditionEnemyRareOrUnique = false, enemyLevel = 84, monsterPower = 4 }))
+		-- Unique enemies take -50% (final)
+		assert.are.equals(base / 2, applied(20, { enemyIsBoss = "Boss", conditionEnemyRareOrUnique = false, enemyLevel = 84, monsterPower = 2 }))
+		-- capped at half the enemy's Life: a level 1 enemy cannot hold the full amount
+		local capped = applied(20, { enemyIsBoss = "None", conditionEnemyRareOrUnique = false, enemyLevel = 1, monsterPower = 2 })
+		assert.are.equals(data.monsterLifeTable[1] / 2, capped)
+		assert.True(capped < base)
 	end)
 
 	it("support-granted active skills inherit the linked active skill level", function()

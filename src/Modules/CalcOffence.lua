@@ -7120,6 +7120,26 @@ function calcs.offence(env, actor, activeSkill)
 			output["With" .. ailment .. "DPS"] = baseDPS
 		end
 	end
+	-- 1.0 Corrupted Blood (Corrupting Cry): informational only, not part of DPS (D-079h). The gem adds a flat amount to each target,
+	-- times Monster Power (the Power option, as the Armour Break / Enduring Impact consumers) when flagged, with the Unique "final" malus,
+	-- capped at half the enemy's maximum Life (the default Corrupted Blood cap).
+	-- ponytail: enemy Life is the level base (monsterLife), with no boss/rarity Life multiplier; no tick/consume model;
+	-- upgrade path = a real enemy Life stat, then a consume-on-Life-loss model.
+	if skillData.CorruptedBloodAmount and skillData.CorruptedBloodAmount > 0 then
+		local power = skillData.CorruptedBloodMultipliedByPower and (modDB:Override(nil, "MonsterPower") or modDB:Sum("BASE", nil, "MonsterPower")) or 1
+		local unique = enemyDB:Flag(nil, "Condition:Unique") and (1 + (skillData.CorruptedBloodUniqueMore or 0) / 100) or 1
+		local cap = monsterLife / 2
+		output.CorruptedBloodApplied = m_min(skillData.CorruptedBloodAmount * power * unique, cap)
+		if breakdown then
+			breakdown.CorruptedBloodApplied = {
+				s_format("%d ^8(gem amount)", skillData.CorruptedBloodAmount),
+				s_format("x %d ^8(Monster Power)", power),
+				s_format("x %.2f ^8(Unique enemy)", unique),
+				s_format("up to %d ^8(half the enemy's %d Life)", cap, monsterLife),
+				s_format("= %d", output.CorruptedBloodApplied),
+			}
+		end
+	end
 	if skillFlags.monsterExplode then
 		output.CombinedAvgToMonsterLife = output.CombinedAvg / monsterLife * 100
 	end
