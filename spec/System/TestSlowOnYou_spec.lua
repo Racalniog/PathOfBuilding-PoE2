@@ -38,6 +38,13 @@ describe("TestSlowOnYou", function()
 		assert.True(near(output.MovementSpeedMod, 0.775), "MovementSpeedMod: " .. tostring(output.MovementSpeedMod))
 	end)
 
+	it("sums increased and reduced Slowing Potency into one multiplier", function()
+		local output = setup({ slowedOnYouEffect = 30 }, "20% increased Slowing Potency of Debuffs on You\n25% reduced Slowing Potency of Debuffs on You")
+		-- slow 30 * (1 + 20/100 - 25/100) = 28.5 -> speed multiplier 0.715
+		assert.True(near(output.ActionSpeedMod, 0.715), "ActionSpeedMod: " .. tostring(output.ActionSpeedMod))
+		assert.True(near(output.MovementSpeedMod, 0.715), "MovementSpeedMod: " .. tostring(output.MovementSpeedMod))
+	end)
+
 	it("ignores the slow when unaffected by slows", function()
 		local output = setup({ slowedOnYouEffect = 30 }, "Your speed is unaffected by slows")
 		assert.are.equals(1, output.ActionSpeedMod)
