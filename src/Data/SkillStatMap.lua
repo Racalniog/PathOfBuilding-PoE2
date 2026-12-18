@@ -247,7 +247,7 @@ return function(mod, flag, skill)
 ["trigger_skills_refund_half_energy_spent_chance_%"] = {
 	mod("EnergyRefundChance", "BASE", nil),
 },
--- the most objects of a triggered skill alive at once (Elemental Storm; CalcOffence.lua, with approximations on)
+-- the most objects of a triggered skill alive at once (Elemental Storm; CalcOffence.lua, triggerOverlapsDuration)
 ["number_of_tornados_allowed"] = {
 	skill("instanceLimit", nil),
 },
@@ -258,23 +258,6 @@ return function(mod, flag, skill)
 -- Supports that grant a skill and trigger it on an event of the skill they support (CalcTriggers.lua, supportTrigger), only with
 -- Use approximations on. The granted skill's own "triggered by" chance names the event; the support's chance goes on the supported
 -- skill under "triggerChance:<granted skill's name>", which also marks it as the event source.
-["triggered_by_mana_flare_support_%"] = {
-	skill("supportTriggerChance", nil),
-	skill("supportTriggerOnCrit", nil),
-},
-["triggered_by_deadly_current_support"] = {
-	skill("supportTriggerChance", nil),
-	skill("supportTriggerOnShock", nil),
-	value = 100,
-},
-["triggered_by_grounding_shocks_support_on_shock_%"] = {
-	skill("supportTriggerChance", nil),
-	skill("supportTriggerOnShock", nil),
-},
-["triggered_by_support_fan_the_flames_%"] = {
-	skill("supportTriggerChance", nil),
-	skill("supportTriggerOnHitVsIgnited", nil),
-},
 ["chance_to_trigger_volcanic_eruption"] = {
 	skill("supportTriggerChance", nil),
 	skill("supportTriggerOnHitVsIgnited", nil),
@@ -284,10 +267,6 @@ return function(mod, flag, skill)
 	skill("supportTriggerChance", nil),
 	skill("supportTriggerOnIgnitedKill", nil),
 },
-["chance_to_trigger_living_lightning_on_lightning_damage_%"] = {
-	skill("supportTriggerChance", nil),
-	skill("supportTriggerOnLightningHit", nil),
-},
 ["supported_skill_triggers_living_lightning_on_dealing_lightning_damage"] = {
 	skill("triggerChance:Living Lightning", nil),
 	value = 100,
@@ -296,9 +275,6 @@ return function(mod, flag, skill)
 	skill("triggerChance:Mana Flare", nil),
 	mod("TriggeredSkillMod", "LIST", { mod = flag("TriggerOnCrit", { type = "SkillName", skillName = "Mana Flare" }) }),
 	value = 100,
-},
-["support_%_chance_to_trigger_deadly_current_on_shock"] = {
-	skill("triggerChance:Coursing Current", nil),
 },
 ["grounding_shocks_chance_%_to_create_orb_on_shocking_enemy"] = {
 	skill("triggerChance:Static Shocks", nil),
@@ -314,10 +290,6 @@ return function(mod, flag, skill)
 ["chance_to_trigger_fiery_death_on_ignited_enemy_death_%"] = {
 	skill("triggerChance:Fiery Death", nil),
 	mod("TriggeredSkillMod", "LIST", { mod = mod("TriggerChance", "BASE", nil, 0, 0, { type = "SkillName", skillName = "Fiery Death" }, { type = "ActorCondition", actor = "enemy", var = "Ignited" }) }),
-},
-["trigger_vicious_hex_explosion_when_curse_ends"] = {
-	skill("triggerChance:Doom Blast", nil),
-	value = 100,
 },
 ["cast_on_crit_gain_X_centienergy_per_monster_power_on_crit"] = {
 	skill("energyOnCrit", nil),
