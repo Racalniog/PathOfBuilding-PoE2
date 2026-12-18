@@ -89,4 +89,9 @@ describe("TestParserGaps", function()
 		assert.are.equals("Empowered", empowered[2].var)
 	end)
 
+	it("parses the 1.0 'additional Combo' wording onto the Practiced Combo consumer", function()
+		check("20% Chance to build an additional Combo on Hit", "ComboGainChanceInc", "BASE", 20)
+		check("50% chance to build an additional Combo on Hit", "ComboGainChanceInc", "BASE", 50)
+	end)
+
 end)

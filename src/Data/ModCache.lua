@@ -1712,7 +1712,7 @@ c["1% reduced Mana Cost of Skills per 10 Devotion"]={{[1]={[1]={actor="parent",d
 c["10 Life Regeneration per second"]={{[1]={flags=0,keywordFlags=0,name="LifeRegen",type="BASE",value=10}},nil}
 c["10 Life Regeneration per second per Socket filled"]={{[1]={[1]={type="Multiplier",var="RunesSocketedIn{SlotName}"},flags=0,keywordFlags=0,name="LifeRegen",type="BASE",value=10}},nil}
 c["10 Life gained when you Block"]={{[1]={flags=0,keywordFlags=0,name="LifeOnBlock",type="BASE",value=10}},nil}
-c["10% Chance to build an additional Combo on Hit"]={{}," to build an additional Combo  "}
+c["10% Chance to build an additional Combo on Hit"]={{[1]={flags=0,keywordFlags=0,name="ComboGainChanceInc",type="BASE",value=10}},nil}
 c["10% Global chance to Blind Enemies on Hit"]={{[1]={[1]={type="Global"},flags=0,keywordFlags=0,name="BlindChance",type="BASE",value=10}},"%  chance  "}
 c["10% Surpassing Chance to create an additional Fissure"]={{[1]={[1]={skillType=164,type="SkillType"},flags=0,keywordFlags=0,name="FissureCount",type="BASE",value=0.1}},nil}
 c["10% Surpassing chance for Shapeshift Slam Skills you use yourself to cause an Aftershock"]={{[1]={[1]={skillType=93,type="SkillType"},[2]={skillType=157,type="SkillType"},flags=0,keywordFlags=0,name="AftershockChance",type="BASE",value=10}},nil}
@@ -3112,7 +3112,7 @@ c["20"]={{}," "}
 c["20 Life Regeneration per second"]={{[1]={flags=0,keywordFlags=0,name="LifeRegen",type="BASE",value=20}},nil}
 c["20 Life gained on Kill per Frenzy Charge"]={{[1]={[1]={type="Condition",var="KilledRecently"},[2]={type="Multiplier",var="FrenzyCharge"},flags=0,keywordFlags=0,name="Life",type="BASE",value=20}},"  gained   "}
 c["20 to 30 Physical Thorns damage"]={{[1]={flags=32,keywordFlags=0,name="PhysicalMin",type="BASE",value=20},[2]={flags=32,keywordFlags=0,name="PhysicalMax",type="BASE",value=30}},nil}
-c["20% Chance to build an additional Combo on Hit"]={{}," to build an additional Combo  "}
+c["20% Chance to build an additional Combo on Hit"]={{[1]={flags=0,keywordFlags=0,name="ComboGainChanceInc",type="BASE",value=20}},nil}
 c["20% Life Recovery from Flasks also applies to Runic Ward"]={{[1]={flags=0,keywordFlags=0,name="LifeFlaskRecoveryAppliesToWard",type="BASE",value=20}},nil}
 c["20% Surpassing Chance to create an additional Fissure"]={{[1]={[1]={skillType=164,type="SkillType"},flags=0,keywordFlags=0,name="FissureCount",type="BASE",value=0.2}},nil}
 c["20% Surpassing chance for Mace Slam Skills you use yourself to cause an Aftershock"]={{[1]={[1]={skillType=93,type="SkillType"},flags=1048576,keywordFlags=0,name="AftershockChance",type="BASE",value=20}},nil}
@@ -4105,7 +4105,7 @@ c["30% chance to Pierce an Enemy"]={{[1]={flags=0,keywordFlags=0,name="PierceCha
 c["30% chance to Poison on Hit"]={{[1]={flags=0,keywordFlags=0,name="PoisonChance",type="BASE",value=30}},nil}
 c["30% chance to Poison on Hit with Attacks"]={{[1]={flags=0,keywordFlags=65536,name="PoisonChance",type="BASE",value=30}},nil}
 c["30% chance to Shock"]={{[1]={flags=0,keywordFlags=0,name="EnemyShockChance",type="BASE",value=30}},nil}
-c["30% chance to build an additional Combo on Hit"]={{}," to build an additional Combo  "}
+c["30% chance to build an additional Combo on Hit"]={{[1]={flags=0,keywordFlags=0,name="ComboGainChanceInc",type="BASE",value=30}},nil}
 c["30% chance to gain a Frenzy Charge on kill"]={{[1]={flags=0,keywordFlags=0,name="FrenzyChargeOnKillChance",type="BASE",value=30}},nil}
 c["30% chance to gain a Power Charge on kill"]={{[1]={flags=0,keywordFlags=0,name="PowerChargeOnKillChance",type="BASE",value=30}},nil}
 c["30% chance to gain a Power Charge when you Stun"]={nil,"a Power Charge when you Stun "}
@@ -4392,7 +4392,7 @@ c["33% Chance to gain a charge when you kill an enemy"]={nil,"a charge  "}
 c["33% chance for Recouped Life or Mana to have 1000% increased Recoup Speed"]={{[1]={flags=0,keywordFlags=0,name="Life",type="BASE",value=33}}," for Recouped  or Mana to have 1000% increased Recoup Speed "}
 c["33% chance to Aggravate Bleeding on Hit"]={{[1]={[1]={type="Condition",var="{Hand}Attack"},flags=0,keywordFlags=0,name="AggravateBleedOnHitChance",type="BASE",value=33}},nil}
 c["33% chance to avoid Projectiles"]={{[1]={flags=0,keywordFlags=0,name="AvoidProjectilesChance",type="BASE",value=33}},nil}
-c["33% chance to build an additional Combo on Hit"]={{}," to build an additional Combo  "}
+c["33% chance to build an additional Combo on Hit"]={{[1]={flags=0,keywordFlags=0,name="ComboGainChanceInc",type="BASE",value=33}},nil}
 c["33% chance to gain a Frenzy Charge on kill"]={{[1]={flags=0,keywordFlags=0,name="FrenzyChargeOnKillChance",type="BASE",value=33}},nil}
 c["33% increased Attack Damage against Bleeding Enemies"]={{[1]={[1]={actor="enemy",type="ActorCondition",var="Bleeding"},flags=1,keywordFlags=0,name="Damage",type="INC",value=33}},nil}
 c["33% increased Attack Speed while Ignited"]={{[1]={[1]={type="Condition",var="Ignited"},flags=1,keywordFlags=0,name="Speed",type="INC",value=33}},nil}
@@ -4857,7 +4857,7 @@ c["45 to 90 added Physical Thorns damage per Runic Plate"]={{[1]={[1]={type="Mul
 c["45% Surpassing Chance to gain a Puppet Master stack whenever you use a Command Skill"]={{},"% Surpassing Chance to gain a Puppet Master stack whenever you use a Command Skill "}
 c["45% additional Physical Damage Reduction during Effect"]={{[1]={[1]={type="Condition",var="UsingFlask"},flags=0,keywordFlags=0,name="PhysicalDamageReduction",type="BASE",value=45}},nil}
 c["45% chance to Blind Enemies on Critical Hit"]={{}," to Blind Enemies "}
-c["45% chance to build an additional Combo on Hit"]={{}," to build an additional Combo  "}
+c["45% chance to build an additional Combo on Hit"]={{[1]={flags=0,keywordFlags=0,name="ComboGainChanceInc",type="BASE",value=45}},nil}
 c["45% faster start of Energy Shield Recharge"]={{[1]={flags=0,keywordFlags=0,name="EnergyShieldRechargeFaster",type="INC",value=45}},nil}
 c["45% increased Archon Buff duration"]={{[1]={flags=0,keywordFlags=0,name="ArchonDuration",type="INC",value=45}},nil}
 c["45% increased Area Damage"]={{[1]={flags=512,keywordFlags=0,name="Damage",type="INC",value=45}},nil}
@@ -4915,7 +4915,7 @@ c["5 Maximum Void Charges"]={{[1]={flags=0,keywordFlags=0,name="FlaskCharges",ty
 c["5 to 10 Added Attack Fire Damage per 25 Strength"]={{[1]={[1]={div=25,stat="Str",type="PerStat"},flags=0,keywordFlags=65536,name="FireMin",type="BASE",value=5},[2]={[1]={div=25,stat="Str",type="PerStat"},flags=0,keywordFlags=65536,name="FireMax",type="BASE",value=10}},nil}
 c["5 to 10 Physical Thorns damage"]={{[1]={flags=32,keywordFlags=0,name="PhysicalMin",type="BASE",value=5},[2]={flags=32,keywordFlags=0,name="PhysicalMax",type="BASE",value=10}},nil}
 c["5 to 9 Physical Thorns damage"]={{[1]={flags=32,keywordFlags=0,name="PhysicalMin",type="BASE",value=5},[2]={flags=32,keywordFlags=0,name="PhysicalMax",type="BASE",value=9}},nil}
-c["5% Chance to build an additional Combo on Hit"]={{}," to build an additional Combo  "}
+c["5% Chance to build an additional Combo on Hit"]={{[1]={flags=0,keywordFlags=0,name="ComboGainChanceInc",type="BASE",value=5}},nil}
 c["5% Surpassing chance for Slam Skills to cause an Aftershock"]={{[1]={[1]={skillType=93,type="SkillType"},flags=0,keywordFlags=0,name="AftershockChance",type="BASE",value=5}},nil}
 c["5% Surpassing chance for Slam Skills you use yourself to cause an Aftershock"]={{[1]={[1]={skillType=93,type="SkillType"},flags=0,keywordFlags=0,name="AftershockChance",type="BASE",value=5}},nil}
 c["5% Surpassing chance per monster Power for Freeze you inflict to be Consumable +1 time before being removed"]={{},"% Surpassing chance per monster Power for Freeze you inflict to be Consumable +1 time before being removed "}
