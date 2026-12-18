@@ -4245,3 +4245,26 @@ checks all four wordings -> `AftershockChance` BASE + tags). Smoke: `TestParserO
   build (non-slam builds Spark/Shield Charge run >200s). recoveryRate already scores
   RemnantWardRecovery (gated on Condition:UseApproximations, which the test sets).
 - **Evidence**: single-spec remnant run = 1 success / 0 failures (82.7s); bisect + Run A above.
+
+
+## D-079 — review fixes on phase-g-followup (D-073/D-076 follow-ups)
+
+- **Contingency Plan (D-076 bug)**: `contingency_plan_additional_traps_to_attempt_to_throw` and
+  `contingency_plan_additional_max_number_of_active_traps` were plain mods in the statMap of
+  Contingency Plan, a Buff skill, so they landed on Contingency Plan's own modList and never
+  reached a trap skill (probe: Cluster Trap + Contingency Plan, ActiveTrapLimit stayed 5). Now
+  `GlobalEffect` Buff (`effectName = "Contingency Plan"`, unscalable): Cluster Trap's limit goes
+  5 -> 9. Ponytail: treated as a permanent buff (PoB convention); the real buff lasts 6 s and spends a
+  cooldown use per trap. Spec: TestShadowTrapUmbrellaMerge "applies Contingency Plan's trap-limit buff".
+- **Still open**: `TrapThrowCount` is never consumed for 1.0 Cluster Trap: `skillFlags.trap` is not
+  set for ClusterTrapPlayer/ClusterTrapThrowPlayer under the D-071 weapon model, so the
+  `if skillFlags.trap` throw-count block never runs. The +1 trap throw is mapped but has no effect yet.
+- **TestImpale (D-073)**: the cannot_impale test pasted `skillId:BladeVortexPlayer 1/0  1` (no gem
+  name), which PasteSocketGroup ignores, and asserted 0 impale chance on the default Punch with no
+  impale source, so it could not fail. Made pending with the same statSet blocker as cannot_extract_impale.
+- **CalcOffence cleanup (D-073)**: removed the pass-loop `ImpaleExplosionDPS` assignment (always
+  overwritten by the post-combine explosion block) and its combineStat, and the stale
+  `combineStat("ImpaleStoredDamage")` (stat no longer produced).
+- **Noted, not changed**: CalcDefence still uses the PoE1 enemy impale model (`ImpaleStoredDamageBase`
+  0.1); D-075 writes `Settings.xml` to the shared `%TEMP%` root (generic file name; a dedicated subfolder
+  would be cleaner, needs a headless mkdir).

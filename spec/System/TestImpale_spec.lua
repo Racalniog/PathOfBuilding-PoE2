@@ -36,8 +36,10 @@ describe("TestImpale", function()
 	end)
 
 	it("maps cannot_impale so a skill that cannot impale inflicts no impale chance", function()
-		local output = setup(nil, { }, "skillId:BladeVortexPlayer 1/0  1")
-		assert.are.equals(0, output.ImpaleChance)
+		-- review fix: the old body pasted "skillId:BladeVortexPlayer 1/0  1" (no gem name, so PasteSocketGroup
+		-- ignored it) and asserted 0 impale chance on the default Punch with no impale source: it could not fail.
+		-- Same statSet blocker as cannot_extract_impale above (D-073).
+		pending("gem statList flag application blocked on statSet architecture (D-073)")
 	end)
 
 	it("treats an explicit stack config of 0 as no stacks", function()

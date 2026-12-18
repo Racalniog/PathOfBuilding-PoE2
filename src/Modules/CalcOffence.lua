@@ -6712,9 +6712,6 @@ function calcs.offence(env, actor, activeSkill)
 			-- not modelled - the share approximation dominates). Phase 6: calibrate in game.
 			local explosionShare = enemyDB:GetCondition("Poisoned") and enemyDB:Sum("BASE", cfg, "ImpaleExplosionShare") or 0
 			output.ImpaleExplosionDamage = impaleStoredTotal * explosionShare / 100
-			-- ponytail: explosion DPS approximates explosions-per-second with the inflictor's impale rate;
-			-- F1b credits the extracting skill's own extraction rate.
-			output.ImpaleExplosionDPS = output.ImpaleExplosionDamage * output.ImpalesPerSecond
 			if breakdown then
 				breakdown.ImpaleStoredPerImpale = {}
 				t_insert(breakdown.ImpaleStoredPerImpale, s_format("%.1f ^8(average physical hit)", output.PhysicalStoredCombinedAvg))
@@ -6752,7 +6749,6 @@ function calcs.offence(env, actor, activeSkill)
 		combineStat("FreezeChance", "AVERAGE")
 		combineStat("FreezeDurationMod", "AVERAGE")
 		combineStat("ImpaleChance", "AVERAGE")
-		combineStat("ImpaleStoredDamage", "AVERAGE")
 		-- F1a: merge the 1.0 impale stats to the top level; ImpaleModifier is the constant 1
 		-- (stored damage is modelled separately), so the PoE1 chance-weighted merge is gone.
 		if skillFlags.impale then
@@ -6761,7 +6757,6 @@ function calcs.offence(env, actor, activeSkill)
 			combineStat("ImpaleStoredPerImpale", "AVERAGE")
 			combineStat("ImpalesPerSecond", "DPS")
 			combineStat("ImpaleExplosionDamage", "DPS")
-			combineStat("ImpaleExplosionDPS", "DPS")
 			output.ImpaleModifier = 1
 		end
 	end

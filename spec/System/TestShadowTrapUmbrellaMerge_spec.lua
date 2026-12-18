@@ -31,4 +31,17 @@ describe("TestShadowTrapUmbrellaMerge", function()
 		assert.equal(250, as.skillModList:Sum("MORE", nil, "ImpaleEffect"))
 		assert.equal(0, build.calcsTab.mainEnv.player.activeSkillList[2].skillModList:Sum("MORE", nil, "ImpaleEffect"))
 	end)
+
+	it("applies Contingency Plan's trap-limit buff to the trap skill (D-076 review fix)", function()
+		local function trapLimit(withPlan)
+			newBuild()
+			build.skillsTab:PasteSocketGroup("Cluster Trap 20/20  1")
+			if withPlan then build.skillsTab:PasteSocketGroup("Contingency Plan 20/0  1") end
+			build.buildFlag = true
+			runCallback("OnFrame")
+			return build.calcsTab.mainOutput.ActiveTrapLimit
+		end
+		-- the buff's +4 active traps reaches the trap skill, not only Contingency Plan's own modList
+		assert.are.equals(trapLimit(false) + 4, trapLimit(true))
+	end)
 end)

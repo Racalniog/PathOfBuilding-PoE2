@@ -2807,12 +2807,14 @@ return function(mod, flag, skill)
 ["number_of_additional_traps_to_throw"] = {
 	mod("TrapThrowCount", "BASE", nil)
 },
--- Contingency Plan constantStats: +1 trap throw / +4 active-trap cap (gem-specific names for the generic trap mods)
+-- Contingency Plan is a Buff skill: its +1 trap throw / +4 active-trap cap apply to your trap skills via the buff,
+-- not to Contingency Plan itself. ponytail: treated as a permanent buff (PoB buff convention); the real buff lasts
+-- 6s and spends a cooldown use per trap thrown. Upgrade path: uptime config.
 ["contingency_plan_additional_traps_to_attempt_to_throw"] = {
-	mod("TrapThrowCount", "BASE", nil),
+	mod("TrapThrowCount", "BASE", nil, 0, 0, { type = "GlobalEffect", effectType = "Buff", effectName = "Contingency Plan", unscalable = true }),
 },
 ["contingency_plan_additional_max_number_of_active_traps"] = {
-	mod("ActiveTrapLimit", "BASE", nil),
+	mod("ActiveTrapLimit", "BASE", nil, 0, 0, { type = "GlobalEffect", effectType = "Buff", effectName = "Contingency Plan", unscalable = true }),
 },
 -- Mine
 ["number_of_additional_remote_mines_allowed"] = {
