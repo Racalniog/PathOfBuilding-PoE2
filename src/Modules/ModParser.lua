@@ -5272,6 +5272,12 @@ local specialModList = {
 	["projectiles pierce enemies with fully broken armour"] = { mod("PierceCount", "BASE", 1, { type = "Condition", var = "ArmourFullyBroken" }) },
 	["projectiles pierce (%d+) targets?"] = function(num) return { mod("PierceCount", "BASE", num) } end,
 	["projectiles pierce (%d+) additional targets?"] = function(num) return { mod("PierceCount", "BASE", num) } end,
+	-- D-077/G6: these lines mention projectiles but were swallowed by the generic projectile(s) -> ProjectileCount keyword (wrongly adding projectiles)
+	["(%d+)%% chance for projectiles to pierce enemies within (%d+)m distance of you"] = function(num, _, dist) return { mod("PierceChance", "BASE", num, { type = "MultiplierThreshold", var = "enemyDistance", threshold = tonumber(dist) * 10, upper = true }) } end,
+	["(%d+)%% chance to double projectiles of merging skills"] = function(num) return { mod("ProjectileCount", "MORE", num, { type = "SkillType", skillType = SkillType.Merging }) } end, -- expected value of a chance to double
+	["projectiles have (%d+)%% chance for an additional projectile when forking.*"] = function() return { }, "chance for an additional projectile when forking" end, -- no stat models fork-added projectiles; stays a visible gap
+	["(%d+)%% reduced projectile range"] = function() return { }, "projectile range" end, -- no ProjectileRange stat
+	["(%d+)%% increased projectile range"] = function() return { }, "projectile range" end,
 	["%+(%d+)%% surpassing chance to pierce a target"] = function(num) return { mod("PierceChance", "BASE", num) } end,
 	["projectiles pierce (%d+) additional targets while you have phasing"] = function(num) return { mod("PierceCount", "BASE", num, { type = "Condition", var = "Phasing" }) } end,
 	["projectiles pierce all targets while you have phasing"] = { flag("PierceAllTargets", { type = "Condition", var = "Phasing" }) },

@@ -2967,7 +2967,7 @@ c["18% chance for Spell Skills to fire 2 additional Projectiles"]={{[1]={flags=2
 c["18% chance to Maim on Hit"]={{}," to Maim  "}
 c["18% chance to Shock"]={{[1]={flags=0,keywordFlags=0,name="EnemyShockChance",type="BASE",value=18}},nil}
 c["18% chance to Sunder Fully Broken Armour on hit"]={{[1]={[1]={includeTransfigured=true,skillName="Sunder",type="SkillName"},flags=4,keywordFlags=0,name="Armour",type="BASE",value=18}}," toFully Broken   "}
-c["18% chance to double Projectiles of Merging Skills"]={{[1]={flags=0,keywordFlags=0,name="ProjectileCount",type="BASE",value=18}}," to double  of Merging Skills "}
+c["18% chance to double Projectiles of Merging Skills"]={{[1]={[1]={skillType=333,type="SkillType"},flags=0,keywordFlags=0,name="ProjectileCount",type="MORE",value=18}},nil}
 c["18% chance when you Reload a Crossbow to be immediate"]={{[1]={flags=0,keywordFlags=0,name="InstantReloadChance",type="BASE",value=18}},nil}
 c["18% increased Area of Effect for Attacks"]={{[1]={flags=1,keywordFlags=0,name="AreaOfEffect",type="INC",value=18}},nil}
 c["18% increased Area of Effect if you've Killed Recently"]={{[1]={[1]={type="Condition",var="KilledRecently"},flags=0,keywordFlags=0,name="AreaOfEffect",type="INC",value=18}},nil}
@@ -3636,7 +3636,7 @@ c["25% chance for Attacks to Maim on Hit against Poisoned Enemies"]={{},"  to Ma
 c["25% chance for Attacks to Maim on Hit against Poisoned Enemies 25% increased Magnitude of Poison you inflict"]={{[1]={[1]={actor="enemy",type="ActorCondition",var="Poisoned"},flags=1,keywordFlags=2097152,name="AilmentMagnitude",type="BASE",value=25}},"  to Maim on Hit  25% increased  "}
 c["25% chance for Damage of Enemies Hitting you to be Unlucky"]={{[1]={flags=0,keywordFlags=0,name="Damage",type="BASE",value=25}}," for  of Enemies Hitting you to be Unlucky "}
 c["25% chance for Lightning Damage with Hits to be Lucky"]={{[1]={flags=0,keywordFlags=0,name="LightningLuckyHitsChance",type="BASE",value=25}},nil}
-c["25% chance for Projectiles to Pierce Enemies within 3m distance of you"]={{[1]={flags=0,keywordFlags=0,name="ProjectileCount",type="BASE",value=25}}," for  to Pierce Enemies within 3m distance of you "}
+c["25% chance for Projectiles to Pierce Enemies within 3m distance of you"]={{[1]={[1]={threshold=30,type="MultiplierThreshold",upper=true,var="enemyDistance"},flags=0,keywordFlags=0,name="PierceChance",type="BASE",value=25}},nil}
 c["25% chance for Skills to retain 40% of Glory on use"]={{}," for Skills to retain 40% of Glory on use "}
 c["25% chance for Slam Skills to create Jagged Ground"]={{}," for Slam Skills to create Jagged Ground "}
 c["25% chance for Slam Skills to create Jagged Ground 172% increased Physical Damage"]={{[1]={flags=0,keywordFlags=0,name="PhysicalDamage",type="BASE",value=25}}," for Slam Skills to create Jagged Ground 172% increased  "}
@@ -5056,7 +5056,7 @@ c["5% reduced effect of Curses on you"]={{[1]={flags=0,keywordFlags=0,name="Curs
 c["5% reduced maximum Life"]={{[1]={flags=0,keywordFlags=0,name="Life",type="INC",value=-5}},nil}
 c["50 Chaos Damage taken per second"]={{[1]={flags=0,keywordFlags=0,name="ChaosDegen",type="BASE",value=50}},nil}
 c["50 to 100 added Physical Thorns damage per Runic Plate"]={{[1]={[1]={type="Multiplier",var="RunicPlate"},flags=32,keywordFlags=0,name="PhysicalMin",type="BASE",value=50},[2]={[1]={type="Multiplier",var="RunicPlate"},flags=32,keywordFlags=0,name="PhysicalMax",type="BASE",value=100}},nil}
-c["50% chance for Projectiles to Pierce Enemies within 3m distance of you"]={{[1]={flags=0,keywordFlags=0,name="ProjectileCount",type="BASE",value=50}}," for  to Pierce Enemies within 3m distance of you "}
+c["50% chance for Projectiles to Pierce Enemies within 3m distance of you"]={{[1]={[1]={threshold=30,type="MultiplierThreshold",upper=true,var="enemyDistance"},flags=0,keywordFlags=0,name="PierceChance",type="BASE",value=50}},nil}
 c["50% chance for Spell Skills to fire 2 additional Projectiles"]={{[1]={flags=2,keywordFlags=0,name="TwoAdditionalProjectilesChance",type="BASE",value=50}},nil}
 c["50% chance to Avoid Death from Hits"]={{[1]={[1]={type="Condition",var="UseApproximations"},flags=0,keywordFlags=0,name="AvoidDeathFromHitsChance",type="BASE",value=50}},nil}
 c["50% chance to Avoid being Chilled"]={{[1]={flags=0,keywordFlags=0,name="AvoidChill",type="BASE",value=50}},nil}
@@ -5296,7 +5296,7 @@ c["50% reduced Magnitude of Ignite on you"]={{[1]={flags=0,keywordFlags=0,name="
 c["50% reduced Mana Regeneration Rate"]={{[1]={flags=0,keywordFlags=0,name="ManaRegen",type="INC",value=-50}},nil}
 c["50% reduced Poison Duration on you"]={{[1]={flags=0,keywordFlags=0,name="SelfPoisonDuration",type="INC",value=-50}},nil}
 c["50% reduced Presence Area of Effect"]={{[1]={flags=0,keywordFlags=0,name="PresenceArea",type="INC",value=-50}},nil}
-c["50% reduced Projectile Range"]={{[1]={flags=0,keywordFlags=0,name="ProjectileCount",type="INC",value=-50}},"  Range "}
+c["50% reduced Projectile Range"]={{},"projectile range"}
 c["50% reduced Recovery rate"]={{[1]={flags=0,keywordFlags=0,name="FlaskRecoveryRate",type="INC",value=-50}},nil}
 c["50% reduced Reload speed"]={{[1]={flags=1,keywordFlags=0,name="ReloadSpeed",type="INC",value=-50}},nil}
 c["50% reduced Shock duration on you"]={{[1]={flags=0,keywordFlags=0,name="SelfShockDuration",type="INC",value=-50}},nil}
@@ -9324,9 +9324,9 @@ c["Projectiles from Dagger Skills can Chain from any number of Bleeding targets"
 c["Projectiles from Spells Chain +1 times"]={{[1]={flags=1026,keywordFlags=0,name="ChainCountMax",type="BASE",value=1}},nil}
 c["Projectiles from Spells Fork"]={{[1]={flags=1026,keywordFlags=0,name="ForkOnce",type="FLAG",value=true},[2]={flags=1026,keywordFlags=0,name="ForkCountMax",type="BASE",value=1}},nil}
 c["Projectiles from Spells cannot Pierce"]={{[1]={flags=2,keywordFlags=0,name="CannotPierce",type="FLAG",value=true}},nil}
-c["Projectiles have 10% chance for an additional Projectile when Forking per 10 Tribute"]={{[1]={[1]={actor="parent",div=10,stat="Tribute",type="PerStat"},flags=1024,keywordFlags=0,name="ProjectileCount",type="BASE",value=10}}," for an additional  when Forking  "}
+c["Projectiles have 10% chance for an additional Projectile when Forking per 10 Tribute"]={{},"chance for an additional projectile when forking"}
 c["Projectiles have 10% chance to Chain an additional time from terrain"]={{[1]={flags=1024,keywordFlags=0,name="TerrainChainChance",type="BASE",value=10}},nil}
-c["Projectiles have 13% chance for an additional Projectile when Forking"]={{[1]={flags=1024,keywordFlags=0,name="ProjectileCount",type="BASE",value=13}}," for an additional  when Forking "}
+c["Projectiles have 13% chance for an additional Projectile when Forking"]={{},"chance for an additional projectile when forking"}
 c["Projectiles have 13% chance to Chain an additional time from terrain"]={{[1]={flags=1024,keywordFlags=0,name="TerrainChainChance",type="BASE",value=13}},nil}
 c["Projectiles have 15% chance to Chain an additional time from terrain"]={{[1]={flags=1024,keywordFlags=0,name="TerrainChainChance",type="BASE",value=15}},nil}
 c["Projectiles have 16% chance to Chain an additional time from terrain"]={{[1]={flags=1024,keywordFlags=0,name="TerrainChainChance",type="BASE",value=16}},nil}
@@ -9336,7 +9336,7 @@ c["Projectiles have 18% chance to Shock"]={{[1]={flags=1024,keywordFlags=0,name=
 c["Projectiles have 20% chance to Chain an additional time from terrain"]={{[1]={flags=1024,keywordFlags=0,name="TerrainChainChance",type="BASE",value=20}},nil}
 c["Projectiles have 22% increased Critical Damage Bonus against Enemies within 2m"]={{[1]={[1]={threshold=20,type="MultiplierThreshold",upper=true,var="enemyDistance"},flags=1024,keywordFlags=0,name="CritMultiplier",type="INC",value=22}},nil}
 c["Projectiles have 22% increased Critical Hit Chance against Enemies further than 6m"]={{[1]={[1]={threshold=60,type="MultiplierThreshold",var="enemyDistance"},flags=1024,keywordFlags=0,name="CritChance",type="INC",value=22}},nil}
-c["Projectiles have 25% chance for an additional Projectile when Forking"]={{[1]={flags=1024,keywordFlags=0,name="ProjectileCount",type="BASE",value=25}}," for an additional  when Forking "}
+c["Projectiles have 25% chance for an additional Projectile when Forking"]={{},"chance for an additional projectile when forking"}
 c["Projectiles have 25% chance to Fork if you've dealt a Melee Hit in the past eight seconds"]={{}," to Fork  "}
 c["Projectiles have 25% increased Critical Damage Bonus against Enemies further than 6m"]={{[1]={[1]={threshold=60,type="MultiplierThreshold",var="enemyDistance"},flags=1024,keywordFlags=0,name="CritMultiplier",type="INC",value=25}},nil}
 c["Projectiles have 25% increased Critical Damage Bonus against Enemies within 2m"]={{[1]={[1]={threshold=20,type="MultiplierThreshold",upper=true,var="enemyDistance"},flags=1024,keywordFlags=0,name="CritMultiplier",type="INC",value=25}},nil}
@@ -9347,20 +9347,20 @@ c["Projectiles have 33% chance to Chain an additional time from terrain"]={{[1]=
 c["Projectiles have 33% increased Critical Damage Bonus against Enemies within 2m"]={{[1]={[1]={threshold=20,type="MultiplierThreshold",upper=true,var="enemyDistance"},flags=1024,keywordFlags=0,name="CritMultiplier",type="INC",value=33}},nil}
 c["Projectiles have 4% chance to Chain an additional time from terrain"]={{[1]={flags=1024,keywordFlags=0,name="TerrainChainChance",type="BASE",value=4}},nil}
 c["Projectiles have 40% additional chance to Chain"]={{}," to Chain "}
-c["Projectiles have 45% chance for an additional Projectile when Forking"]={{[1]={flags=1024,keywordFlags=0,name="ProjectileCount",type="BASE",value=45}}," for an additional  when Forking "}
+c["Projectiles have 45% chance for an additional Projectile when Forking"]={{},"chance for an additional projectile when forking"}
 c["Projectiles have 5% chance to Chain an additional time from terrain"]={{[1]={flags=1024,keywordFlags=0,name="TerrainChainChance",type="BASE",value=5}},nil}
 c["Projectiles have 50% additional chance to Chain"]={{}," to Chain "}
 c["Projectiles have 50% additional chance to Chain Targets can be affected by +1 of your Poisons at the same time"]={{}," to Chain Targets can be affected by +1 of your Poisons at the same time "}
-c["Projectiles have 50% chance for an additional Projectile when Forking"]={{[1]={flags=1024,keywordFlags=0,name="ProjectileCount",type="BASE",value=50}}," for an additional  when Forking "}
-c["Projectiles have 50% chance for an additional Projectile when Forking 25% increased Critical Damage Bonus"]={{[1]={flags=1024,keywordFlags=0,name="ProjectileCount",type="BASE",value=50}}," for an additional  when Forking 25% increased Critical Damage Bonus "}
-c["Projectiles have 50% chance for an additional Projectile when Forking Projectiles have 20% chance to Chain an additional time from terrain"]={{[1]={flags=1024,keywordFlags=0,name="ProjectileCount",type="BASE",value=50}}," for an additional  when Forking Projectiles have 20% chance to Chain an additional time from terrain "}
+c["Projectiles have 50% chance for an additional Projectile when Forking"]={{},"chance for an additional projectile when forking"}
+c["Projectiles have 50% chance for an additional Projectile when Forking 25% increased Critical Damage Bonus"]={{},"chance for an additional projectile when forking"}
+c["Projectiles have 50% chance for an additional Projectile when Forking Projectiles have 20% chance to Chain an additional time from terrain"]={{},"chance for an additional projectile when forking"}
 c["Projectiles have 50% increased Critical Damage Bonus against Enemies further than 6m"]={{[1]={[1]={threshold=60,type="MultiplierThreshold",var="enemyDistance"},flags=1024,keywordFlags=0,name="CritMultiplier",type="INC",value=50}},nil}
 c["Projectiles have 50% increased Critical Damage Bonus against Enemies within 2m"]={{[1]={[1]={threshold=20,type="MultiplierThreshold",upper=true,var="enemyDistance"},flags=1024,keywordFlags=0,name="CritMultiplier",type="INC",value=50}},nil}
 c["Projectiles have 53% increased Critical Hit chance for each time they have Pierced"]={{[1]={[1]={stat="PiercedCount",type="PerStat"},[2]={skillType=3,type="SkillType"},flags=0,keywordFlags=0,name="CritChance",type="INC",value=53}},nil}
 c["Projectiles have 6% chance to Chain an additional time from terrain"]={{[1]={flags=1024,keywordFlags=0,name="TerrainChainChance",type="BASE",value=6}},nil}
 c["Projectiles have 63% chance to Fork if you've dealt a Melee Hit in the past eight seconds"]={{}," to Fork  "}
 c["Projectiles have 64% increased Critical Hit chance for each time they have Pierced"]={{[1]={[1]={stat="PiercedCount",type="PerStat"},[2]={skillType=3,type="SkillType"},flags=0,keywordFlags=0,name="CritChance",type="INC",value=64}},nil}
-c["Projectiles have 75% chance for an additional Projectile when Forking"]={{[1]={flags=1024,keywordFlags=0,name="ProjectileCount",type="BASE",value=75}}," for an additional  when Forking "}
+c["Projectiles have 75% chance for an additional Projectile when Forking"]={{},"chance for an additional projectile when forking"}
 c["Properties are doubled while in a Breach"]={{},"Properties are d while in a Breach "}
 c["Punishment has no Reservation if Cast as an Aura"]={{[1]={[1]={type="SkillId"},[2]={skillType=39,type="SkillType"},[3]={neg=true,skillType=109,type="SkillType"},flags=0,keywordFlags=0,name="SkillData",type="LIST",value={key="manaReservationFlat",value=0}},[2]={[1]={type="SkillId"},[2]={skillType=39,type="SkillType"},[3]={neg=true,skillType=109,type="SkillType"},flags=0,keywordFlags=0,name="SkillData",type="LIST",value={key="lifeReservationFlat",value=0}},[3]={[1]={type="SkillId"},[2]={skillType=39,type="SkillType"},[3]={neg=true,skillType=109,type="SkillType"},flags=0,keywordFlags=0,name="SkillData",type="LIST",value={key="manaReservationPercent",value=0}},[4]={[1]={type="SkillId"},[2]={skillType=39,type="SkillType"},[3]={neg=true,skillType=109,type="SkillType"},flags=0,keywordFlags=0,name="SkillData",type="LIST",value={key="lifeReservationPercent",value=0}}},nil}
 c["Purifies on Killing Blow"]={nil,"Purifies on Killing Blow "}

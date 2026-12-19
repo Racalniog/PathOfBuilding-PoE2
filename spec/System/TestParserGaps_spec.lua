@@ -94,4 +94,25 @@ describe("TestParserGaps", function()
 		check("50% chance to build an additional Combo on Hit", "ComboGainChanceInc", "BASE", 50)
 	end)
 
+	it("does not turn projectile chance/range lines into ProjectileCount (D-077)", function()
+		local function none(line)
+			modLib.parseModCache[line] = nil
+			local list, extra = modLib.parseMod(line)
+			assert.are.equals(0, #list, line)
+			assert.is_truthy(extra, line) -- stays a visible gap
+		end
+		none("Projectiles have 13% chance for an additional Projectile when Forking")
+		none("Projectiles have 10% chance for an additional Projectile when Forking per 10 Tribute")
+		none("50% reduced Projectile Range")
+		local pierce = parse("50% chance for Projectiles to Pierce Enemies within 3m distance of you")
+		assert.are.equals("PierceChance", pierce[1].name)
+		assert.are.equals("BASE", pierce[1].type)
+		assert.are.equals(50, pierce[1].value)
+		assert.are.equals(30, pierce[1][1].threshold)
+		local merging = parse("18% chance to double Projectiles of Merging Skills")
+		assert.are.equals("ProjectileCount", merging[1].name)
+		assert.are.equals("MORE", merging[1].type)
+		assert.are.equals(18, merging[1].value)
+	end)
+
 end)
