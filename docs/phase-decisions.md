@@ -4418,3 +4418,17 @@ checks all four wordings -> `AftershockChance` BASE + tags). Smoke: `TestParserO
   on it. Phase R must settle it before the cluster trap run is trusted.
 - When the Impale stat gets wired the Cluster fixtures change and the baseline needs another deliberate update. The
   driver outside the repo still points at the old baseline/REPO.
+
+## D-079k — G6 misparse fix: projectile chance/range lines no longer give ProjectileCount (06a1d573b)
+
+- D-077's one live misparse class (the generic `projectile(s)` keyword over-matching) is fixed by four specific
+  `specialModList` rules placed before the generic one (left untouched). All 11 genuine hits were chance/range lines:
+  Forking "chance for an additional Projectile" (7 values + the per-Tribute variant) -> no mod, visible gap; "reduced /
+  increased Projectile Range" -> no mod (no ProjectileRange stat), visible gap; "chance for Projectiles to Pierce
+  Enemies within 3m" -> `PierceChance` BASE with an enemy-distance threshold tag (consumer CalcOffence ~1789);
+  "chance to double Projectiles of Merging Skills" -> `ProjectileCount` MORE N (SkillType Merging; expected-value
+  approximation, ponytail: the Dagger "double Projectiles" line ignores its chance, D-077 kept it).
+- ModCache: 12 entries edited in place (diff contains only them), re-parse check found zero mismatches; no full
+  regeneration. Census files were not regenerated (a refresh would settle the new gap count).
+- Specs: TestParserGaps 9/0/0 (the new case fails on the old parser); parser/item/offence/defence-parsing/gem-stat
+  specs and the gap selftest green. Fork-added projectiles and projectile range stay unmodelled.
