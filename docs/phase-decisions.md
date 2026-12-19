@@ -4392,3 +4392,29 @@ checks all four wordings -> `AftershockChance` BASE + tags). Smoke: `TestParserO
   (0.1228, same four drain steps); +10 Maximum Darkness 0.1379; with Embrace the Night 0.180 -> 0.1228 (before figures
   hand-calculated). Specs: TestShadowCompanions +2 (shown failing on the old code), TestNightguard/Defence/
   DefenceMechanics/Triggers green.
+
+## D-079j — Phase U close-out item 4: reload-check baseline moved into the repo and updated (65fa931fc)
+
+- Ran the reload-check on 91ee757da (8 fixtures, 6 distinct dumps; driver and old baseline outside the repo are
+  untouched; the new baseline is `docs/build-optimizer/reload-check/baseline.txt`). A state-by-state bisect
+  (7644bfd25 bit-identical to the old baseline -> ... -> HEAD) shows **every difference enters with the upstream 1.0
+  merge 4755d5a41**, except `ActiveTrapLimit` 0 -> 5 (43ddd6bee, the review fixes). None of today's decisions
+  (D-070..D-079i) changes any fixture dump. No unexplained fields; "Life/Str/EnemyCritChance" groups are inferred
+  from the gear/tree changes, not traced.
+- Classified groups (Cluster Trap): ActiveTrapLimit 15->5 and ActiveMineLimit 15->0 (intended), area 12->24 and
+  Impale/Bleed removals (1.0 data: rune Legacy of Edyrn's Tusks now gives Thorns; Impale support swaps to
+  `inflict_impale_X_times_on_hit`, unmapped, CALC-HIGH open), trap weapon model (D-071: dumped skill is the triggered
+  hit skill, Speed from the Mechanised Trap weapon, cooldown/cost stay on the throw skill), Darkness fields removed /
+  Nightguard fields added (upstream), SpiritUnreserved 0 -> -54 (tree node "Target: Cadigan's Forge" grants Leylines
+  and Remnants of Kalguur, 27 Spirit each). Lightning Arrow (0_5): DPS -65% because Rakiata's Flow now applies only to
+  Empowered skills (resistance multiplier 1.74 -> 0.58, probe-confirmed), plus bow base and tree-node changes.
+- **Decision (4b): keep the two 0_5 fixtures**, do not convert in place: they are the only coverage of the legacy 0_5
+  tree-load path (14 saved node ids missing) and the only Ranger/bow/Deadeye coverage; node ids changed meaning
+  between versions. Follow-up: add a new 1_0 Ranger/Lightning Arrow fixture and re-baseline deliberately.
+- **Open, important for the cluster-trap optimizer runs**: Cluster Trap `TotalDPS` is now 21x-43x higher than
+  before (rares 5,855 -> 100,690; uniques1 5,261 -> 226,827): Speed is the trap weapon's attack rate and neither the
+  8 s throw cooldown nor the trap limit bounds the dumped TotalDPS. This follows D-071 (upstream trap model) but it
+  is a modelling question whether TotalDPS should be per-throw-limited; any "best cluster trap build" ranking depends
+  on it. Phase R must settle it before the cluster trap run is trusted.
+- When the Impale stat gets wired the Cluster fixtures change and the baseline needs another deliberate update. The
+  driver outside the repo still points at the old baseline/REPO.
